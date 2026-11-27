@@ -12,8 +12,9 @@
 | `make verilog` / `make emu` 成功 | `01_phase1/logs/`（16 份构建日志） | 含失败重试记录 |
 | hello 在 NEMU DiffTest 下通过 | `01_phase1/runtime/02_cie2026_hello_difftest_SUCCESS.log` | 末行 `HIT GOOD TRAP` |
 | vadd.vv 在 DiffTest 下通过 | `01_phase1/runtime/03_cie2026_vadd_difftest_SUCCESS.log` | 末行 |
-| vadd.vv 连续 8 条提交 | `01_phase1/runtime/05_vadd_commit_trace.log` | **280-287 行**，`idx 06b→072` |
-| PC 0x80000148 命中 / 指令命中 | `01_phase1/wave/` | SHA256 + 命中记录 |
+| vector_add_i32 全过程连续 8 条提交（`vadd.vv` 在第 6 条，idx 070 / PC 0x80000140） | `01_phase1/runtime/05_vadd_commit_trace.log` | **280-287 行**，`idx 06b→072` |
+| 波形 SHA256 | `01_phase1/wave/vadd_15000_17000.fst.sha256` | — |
+| PC 命中记录 | `01_phase1/vadd_execution_walkthrough.md` | 波形命中叙述 |
 | 执行过程三方交叉验证 | `01_phase1/vadd_execution_walkthrough.md` | 全文（反汇编 / 提交轨迹 / 波形） |
 | 反汇编 | `01_phase1/vadd_objdump.txt` | 从最终构建产物恢复 |
 
@@ -25,15 +26,15 @@
 |---|---|---|
 | 编码 0x0294050b | `02_phase2/objdump/vdot_official8_objdump.txt` | 对应行 |
 | fuOpType = 0x0e0 | `02_phase2/wave/vdot_official8_signal_scan.txt` | `time=23844`，`Vimac.io_in_bits_ctrl_fuOpType` |
-| 译码用高 pad 位区分 | `02_phase2/rtl/.../VDotType.scala` | `BitPat("b011100000")` |
-| 三级平衡归约树 16→17→18→19 | `02_phase2/rtl/.../VIMacU.scala` | **85-107 行** |
-| 写回旁路，不动 MGU | `02_phase2/rtl/.../VIMacU.scala` | **194-215 行**，`outIsVDot` |
+| 译码用高 pad 位区分 | `02_phase2/rtl/src/main/scala/xiangshan/backend/decode/VDotType.scala` | `BitPat("b011100000")` |
+| 三级平衡归约树 16→17→18→19 | `02_phase2/rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala` | **85-107 行** |
+| 写回旁路，不动 MGU | `02_phase2/rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala` | **194-215 行**，`outIsVDot` |
 | 正数 36 | `02_phase2/tests/results/positive_run.log` | `VDOT_POSITIVE_PASS` |
 | 负数 −36 | `02_phase2/tests/results/negative_run.log` | `VDOT_NEGATIVE_PASS` |
 | 最大正 131072 / 最大负 −130048 | `02_phase2/tests/results/boundary_run.log` | `BOUNDARY_MAX_POS/NEG_PASS` |
 | 高 8 字节被忽略 | 同上 | `VDOT_UPPER_HALF_IGNORED_PASS` |
 | 未破坏 vmul/vadd | `02_phase2/tests/results/rvv_vadd_regression.log` | `VECTOR_ADD_PASS` |
-| **FU 延迟 = 2 拍** | `02_phase2/wave/vdot_official8_signal_scan.txt` | `23844`（in_valid）→`23848`（out_valid），时钟 2 ps |
+| **FU 延迟 = 2 拍** | `02_phase2/wave/vdot_official8_wave_evidence.txt` | `23844`（io_in_valid）→`23848`（io_out_valid），时钟 2 ps |
 | 结果寄存器值 0x00020000 | 同上 | `23846` `vdotResult_r` |
 
 ### B.1 延迟那一条怎么读
@@ -54,10 +55,10 @@ FST 时间戳步长 2 ps（相邻采样的差值恒为 2），即时钟周期 2 
 
 | 结论 | 证据文件 |
 |---|---|
-| 6 类合法输入 DiffTest 通过 | `03_phase3/cosim/STEP5D/5E/5F*.log` |
+| 6 类合法输入 DiffTest 通过 | `03_phase3/cosim/STEP5D_*.log`、`STEP5E_*.log`、`STEP5F_*.log`、`STEP5V_*.log` |
 | 非法 SEW=e16 触发 illegalInstr | `03_phase3/cosim/STEP5H_VDOT_ILLEGAL_E16_DIFFTEST.log` |
 | mtval 必须为 0 | `03_phase3/cosim/STEP5Q_VDOT_ILLEGAL_E16_DIFFTEST_V2.log` |
-| mtval 根因：`cpu-exec.c` 从 `prev_s->isa.instr.val` 恢复 | `03_phase3/cosim/STEP5I_MTVAL_PROVENANCE_AUDIT.log`（2664 行穷举） |
+| mtval 根因：`cpu-exec.c` 从 `prev_s->isa.instr.val` 恢复 | `03_phase3/cosim/STEP5I_MTVAL_PROVENANCE_AUDIT.log`（897 行，含 NEMU EX_II / mtval plumbing 源码摘录）；写入点穷举见 `03_phase3/nemu/STEP5L_MTVAL_EFFECTIVE_SOURCE_AUDIT.log`（2664 行） |
 | 标准 RVV vadd 回归通过 | `03_phase3/cosim/STEP5U_STANDARD_RVV_VADD_NEMU_V2.log` |
 | NEMU 参考模型 | `03_phase3/nemu/NEMU_PHASE3_VDOT_FINAL.patch` |
 | RVV 等价基线 DiffTest 通过 | `03_phase3/baseline/STEP6D_*`、`STEP6G_*` |
@@ -101,22 +102,31 @@ FST 时间戳步长 2 ps（相邻采样的差值恒为 2），即时钟周期 2 
 
 | 结论 | 证据文件 | 性质 |
 |---|---|---|
-| vdot FU 内部延迟 = 2 拍 | `02_phase2/wave/vdot_official8_signal_scan.txt`，23844 / 23848 ps，时钟 2 ps | **实测** |
-| 依赖链 L(vdot) = 6.03 拍 | `03_phase3/latency/latency.S` 探针 B，242 周期 ÷ 32 | **实测** |
-| 依赖链 L(基线) = 21.69 拍 | 同上，探针 C，743 周期 ÷ 32 | **实测** |
-| L(vadd) = 1.53 拍（差分基准） | 同上，探针 A，49 周期 ÷ 32 | **实测** |
+| vdot FU 内部延迟 = 2 拍 | `02_phase2/wave/vdot_official8_wave_evidence.txt`，23844 / 23848 ps，时钟 2 ps | **实测** |
+| L(vadd) = 1.53 拍（差分基准） | `03_phase3/latency/latency.S` 探针 A，49 周期 ÷ 32 | **实测** |
+| 依赖链 L(vdot) = 6.03 拍 | 同上，探针 B，242 ÷ 32 − 1.53 | **实测** |
+| 依赖链 L(基线) = 21.69 拍 | 同上，探针 C，743 ÷ 32 − 1.53 | **实测** |
 | **延迟加速比 3.60×** | 21.69 ÷ 6.03，见 `docs/latency_analysis.md` §3 | **实测** |
 | 吞吐 4.77× | `03_phase3/perf/STEP7D_PERFORMANCE_SAMPLES.csv` | **实测** |
 
 ### F.1 原始数据
 
+原始日志：`03_phase3/latency/STEP8A_LATENCY_RUN.log`（27482 行）
+摘要：`03_phase3/latency/STEP8A_LATENCY_SUMMARY.txt`
+
 ```
-SAMPLE_0_VADD_CHAIN_CYCLES=49
-SAMPLE_0_VDOT_CHAIN_CYCLES=242
-SAMPLE_0_BASELINE_CHAIN_CYCLES=743
+SAMPLES=3
+ITERATIONS_PER_SAMPLE=32
+RAW_VADD_CHAIN_CYCLES=[49, 49, 49]
+RAW_VDOT_CHAIN_CYCLES=[242, 242, 242]
+RAW_BASELINE_CHAIN_CYCLES=[743, 743, 743]
+L_VADD_CYCLES=1.53
+L_VDOT_CYCLES=6.03
+L_BASELINE_DOT_CYCLES=21.69
+LATENCY_SPEEDUP=3.5959
 ```
 
-仿真器确定性：两次独立运行，`49` 与 `242` 完全一致。
+三个样本完全一致，说明仿真器是确定性的；因此报单值 3.60×。
 
 ### F.2 仍待运行
 

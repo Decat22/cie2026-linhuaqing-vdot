@@ -91,6 +91,7 @@ echo "[2/4] building ..."
 # 不含 v 扩展，汇编会报 "extension 'v' required"。
 make -C "$HERE" -f Makefile \
      ARCH=riscv64-xs \
+     LINUX_GNU_TOOLCHAIN=1 \
      MARCH=rv64gcv \
      > "$HERE/STEP8B_RANDOM_BUILD.log" 2>&1
 
@@ -150,3 +151,10 @@ echo "[4/4] summarizing ..."
 } > "$HERE/STEP8B_RANDOM_SUMMARY.txt"
 
 cat "$HERE/STEP8B_RANDOM_SUMMARY.txt"
+
+# 让退出码反映判定，否则 CI/包装脚本会误判成功
+if grep -q "RANDOM_TEST_VERDICT=PASS" "$HERE/STEP8B_RANDOM_SUMMARY.txt"; then
+    exit 0
+else
+    exit 1
+fi

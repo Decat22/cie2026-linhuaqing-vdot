@@ -70,8 +70,12 @@ fi
 echo "[1/3] building ..."
 # MARCH 必须显式给：nexus-am 的 riscv64-xs.mk 默认是 rv64gc_...，
 # 不含 v 扩展，汇编会报 "extension 'v' required"。
+# LINUX_GNU_TOOLCHAIN=1 也是必须的：不传的话 nexus-am 会去找
+# riscv64-unknown-linux-gnu-gcc，而这台机器上只有 riscv64-linux-gnu-gcc。
+# 与 STEP6C_RVV_BASELINE_BUILD_IDENTITY.txt 记录的黄金命令一致。
 make -C "$HERE" -f Makefile \
      ARCH=riscv64-xs \
+     LINUX_GNU_TOOLCHAIN=1 \
      MARCH=rv64gcv \
      > "$HERE/STEP8A_LATENCY_BUILD.log" 2>&1
 
@@ -102,10 +106,19 @@ echo "      ref = $REF"
     -i "$HERE/build/cie2026-vdot-latency-riscv64-xs.bin" \
     --diff="$REF" \
     > "$HERE/STEP8A_LATENCY_RUN.log" 2>&1
-
-echo "      run exit=$?"
+RUN_RC=$?
+echo "      run exit=$RUN_RC"
 grep -E "CYCLE|PER_ITER|COMPLETE|HIT (GOOD|BAD)" \
      "$HERE/STEP8A_LATENCY_RUN.log" | tail -30
+
+if [ "$RUN_RC" -ne 0 ]; then
+    echo "ERROR: emu 退出码 $RUN_RC，见 STEP8A_LATENCY_RUN.log" >&2
+    exit "$RUN_RC"
+fi
+if ! grep -q "VDOT_LATENCY_RUN_COMPLETE" "$HERE/STEP8A_LATENCY_RUN.log"; then
+    echo "ERROR: 运行未跑完（缺少 VDOT_LATENCY_RUN_COMPLETE）" >&2
+    exit 1
+fi
 
 # ------------------------------------------------------------
 # 3. 解析
@@ -114,5 +127,8 @@ echo "[3/3] parsing ..."
 python3 "$HERE/parse_latency.py" \
     "$HERE/STEP8A_LATENCY_RUN.log" \
     > "$HERE/STEP8A_LATENCY_SUMMARY.txt"
+PARSE_RC=$?
 
 cat "$HERE/STEP8A_LATENCY_SUMMARY.txt"
+
+exit "$PARSE_RC"

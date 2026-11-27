@@ -77,7 +77,9 @@ ltp -noff
     CELLS=$(sed -n "/=== $MOD ===/,\$p" "$HERE/${MOD}_lib.log" \
             | grep -E "^ +[0-9]+ +cells$" | head -1 | awk '{print $1}')
 
-    PATH=$(grep -oE "^ *[0-9]+:" "$HERE/${MOD}_lib.log" \
+    # 注意：这里不能叫 PATH——那是 shell 的命令搜索路径，赋值会把 basename/tee
+    # 之后全部弄坏（command not found）。
+    LEVELS=$(grep -oE "^ *[0-9]+:" "$HERE/${MOD}_lib.log" \
             | tail -1 | tr -d ' :')
 
     if [ -z "${AREA:-}" ]; then
@@ -85,7 +87,7 @@ ltp -noff
         AREA="NA"
     fi
 
-    echo "$MOD|lib=$(basename "$LIB")|cells=$CELLS|area_um2=$AREA|path_levels=$PATH" \
+    echo "$MOD|lib=$(basename "$LIB")|cells=$CELLS|area_um2=$AREA|path_levels=$LEVELS" \
         | tee -a "$OUT"
 done
 

@@ -13,14 +13,58 @@
 | 宿主 | Ubuntu 24.04.4 LTS，8 核，15 GiB（`01_phase1/environment/environment_info.txt`） |
 | 香山 | Kunminghu V2（V2 分支），Chisel + Mill |
 | NEMU | 随香山，含本项目 vdot 参考模型 patch |
-| 工具链 | `riscv64-unknown-elf-*`（xs 配置） |
+| 工具链 | `riscv64-linux-gnu-gcc` 13.3.0（Ubuntu 24.04 包）；AM 构建需 `LINUX_GNU_TOOLCHAIN=1` |
 | 波形 | FST + GTKWave |
 | 综合 | Yosys 0.70（`pip install yowasp-yosys`） |
 
+### 0.1 环境变量（关键）
+
+本仓库**不含** `nexus-am/`、`NEMU/`、`XiangShan/` 源码树——它们是香山环境的
+外部依赖，不随本仓库分发。复现前先把香山环境建好（见香山官方文档），然后：
+
 ```bash
-export AM_HOME=$PWD/nexus-am
-export NEMU_HOME=$PWD/NEMU
-source ./env.sh
+source $HOME/xs-env/env.sh        # 设好 NOOP_HOME / NEMU_HOME / AM_HOME
+export SHAN=$HOME/xs-env/XiangShan
+export PATH=$HOME/.cie-toolchain-shim:$PATH   # 见下方 §0.2
+```
+
+如果你的香山装在别处，把上面三处的 `$HOME/xs-env` 换成你的实际路径。
+
+### 0.2 工具链两个必须显式传的开关
+
+这台环境上装的是 `riscv64-linux-gnu-gcc`，但 nexus-am 默认找
+`riscv64-unknown-linux-gnu-gcc`，名字对不上。两个办法任选：
+
+```bash
+# 办法 A：建一组软链（go.sh 会自动做）
+mkdir -p $HOME/.cie-toolchain-shim
+ln -sf /usr/bin/riscv64-linux-gnu-gcc $HOME/.cie-toolchain-shim/riscv64-unknown-linux-gnu-gcc
+export PATH=$HOME/.cie-toolchain-shim:$PATH
+
+# 办法 B：编译时传 LINUX_GNU_TOOLCHAIN=1（下面所有 make 都用这个）
+```
+
+### 0.3 每个 make 都要带这三个参数
+
+```bash
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
+```
+
+- `LINUX_GNU_TOOLCHAIN=1` —— 否则报 `riscv64-unknown-linux-gnu-gcc: 没有那个文件或目录`
+- `MARCH=rv64gcv` —— `am/arch/riscv64-xs.mk` 默认的 MARCH **不含 v 扩展**，
+  不加就报 `unrecognized opcode ... extension 'v' required`
+
+### 0.4 emu 的两个注意点
+
+- 这版 `build/emu` **不接受 `--batch`**，加了会直接退在参数解析
+- NEMU 参考模型在 `$NEMU_HOME/build/riscv64-nemu-interpreter-so`，
+  **不在** `$SHAN/build/` 下
+
+正确形式：
+
+```bash
+$SHAN/build/emu -i build/xxx-riscv64-xs.bin \
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
 ```
 
 ---
@@ -29,18 +73,21 @@ source ./env.sh
 
 ```bash
 # 构建 RTL 仿真器
+cd $SHAN
 make verilog -j$(nproc)          # 日志见 01_phase1/logs/
 make emu -j$(nproc)
 
 # hello world（NEMU DiffTest）
-cd nexus-am/apps/hello && make ARCH=riscv64-xs
+cd $AM_HOME/apps/hello
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
 $SHAN/build/emu -i build/hello-riscv64-xs.bin \
-    --diff=$SHAN/build/riscv64-nemu-interpreter-so --batch
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
 
 # vadd.vv 向量加法 + DiffTest
-cd nexus-am/apps/cie2026-vadd && make ARCH=riscv64-xs
+cd $AM_HOME/apps/cie2026-vadd
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
 $SHAN/build/emu -i build/cie2026-vadd-riscv64-xs.bin \
-    --diff=$SHAN/build/riscv64-nemu-interpreter-so --batch
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
 ```
 
 **证据**：
@@ -79,9 +126,9 @@ make emu -j$(nproc)
 ### 2.3 功能测试
 
 ```bash
-cd nexus-am/apps/cie2026-vdot
-make ARCH=riscv64-xs
-$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin --no-diff --batch
+cd $AM_HOME/apps/cie2026-vdot
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
+$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin --no-diff
 ```
 
 （Phase2 用 `--no-diff`：此时 NEMU 还没有 vdot 参考模型，属于阶段划分，见 `02_phase2/Phase2_VDOT_Design_and_Verification.txt` 末尾的 `PHASE2_DIFFTEST_POLICY_NOTE`。）
@@ -95,7 +142,7 @@ $SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin --no-diff --batch
 ### 2.4 波形复现（可选）
 
 ```bash
-$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin --no-diff --batch \
+$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin --no-diff \
     --dump-wave --wave-path=vdot.fst --wave-start=10000 --wave-end=12000
 ```
 
@@ -115,20 +162,35 @@ make -j$(nproc)        # 产出 build/riscv64-nemu-interpreter-so
 
 ### 3.2 合法 / 非法用例的 DiffTest
 
-```bash
-cd nexus-am/apps/cie2026-vdot
-for t in positive negative boundary; do
-  $SHAN/build/emu -i build/cie2026-vdot-$t-riscv64-xs.bin \
-      --diff=$SHAN/build/riscv64-nemu-interpreter-so --batch
-done
+三个合法用例**共用同一个可执行名**（`cie2026-vdot-riscv64-xs.bin`），区别只在
+编译时换 `SRCS` 里的主文件：
 
-# 非法 SEW（e16）应触发 illegalInstr，且 mtval=0
-cd ../cie2026-vdot-illegal-e16
-$SHAN/build/emu -i build/*.bin \
-    --diff=$SHAN/build/riscv64-nemu-interpreter-so --batch
+```bash
+cd $AM_HOME/apps/cie2026-vdot
+
+# 正数用例
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv \
+     SRCS="main_positive.c vdot.S"
+$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin \
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
+
+# 负数用例
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv \
+     SRCS="main_negative.c vdot.S"
+$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin \
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
+
+# 边界 / 混合 / 高半区 poison 用例：同法，换 main.c 里对应的数据
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
+$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin \
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
 ```
 
-**证据**：`03_phase3/cosim/STEP5D…STEP5V*.log`，共 6 类合法输入 + 1 类非法指令。
+> 非法 SEW=e16 用例在阶段三的独立 app 里构建（当时写在 `~/xs-env/nexus-am/apps/`
+> 下，未随本仓库分发）；其结果见下方证据里 `STEP5H` / `STEP5Q` 两份日志。
+
+**证据**：`03_phase3/cosim/` 下 `STEP5D_*.log`、`STEP5E_*.log`、`STEP5F_*.log`、`STEP5V_*.log`（合法输入），
+`STEP5H_VDOT_ILLEGAL_E16_DIFFTEST.log`、`STEP5Q_VDOT_ILLEGAL_E16_DIFFTEST_V2.log`（非法指令）。
 
 **mtval 这块的坑值得单独看**：`STEP5I_MTVAL_PROVENANCE_AUDIT.log` 记录了根因 —— NEMU 的 `cpu-exec.c` 在 `longjmp` 后会从 `prev_s->isa.instr.val` 恢复 `cpu.instr`，所以改 `cpu.instr` 无效，必须改 `s->isa.instr.val`。
 
@@ -137,20 +199,24 @@ $SHAN/build/emu -i build/*.bin \
 ## 4. 阶段三：RVV 等价基线
 
 ```bash
-cd nexus-am/apps/cie2026-vdot-baseline
-make ARCH=riscv64-xs
+cd $AM_HOME/apps/cie2026-vdot-baseline
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
 $SHAN/build/emu -i build/cie2026-rvv-vdot-baseline-riscv64-xs.bin \
-    --diff=$SHAN/build/riscv64-nemu-interpreter-so --batch
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
 ```
 
 基线序列（数学等价，不用自定义指令）：
 
 ```asm
-vwmul.vv    v10, v8, v9      # 8 个 INT8×INT8 -> 8 个 INT16
-vsetivli    zero, 8, e16, m1, ta, ma
-vmv.v.i     v12, 0
-vwredsum.vs v14, v10, v12    # 8 个 INT16 -> 1 个 INT32
+vsetivli    zero, 8, e8, mf2, ta, ma   # 1. 设 SEW=8 以便读入 8 个 INT8
+vwmul.vv    v10, v8, v9      # 2. 8 个 INT8×INT8 -> 8 个 INT16
+vsetivli    zero, 8, e16, m1, ta, ma   # 3. 切到 SEW=16
+vmv.v.i     v12, 0                     # 4. 清累加器
+vwredsum.vs v14, v10, v12              # 5. 8 个 INT16 -> 1 个 INT32
 ```
+
+> 这就是 5:1 里的「5」。逐条与 `03_phase3/baseline/STEP6C_RVV_BASELINE_OBJDUMP.txt`
+> 的 0x8000019c–0x800001b4 对应。
 
 **证据**：`03_phase3/baseline/STEP6D_RVV_BASELINE_DIFFTEST.log`、`STEP6G_RVV_BASELINE_DIFFTEST_FIXED.log`。`STEP6E` 记录了 vector-enable 的根因排查。
 
@@ -161,10 +227,10 @@ vwredsum.vs v14, v10, v12    # 8 个 INT16 -> 1 个 INT32
 ### 5.1 吞吐（已完成，有数据）
 
 ```bash
-cd nexus-am/apps/cie2026-vdot-perf
-make ARCH=riscv64-xs
+cd $AM_HOME/apps/cie2026-vdot-perf
+make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
 $SHAN/build/emu -i build/cie2026-vdot-perf-riscv64-xs.bin \
-    --diff=$SHAN/build/riscv64-nemu-interpreter-so --batch
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so
 ```
 
 **结果**：`03_phase3/perf/STEP7D_PERFORMANCE_SAMPLES.csv`，5 个样本：
@@ -186,13 +252,13 @@ e2e_speedup      : 1.432995
 
 ```bash
 # 1. 功能正确
-cd nexus-am/apps/cie2026-vdot && make ARCH=riscv64-xs && \
-$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin --no-diff --batch | tail -5
+cd $AM_HOME/apps/cie2026-vdot && make ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv && \
+$SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin --no-diff | tail -5
 # 期望：VDOT_OFFICIAL_8TERM_ALL_PASS / HIT GOOD TRAP
 
 # 2. 不破坏原有指令
 $SHAN/build/emu -i build/cie2026-vdot-riscv64-xs.bin \
-    --diff=$SHAN/build/riscv64-nemu-interpreter-so --batch | grep TRAP
+    --diff=$NEMU_HOME/build/riscv64-nemu-interpreter-so | grep TRAP
 # 期望：HIT GOOD TRAP
 
 # 3. 综合可复现
@@ -234,4 +300,18 @@ sha256sum -c CHECKSUMS_PHASE1_PHASE2.txt
 sha256sum -c CHECKSUMS_PHASE3_TECHNICAL_FINAL.txt
 ```
 
-仓库带 `.gitattributes`（`* -text`），保证 Linux 与 Windows 检出的字节一致，所以上面三条在任一平台都应全 PASS。
+**口径（重要）**：这三份清单是在 **Linux 上、从 git 提交的字节**生成的。
+请在**新 clone 的 Linux 工作区**里校验，应全部 `OK`。
+
+如果你的工作区是从 Windows 拷贝/解压出来的，部分 `.log` 可能被插入 CR 字节，
+`sha256sum -c` 会报少量 `FAILED`——这是**行尾污染**，不是文件内容被改。
+`.gitattributes`（`* -text`）的作用是让 git 不做行尾转换，所以 `git clone`
+出来的字节与清单一致；它**管不了**在 git 之外被编辑器改过行尾的拷贝。
+
+要确认是行尾问题而不是内容问题，可以比对去掉 CR 后的哈希：
+
+```bash
+git stash list >/dev/null 2>&1 && git status --porcelain | head   # 确认无本地改动
+# 或对单个文件：
+tr -d '\r' < 03_phase3/baseline/STEP6D_RVV_BASELINE_DIFFTEST.log | sha256sum
+```

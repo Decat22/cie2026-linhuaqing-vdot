@@ -29,7 +29,7 @@
 |---|---|---|
 | 单指令延迟 | `03_phase3/latency/` | 差分法测 `L(vdot)` 与基线点积延迟，补上评分表要求的「延迟对比」 |
 | 随机化回归 | `03_phase3/tests/random/` | 可控规模的随机向量，同时校验 `vd[31:0]` 与 `vd[127:32]==0` |
-| 工艺库综合 | `docs/synthesis/run_synth_lib.sh` | 映射到标准单元库，产出 µm² 面积 |
+| 工艺库综合 | `docs/synthesis/run_synth_lib.sh` | **待执行**：映射到标准单元库可产出 µm²；当前仓库只报等效门数（见 `LIMITATIONS.md` §4） |
 
 ## Phase 1：环境部署与验证
 

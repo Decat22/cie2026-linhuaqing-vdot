@@ -50,15 +50,18 @@ vsetivli    zero, 8, e8, mf2, ta, ma
 
 ### 2.1 FU 内部延迟的证据
 
-`02_phase2/wave/vdot_official8_signal_scan.txt`：
+`02_phase2/wave/vdot_official8_wave_evidence.txt`：
 
 ```
 23844 ps   Vimac.io_in_valid        = 1
-           Vimac.io_in_bits_ctrl_fuOpType = 0x0e0
+           fuOpType = 0x0e0
 23846 ps   Vimac.vdotResult_r       = 0x...00020000
-23848 ps   Vimac.vdotResult         = 0x...00020000
+23848 ps   Vimac.io_out_valid       = 1
            Vimac.io_out_bits_res_data = 0x...00020000
 ```
+
+（fuOpType 与结果值另见 `vdot_official8_signal_scan.txt` 23844/23846/23848，
+该扫描不含 valid 位，故 valid 序列以 `wave_evidence.txt` 为准。）
 
 FST 时间戳步长恒为 2 ps，即时钟周期 2 ps。23844 → 23848 = **2 拍**，与 `VimacCfg` 的 `CertainLatency(2)` 一致。
 
@@ -103,7 +106,11 @@ SAMPLE_0_BASELINE_CHAIN_CYCLES=743
 
 ### 3.4 复现性
 
-仿真器是**确定性**的：同一份二进制跑两次，`49` 与 `242` 两次完全一致。因此本文的数是单样本也是可靠的。
+仿真器是**确定性**的：同一份二进制跑三个独立样本，三条链的周期数完全一致 ——
+`VADD` = `49 / 49 / 49`，`VDOT` = `242 / 242 / 242`，`BASELINE` = `743 / 743 / 743`。
+原始日志见 `03_phase3/latency/STEP8A_LATENCY_RUN.log`（27482 行），
+摘要见 `STEP8A_LATENCY_SUMMARY.txt`。三个样本给的是同一个数，所以这里报单值而非区间；
+但仍然只覆盖 32 次迭代的规模，见 `LIMITATIONS.md` §3。
 
 （仿真速度约 250 周期/秒，完整 5 样本 × 256 迭代的单次运行要数十分钟；本实验把迭代数降到 32、样本数降到 1 以适配这个速度。降低迭代数只影响除法精度，不影响比值。）
 

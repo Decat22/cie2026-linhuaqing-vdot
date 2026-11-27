@@ -1,7 +1,7 @@
 #include <klib.h>
 #include <stdint.h>
 
-#define SAMPLES 1
+#define SAMPLES 3
 
 extern void cie_lat_vadd_warmup(
     const int8_t *, const int8_t *, int32_t *
