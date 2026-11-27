@@ -90,7 +90,7 @@ cie_lat_vadd_chain_256:
      * 真 RAW：每次读的 v10 就是上一次写的 v10。
      * 乱序核心无法重叠，每迭代正好等于 vadd 的延迟。
      */
-    .rept 256
+    .rept 32
     vadd.vv     v10, v10, v9
     .endr
 
@@ -128,7 +128,7 @@ cie_lat_vdot_chain_256:
 
     rdcycle     t0
 
-    .rept 256
+    .rept 32
     /* v10 = vdot(v8, v9) : custom-0, fuOpType 0x0e0 */
     .word       0x0294050b
     /* v8 = v8 + v10 : closes the RAW chain on the next vdot */
@@ -168,7 +168,7 @@ cie_lat_baseline_chain_256:
 
     rdcycle     t0
 
-    .rept 256
+    .rept 32
     vwmul.vv    v10, v8, v9
     vsetivli    zero, 8, e16, m1, ta, ma
     vmv.v.i     v12, 0

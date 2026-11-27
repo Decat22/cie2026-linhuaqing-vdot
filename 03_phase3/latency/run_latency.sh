@@ -68,8 +68,11 @@ fi
 # 1. 构建
 # ------------------------------------------------------------
 echo "[1/3] building ..."
+# MARCH 必须显式给：nexus-am 的 riscv64-xs.mk 默认是 rv64gc_...，
+# 不含 v 扩展，汇编会报 "extension 'v' required"。
 make -C "$HERE" -f Makefile \
      ARCH=riscv64-xs \
+     MARCH=rv64gcv \
      > "$HERE/STEP8A_LATENCY_BUILD.log" 2>&1
 
 if [ ! -f "$HERE/build/cie2026-vdot-latency-riscv64-xs.bin" ]; then
@@ -83,10 +86,21 @@ echo "      build ok"
 # 2. 运行
 # ------------------------------------------------------------
 echo "[2/3] running ..."
+# NEMU 参考模型的位置随构建方式不同，逐个试。
+# 注意：这版 emu 不接受 --batch。
+REF=""
+for c in "${NEMU_HOME:-}/build/riscv64-nemu-interpreter-so" \
+         "$SHAN/build/riscv64-nemu-interpreter-so" \
+         "$SHAN/ready-to-run/riscv64-nemu-interpreter-so"; do
+    if [ -f "$c" ]; then REF="$c"; break; fi
+done
+
+[ -n "$REF" ] || { echo "ERROR: 找不到 NEMU 参考模型 .so"; exit 1; }
+echo "      ref = $REF"
+
 "$SHAN/build/emu" \
     -i "$HERE/build/cie2026-vdot-latency-riscv64-xs.bin" \
-    --diff="$SHAN/build/riscv64-nemu-interpreter-so" \
-    --batch \
+    --diff="$REF" \
     > "$HERE/STEP8A_LATENCY_RUN.log" 2>&1
 
 echo "      run exit=$?"

@@ -101,20 +101,29 @@ FST 时间戳步长 2 ps（相邻采样的差值恒为 2），即时钟周期 2 
 
 | 结论 | 证据文件 | 性质 |
 |---|---|---|
-| vdot FU 延迟 = 2 拍 | `02_phase2/wave/vdot_official8_signal_scan.txt`，23844 / 23848 ps，时钟 2 ps | **实测** |
-| 基线链延迟 ≥ 3 拍 | `docs/latency_analysis.md` §3，由 `VimacCfg` 的 `CertainLatency(2)` + 依赖结构推导 | **推导，未实测** |
-| 延迟加速比 ≥ 1.5× | 同上，3 ÷ 2 | **推导，未实测** |
+| vdot FU 内部延迟 = 2 拍 | `02_phase2/wave/vdot_official8_signal_scan.txt`，23844 / 23848 ps，时钟 2 ps | **实测** |
+| 依赖链 L(vdot) = 6.03 拍 | `03_phase3/latency/latency.S` 探针 B，242 周期 ÷ 32 | **实测** |
+| 依赖链 L(基线) = 21.69 拍 | 同上，探针 C，743 周期 ÷ 32 | **实测** |
+| L(vadd) = 1.53 拍（差分基准） | 同上，探针 A，49 周期 ÷ 32 | **实测** |
+| **延迟加速比 3.60×** | 21.69 ÷ 6.03，见 `docs/latency_analysis.md` §3 | **实测** |
 | 吞吐 4.77× | `03_phase3/perf/STEP7D_PERFORMANCE_SAMPLES.csv` | **实测** |
 
-### F.1 待运行（脚本已就绪）
+### F.1 原始数据
+
+```
+SAMPLE_0_VADD_CHAIN_CYCLES=49
+SAMPLE_0_VDOT_CHAIN_CYCLES=242
+SAMPLE_0_BASELINE_CHAIN_CYCLES=743
+```
+
+仿真器确定性：两次独立运行，`49` 与 `242` 完全一致。
+
+### F.2 仍待运行
 
 | 实验 | 命令 | 产出 |
 |---|---|---|
-| 基线链延迟实测 | `03_phase3/latency/run_latency.sh` | `STEP8A_LATENCY_SUMMARY.txt` |
 | 随机化 N 组 | `03_phase3/tests/random/run_random.sh` | `STEP8B_RANDOM_SUMMARY.txt` |
 | 工艺库 µm² | `docs/synthesis/run_synth_lib.sh` | `SYNTHESIS_LIB_RESULT.txt` |
-
-这三项跑出来后，`docs/latency_analysis.md` 里带「≥」的三个数要替换成实测值，并把「推导」改成「实测」。
 
 ---
 

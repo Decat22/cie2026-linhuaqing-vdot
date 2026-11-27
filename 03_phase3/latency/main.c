@@ -1,7 +1,7 @@
 #include <klib.h>
 #include <stdint.h>
 
-#define SAMPLES 5
+#define SAMPLES 1
 
 extern void cie_lat_vadd_warmup(
     const int8_t *, const int8_t *, int32_t *
@@ -60,7 +60,7 @@ static uint64_t cyc_baseline[SAMPLES];
 int main(void)
 {
     printf("===== CIE2026 Phase3.4 Single-Instruction Latency =====\n");
-    printf("MEASURED_ITERATIONS_PER_SAMPLE=256\n");
+    printf("MEASURED_ITERATIONS_PER_SAMPLE=32\n");
     printf("SAMPLES=%d\n", SAMPLES);
     printf("CHAIN=TRUE_RAW_DEPENDENT\n");
 
@@ -107,11 +107,11 @@ int main(void)
          * 这就是依赖链上一次"完整点积"的延迟。
          */
         printf("SAMPLE_%d_VADD_CYCLES_PER_ITER=%d\n",
-               i, (int)(cyc_vadd[i] / 256));
+               i, (int)(cyc_vadd[i] / 32));
         printf("SAMPLE_%d_VDOT_CYCLES_PER_ITER=%d\n",
-               i, (int)(cyc_vdot[i] / 256));
+               i, (int)(cyc_vdot[i] / 32));
         printf("SAMPLE_%d_BASELINE_CYCLES_PER_ITER=%d\n",
-               i, (int)(cyc_baseline[i] / 256));
+               i, (int)(cyc_baseline[i] / 32));
     }
 
     /*

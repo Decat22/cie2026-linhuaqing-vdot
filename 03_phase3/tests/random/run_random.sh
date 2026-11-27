@@ -87,8 +87,11 @@ cat "$HERE/STEP8B_RANDOM_GENERATE.log"
 # 2. 构建
 # ------------------------------------------------------------
 echo "[2/4] building ..."
+# MARCH 必须显式给：nexus-am 的 riscv64-xs.mk 默认是 rv64gc_...，
+# 不含 v 扩展，汇编会报 "extension 'v' required"。
 make -C "$HERE" -f Makefile \
      ARCH=riscv64-xs \
+     MARCH=rv64gcv \
      > "$HERE/STEP8B_RANDOM_BUILD.log" 2>&1
 
 BIN="$HERE/build/cie2026-vdot-random-riscv64-xs.bin"
@@ -103,10 +106,21 @@ echo "      build ok"
 # 3. 运行（DiffTest 开启）
 # ------------------------------------------------------------
 echo "[3/4] running with difftest ..."
+# NEMU 参考模型的位置随构建方式不同，逐个试。
+# 注意：这版 emu 不接受 --batch。
+REF=""
+for c in "${NEMU_HOME:-}/build/riscv64-nemu-interpreter-so" \
+         "$SHAN/build/riscv64-nemu-interpreter-so" \
+         "$SHAN/ready-to-run/riscv64-nemu-interpreter-so"; do
+    if [ -f "$c" ]; then REF="$c"; break; fi
+done
+
+[ -n "$REF" ] || { echo "ERROR: 找不到 NEMU 参考模型 .so"; exit 1; }
+echo "      ref = $REF"
+
 "$SHAN/build/emu" \
     -i "$BIN" \
-    --diff="$SHAN/build/riscv64-nemu-interpreter-so" \
-    --batch \
+    --diff="$REF" \
     > "$HERE/STEP8B_RANDOM_RUN.log" 2>&1
 RC=$?
 echo "      run exit=$RC"
