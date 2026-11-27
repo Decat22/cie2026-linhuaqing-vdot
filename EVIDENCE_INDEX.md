@@ -97,13 +97,24 @@ FST 时间戳步长 2 ps（相邻采样的差值恒为 2），即时钟周期 2 
 
 ---
 
-## F. 第二轮新增
+## F. 第二轮（延迟口径）
 
-| 结论 | 证据文件 | 状态 |
+| 结论 | 证据文件 | 性质 |
 |---|---|---|
-| 单指令延迟加速比 | `03_phase3/latency/STEP8A_LATENCY_SUMMARY.txt` | 脚本就绪，待运行 |
-| 随机化 N 组全通过 | `03_phase3/tests/random/STEP8B_RANDOM_SUMMARY.txt` | 脚本就绪，待运行 |
-| 工艺库 µm² | `docs/synthesis/SYNTHESIS_LIB_RESULT.txt` | 脚本就绪，待运行 |
+| vdot FU 延迟 = 2 拍 | `02_phase2/wave/vdot_official8_signal_scan.txt`，23844 / 23848 ps，时钟 2 ps | **实测** |
+| 基线链延迟 ≥ 3 拍 | `docs/latency_analysis.md` §3，由 `VimacCfg` 的 `CertainLatency(2)` + 依赖结构推导 | **推导，未实测** |
+| 延迟加速比 ≥ 1.5× | 同上，3 ÷ 2 | **推导，未实测** |
+| 吞吐 4.77× | `03_phase3/perf/STEP7D_PERFORMANCE_SAMPLES.csv` | **实测** |
+
+### F.1 待运行（脚本已就绪）
+
+| 实验 | 命令 | 产出 |
+|---|---|---|
+| 基线链延迟实测 | `03_phase3/latency/run_latency.sh` | `STEP8A_LATENCY_SUMMARY.txt` |
+| 随机化 N 组 | `03_phase3/tests/random/run_random.sh` | `STEP8B_RANDOM_SUMMARY.txt` |
+| 工艺库 µm² | `docs/synthesis/run_synth_lib.sh` | `SYNTHESIS_LIB_RESULT.txt` |
+
+这三项跑出来后，`docs/latency_analysis.md` 里带「≥」的三个数要替换成实测值，并把「推导」改成「实测」。
 
 ---
 
