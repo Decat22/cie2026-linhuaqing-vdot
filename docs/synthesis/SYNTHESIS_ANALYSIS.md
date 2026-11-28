@@ -159,8 +159,8 @@ pip install yowasp-yosys
 输出格式：
 
 ```
-vdot_unit|cells=3736|path=45
-baseline_unit|cells=3806|path=62
+vdot_unit|cells=3736|gates=3736|path=45
+baseline_unit|cells=3806|gates=3806|path=62
 ```
 
 原始日志 `vdot_unit_final.log` 与 `baseline_unit_final.log` 一并提供，可用任意文本编辑器查看完整的 `stat` 与 `ltp` 输出。

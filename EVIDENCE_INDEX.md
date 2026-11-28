@@ -92,7 +92,7 @@ FST 时间戳步长 2 ps（相邻采样的差值恒为 2），即时钟周期 2 
 | 串行链等效门数 | `docs/synthesis/baseline_unit_final.log` | 3,806 |
 | 关键路径级数 | 同上 `ltp` | 45 vs 62（−27.4%） |
 | ABC 重组会把差异抹平 | `docs/synthesis/SYNTHESIS_ANALYSIS.md` §4 | 47 vs 47 |
-| 一键复现 | `docs/synthesis/run_synth.sh` | `vdot_unit\|cells=3736\|path=45` |
+| 一键复现 | `docs/synthesis/run_synth.sh` | `vdot_unit|cells=3736|gates=3736|path=45` |
 
 **口径**：等效门数（`$_AND_`/`$_OR_`/`$_XOR_`），**不是 µm²**。µm² 需要工艺库，见 `docs/synthesis/SYNTHESIS_LIBRARY.md`。
 
