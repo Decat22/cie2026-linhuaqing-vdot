@@ -203,7 +203,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
           }
         }
       }
-      (pNext.toSeq, gNext.toSeq)
+      (pNext.toIndexedSeq, gNext.toIndexedSeq)
   }
 
   private val vdotLowBits = (0 until vdotCpaStart).map(w => vdotS1Cols(w)(0)._1)

@@ -1,0 +1,5 @@
+baseline_unit|lib=Nangate45_typ.lib|cells=|area_um2=4173.540000|path_levels=0
+vdot_unit|lib=Nangate45_typ.lib|cells=|area_um2=4248.286000|path_levels=0
+vdot_unit_pipe2|lib=Nangate45_typ.lib|cells=|area_um2=5023.942000|path_levels=0
+vdot_unit_csa_comb|lib=Nangate45_typ.lib|cells=|area_um2=3242.008000|path_levels=0
+vdot_unit_csa_pipe2|lib=Nangate45_typ.lib|cells=|area_um2=3892.910000|path_levels=0
