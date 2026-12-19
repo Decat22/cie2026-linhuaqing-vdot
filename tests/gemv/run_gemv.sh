@@ -81,6 +81,8 @@ import re, sys
 log_path, rc = sys.argv[1], int(sys.argv[2])
 text = open(log_path, errors="replace").read()
 
+nc = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_NAIVE_CYCLES=(\d+)", text)]
+ni = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_NAIVE_INSTRET=(\d+)", text)]
 bc = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_BASELINE_CYCLES=(\d+)", text)]
 bi = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_BASELINE_INSTRET=(\d+)", text)]
 vc = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_VDOT_CYCLES=(\d+)", text)]
@@ -89,18 +91,22 @@ passed = ("GEMV_ALL_PASS" in text) and (rc == 0)
 
 print("===== CIE2026 FINALS GEMV SUMMARY =====")
 print(f"EMU_EXIT={rc}")
-print(f"BASELINE_CYCLES={bc}")
-print(f"VDOT_CYCLES={vc}")
-print(f"BASELINE_INSTRET={bi}")
-print(f"VDOT_INSTRET={vi}")
-if bc and vc:
-    b_avg, v_avg = sum(bc) / len(bc), sum(vc) / len(vc)
-    print(f"AVG_BASELINE_CYCLES={b_avg:.2f}")
-    print(f"AVG_VDOT_CYCLES={v_avg:.2f}")
-    print(f"GEMV_CYCLE_SPEEDUP={b_avg / v_avg:.4f}x")
-if bi and vi:
-    bi_avg, vi_avg = sum(bi) / len(bi), sum(vi) / len(vi)
-    print(f"GEMV_INST_REDUCTION={bi_avg / vi_avg:.4f}x")
+print(f"NAIVE_RVV_CYCLES={nc} INSTRET={ni}")
+print(f"TILED_RVV_CYCLES={bc} INSTRET={bi}")
+print(f"CUSTOM_VDOT_CYCLES={vc} INSTRET={vi}")
+if vc and bc:
+    v_avg = sum(vc) / len(vc)
+    b_avg = sum(bc) / len(bc)
+    print(f"SPEEDUP_VS_TILED_RVV={b_avg / v_avg:.4f}x")
+    if nc:
+        n_avg = sum(nc) / len(nc)
+        print(f"SPEEDUP_VS_NAIVE_RVV={n_avg / v_avg:.4f}x")
+if vi and bi:
+    vi_avg, bi_avg = sum(vi) / len(vi), sum(bi) / len(bi)
+    print(f"INST_REDUCTION_VS_TILED={bi_avg / vi_avg:.4f}x")
+    if ni:
+        ni_avg = sum(ni) / len(ni)
+        print(f"INST_REDUCTION_VS_NAIVE={ni_avg / vi_avg:.4f}x")
 print(f"GEMV_VERDICT={'PASS' if passed else 'FAIL'}")
 sys.exit(0 if passed else 1)
 EOF

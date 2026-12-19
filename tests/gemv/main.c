@@ -2,19 +2,16 @@
 #include <klib.h>
 
 /*
- * CIE2026 Finals — Edge LLM INT8 GEMV Benchmark (y = W * x)
+ * CIE2026 Finals — Three-Tier Edge-LLM INT8 GEMV Benchmark (y = W * x)
  *
  * Dimensions:
- *   M = 16 output channels
- *   K = 64 input features (8 tiles x 8 signed INT8 elements per row)
- *   Total 8-element dot products per GEMV call = 16 * 8 = 128
+ *   M = 16 output channels, K = 64 input features (128 x dot8 ops/call)
  *
- * Compares three mathematically equivalent implementations:
- *   1. Scalar INT8 C reference (golden functional reference)
- *   2. Optimized RVV baseline (amortized vsetivli once per row:
- *      8x vwmul.vv + 8x vwredsum.vs)
- *   3. Custom vdot.vv (amortized vsetivli once per row:
- *      8x parallel vdot.vv + 7x tree vadd.vv in e32)
+ * Compares:
+ *   1. Scalar INT8 C golden reference
+ *   2. cie_gemv_rvv_naive : Direct tile-by-tile Phase-3 RVV baseline
+ *   3. cie_gemv_rvv_tiled : 2-row register-tiled + pointer-staggered RVV baseline
+ *   4. cie_gemv_vdot      : 128-bit load + VPermU/Vldu/VIMacU co-scheduled vdot.vv
  */
 
 #define GEMV_M 16
@@ -22,32 +19,31 @@
 #define SAMPLES 3
 
 extern void cie_gemv_vdot(
-    const int8_t *W,
-    const int8_t *x,
-    int32_t *y,
-    uint64_t *cycles,
-    uint64_t *instret
+    const int8_t *W, const int8_t *x, int32_t *y,
+    uint64_t *cycles, uint64_t *instret
 );
 
-extern void cie_gemv_rvv_baseline(
-    const int8_t *W,
-    const int8_t *x,
-    int32_t *y,
-    uint64_t *cycles,
-    uint64_t *instret
+extern void cie_gemv_rvv_tiled(
+    const int8_t *W, const int8_t *x, int32_t *y,
+    uint64_t *cycles, uint64_t *instret
+);
+
+extern void cie_gemv_rvv_naive(
+    const int8_t *W, const int8_t *x, int32_t *y,
+    uint64_t *cycles, uint64_t *instret
 );
 
 static int8_t W_mat[GEMV_M][GEMV_K] __attribute__((aligned(16)));
 static int8_t x_vec[GEMV_K]         __attribute__((aligned(16)));
 
 static int32_t y_ref[GEMV_M]        __attribute__((aligned(16)));
-static int32_t y_base[GEMV_M]       __attribute__((aligned(16)));
+static int32_t y_naive[GEMV_M]      __attribute__((aligned(16)));
+static int32_t y_tiled[GEMV_M]      __attribute__((aligned(16)));
 static int32_t y_vdot[GEMV_M]       __attribute__((aligned(16)));
 
-static uint64_t base_cycles[SAMPLES];
-static uint64_t base_instret[SAMPLES];
-static uint64_t vdot_cycles[SAMPLES];
-static uint64_t vdot_instret[SAMPLES];
+static uint64_t naive_cycles[SAMPLES], naive_instret[SAMPLES];
+static uint64_t tiled_cycles[SAMPLES], tiled_instret[SAMPLES];
+static uint64_t vdot_cycles[SAMPLES],  vdot_instret[SAMPLES];
 
 static void init_tensors(void)
 {
@@ -62,7 +58,6 @@ static void init_tensors(void)
             W_mat[m][k] = (int8_t)((state >> 24) & 0xffu);
         }
     }
-    /* Inject boundary rows to stress full signed INT8 dynamic range */
     for (int k = 0; k < GEMV_K; k++) {
         W_mat[0][k] = -128;
         W_mat[1][k] = (k & 1) ? 127 : -128;
@@ -86,8 +81,7 @@ static void gemv_scalar_ref(
 
 int main(void)
 {
-    int mismatch_base = 0;
-    int mismatch_vdot = 0;
+    int mis_naive = 0, mis_tiled = 0, mis_vdot = 0;
     uint64_t dummy_c = 0, dummy_i = 0;
 
     init_tensors();
@@ -100,42 +94,36 @@ int main(void)
     printf("SAMPLES=%d\n", SAMPLES);
 
     /* Unmeasured warm-up */
-    cie_gemv_rvv_baseline(&W_mat[0][0], x_vec, y_base, &dummy_c, &dummy_i);
+    cie_gemv_rvv_naive(&W_mat[0][0], x_vec, y_naive, &dummy_c, &dummy_i);
+    cie_gemv_rvv_tiled(&W_mat[0][0], x_vec, y_tiled, &dummy_c, &dummy_i);
     cie_gemv_vdot(&W_mat[0][0], x_vec, y_vdot, &dummy_c, &dummy_i);
 
     for (int s = 0; s < SAMPLES; s++) {
-        cie_gemv_rvv_baseline(
-            &W_mat[0][0], x_vec, y_base,
-            &base_cycles[s], &base_instret[s]
-        );
-        cie_gemv_vdot(
-            &W_mat[0][0], x_vec, y_vdot,
-            &vdot_cycles[s], &vdot_instret[s]
-        );
+        cie_gemv_rvv_naive(&W_mat[0][0], x_vec, y_naive, &naive_cycles[s], &naive_instret[s]);
+        cie_gemv_rvv_tiled(&W_mat[0][0], x_vec, y_tiled, &tiled_cycles[s], &tiled_instret[s]);
+        cie_gemv_vdot(&W_mat[0][0], x_vec, y_vdot, &vdot_cycles[s], &vdot_instret[s]);
     }
 
     for (int m = 0; m < GEMV_M; m++) {
-        if (y_base[m] != y_ref[m]) {
-            mismatch_base++;
-            printf("BASE_MISMATCH m=%d got=%d exp=%d\n", m, y_base[m], y_ref[m]);
-        }
-        if (y_vdot[m] != y_ref[m]) {
-            mismatch_vdot++;
-            printf("VDOT_MISMATCH m=%d got=%d exp=%d\n", m, y_vdot[m], y_ref[m]);
-        }
+        if (y_naive[m] != y_ref[m]) mis_naive++;
+        if (y_tiled[m] != y_ref[m]) mis_tiled++;
+        if (y_vdot[m]  != y_ref[m]) mis_vdot++;
     }
 
     for (int s = 0; s < SAMPLES; s++) {
-        printf("SAMPLE_%d_GEMV_BASELINE_CYCLES=%d\n", s, (int)base_cycles[s]);
-        printf("SAMPLE_%d_GEMV_BASELINE_INSTRET=%d\n", s, (int)base_instret[s]);
+        printf("SAMPLE_%d_GEMV_NAIVE_CYCLES=%d\n", s, (int)naive_cycles[s]);
+        printf("SAMPLE_%d_GEMV_NAIVE_INSTRET=%d\n", s, (int)naive_instret[s]);
+        printf("SAMPLE_%d_GEMV_BASELINE_CYCLES=%d\n", s, (int)tiled_cycles[s]);
+        printf("SAMPLE_%d_GEMV_BASELINE_INSTRET=%d\n", s, (int)tiled_instret[s]);
         printf("SAMPLE_%d_GEMV_VDOT_CYCLES=%d\n", s, (int)vdot_cycles[s]);
         printf("SAMPLE_%d_GEMV_VDOT_INSTRET=%d\n", s, (int)vdot_instret[s]);
     }
 
-    printf("GEMV_MISMATCH_BASE=%d\n", mismatch_base);
-    printf("GEMV_MISMATCH_VDOT=%d\n", mismatch_vdot);
+    printf("GEMV_MISMATCH_NAIVE=%d\n", mis_naive);
+    printf("GEMV_MISMATCH_BASE=%d\n", mis_tiled);
+    printf("GEMV_MISMATCH_VDOT=%d\n", mis_vdot);
 
-    if (mismatch_base == 0 && mismatch_vdot == 0) {
+    if (mis_naive == 0 && mis_tiled == 0 && mis_vdot == 0) {
         printf("GEMV_ALL_PASS\n");
         return 0;
     }

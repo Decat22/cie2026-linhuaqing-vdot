@@ -1,0 +1,191 @@
+#!/usr/bin/env bash
+# ============================================================
+# CIE2026 — Verilator 1,000,000-Cycle Equivalence & Streaming Stress Test
+# Verifies all 5 datapath variants:
+#   1. baseline_unit       (serial ripple-CPA chain)
+#   2. vdot_unit           (1-stage balanced CPA tree)
+#   3. vdot_unit_csa_comb  (1-stage fused Baugh-Wooley + Dadda-CSA + Sklansky CPA)
+#   4. vdot_unit_pipe2     (2-stage multiplier + CPA tree)
+#   5. vdot_unit_csa_pipe2 (2-stage fused Baugh-Wooley + Dadda-CSA + Sklansky CPA)
+# ============================================================
+set -euo pipefail
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+HERE="$(cd "$(dirname "$0")" && pwd)"
+BUILD_DIR="/tmp/cie2026_verilator_sim"
+rm -rf "$BUILD_DIR"
+mkdir -p "$BUILD_DIR"
+
+cat << 'EOF' > "$BUILD_DIR/sim_main.cpp"
+#include "Vvdot_all_variants_top.h"
+#include "verilated.h"
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+
+static int32_t golden_dot8(uint64_t a_lo, uint64_t b_lo) {
+    int32_t sum = 0;
+    for (int i = 0; i < 8; i++) {
+        int8_t ai = static_cast<int8_t>((a_lo >> (8 * i)) & 0xffu);
+        int8_t bi = static_cast<int8_t>((b_lo >> (8 * i)) & 0xffu);
+        sum += static_cast<int32_t>(ai) * static_cast<int32_t>(bi);
+    }
+    return sum;
+}
+
+static uint64_t xorshift64(uint64_t &s) {
+    s ^= s << 13;
+    s ^= s >> 7;
+    s ^= s << 17;
+    return s;
+}
+
+static void set_w128(VlWide<4> &dst, uint64_t lo, uint64_t hi) {
+    dst[0] = static_cast<uint32_t>(lo & 0xffffffffull);
+    dst[1] = static_cast<uint32_t>(lo >> 32);
+    dst[2] = static_cast<uint32_t>(hi & 0xffffffffull);
+    dst[3] = static_cast<uint32_t>(hi >> 32);
+}
+
+static bool check_w128(const VlWide<4> &got, int32_t exp32) {
+    return got[0] == static_cast<uint32_t>(exp32) &&
+           got[1] == 0u && got[2] == 0u && got[3] == 0u;
+}
+
+int main(int argc, char **argv) {
+    Verilated::commandArgs(argc, argv);
+    auto *top = new Vvdot_all_variants_top;
+
+    // Reset sequence
+    top->clk = 0;
+    top->rst_n = 0;
+    top->in_is_vdot = 0;
+    set_w128(top->vs1, 0, 0);
+    set_w128(top->vs2, 0, 0);
+    for (int i = 0; i < 4; i++) {
+        top->clk = !top->clk;
+        top->eval();
+    }
+    top->rst_n = 1;
+
+    uint64_t rng = 0x20261219cafebabeull;
+    const int TOTAL_CYCLES = 1000000;
+
+    // 2-stage pipeline scoreboard:
+    //   Rising edge 1: latches Stage 0 input into Stage 1 (s1_valid, s1_exp)
+    //   Rising edge 2: latches Stage 1 into Stage 2 output (held_exp)
+    bool s1_valid = false, out_ever_valid = false;
+    int32_t s1_exp = 0, held_exp = 0;
+    uint64_t comb_checks = 0, pipe_checks = 0, hold_checks = 0;
+
+    const uint64_t corners_a[8] = {
+        0x0807060504030201ull, 0x0807060504030201ull,
+        0x8080808080808080ull, 0x8080808080808080ull,
+        0x7f7f7f7f7f7f7f7full, 0x807f00807f00807full,
+        0x0000000000000000ull, 0xffffffffffffffffull
+    };
+    const uint64_t corners_b[8] = {
+        0x0101010101010101ull, 0xffffffffffffffffull,
+        0x8080808080808080ull, 0x7f7f7f7f7f7f7f7full,
+        0x7f7f7f7f7f7f7f7full, 0x000080ffff7f0102ull,
+        0xffffffffffffffffull, 0xffffffffffffffffull
+    };
+
+    for (int cyc = 0; cyc < TOTAL_CYCLES; cyc++) {
+        uint64_t a_lo, b_lo, a_hi, b_hi;
+        bool valid_in;
+
+        if (cyc < 8) {
+            a_lo = corners_a[cyc];
+            b_lo = corners_b[cyc];
+            a_hi = 0xdeadbeefcafebabeull ^ cyc;
+            b_hi = 0x13579bdf2468ace0ull ^ cyc;
+            valid_in = true;
+        } else {
+            a_lo = xorshift64(rng);
+            b_lo = xorshift64(rng);
+            if ((cyc & 3) == 0) {
+                for (int b = 0; b < 8; b++) {
+                    uint8_t pick = (xorshift64(rng) & 3);
+                    uint8_t val = (pick == 0) ? 0x80 : (pick == 1) ? 0x7f : (pick == 2) ? 0x00 : 0xff;
+                    a_lo = (a_lo & ~(0xffull << (8 * b))) | (uint64_t(val) << (8 * b));
+                }
+            }
+            a_hi = xorshift64(rng) | 1ull;
+            b_hi = xorshift64(rng) | 1ull;
+            valid_in = ((xorshift64(rng) & 3ull) != 0ull);
+        }
+
+        // Drive inputs before rising edge
+        top->clk = 0;
+        top->in_is_vdot = valid_in ? 1 : 0;
+        set_w128(top->vs1, a_lo, a_hi);
+        set_w128(top->vs2, b_lo, b_hi);
+        top->eval();
+
+        int32_t exp_now = golden_dot8(a_lo, b_lo);
+
+        // Verify all 3 combinational variants immediately
+        if (!check_w128(top->vd_base, exp_now) ||
+            !check_w128(top->vd_tree, exp_now) ||
+            !check_w128(top->vd_csa_comb, exp_now)) {
+            std::fprintf(stderr, "COMB MISMATCH at cyc=%d exp=%d\n", cyc, exp_now);
+            std::exit(1);
+        }
+        comb_checks++;
+
+        // Rising clock edge: Stage 1 -> Stage 2 output, Stage 0 -> Stage 1
+        top->clk = 1;
+        top->eval();
+
+        if (s1_valid) {
+            held_exp = s1_exp;
+            out_ever_valid = true;
+            if (!check_w128(top->vd_pipe2, held_exp) ||
+                !check_w128(top->vd_csa_pipe2, held_exp)) {
+                std::fprintf(stderr, "PIPE2 MISMATCH at cyc=%d exp=%d got_pipe2=0x%08x got_csa=0x%08x\n",
+                             cyc, held_exp, top->vd_pipe2[0], top->vd_csa_pipe2[0]);
+                std::exit(1);
+            }
+            pipe_checks++;
+        } else if (out_ever_valid) {
+            if (!check_w128(top->vd_pipe2, held_exp) ||
+                !check_w128(top->vd_csa_pipe2, held_exp)) {
+                std::fprintf(stderr, "HOLD MISMATCH at cyc=%d held_exp=%d got_csa=0x%08x\n",
+                             cyc, held_exp, top->vd_csa_pipe2[0]);
+                std::exit(1);
+            }
+            hold_checks++;
+        }
+
+        s1_valid = valid_in;
+        if (valid_in) {
+            s1_exp = exp_now;
+        }
+    }
+
+    std::printf("===== VERILATOR 5-VARIANT 1M-CYCLE SUMMARY =====\n");
+    std::printf("COMB_CHECKS=%llu\n", static_cast<unsigned long long>(comb_checks));
+    std::printf("PIPE2_STREAM_CHECKS=%llu\n", static_cast<unsigned long long>(pipe_checks));
+    std::printf("PIPE2_ISOLATION_HOLD_CHECKS=%llu\n", static_cast<unsigned long long>(hold_checks));
+    std::printf("VERILATOR_1M_ALL_PASS\n");
+    delete top;
+    return 0;
+}
+EOF
+
+verilator --cc --exe --build -O3 -Wall \
+    -Wno-DECLFILENAME -Wno-WIDTHEXPAND -Wno-UNUSEDSIGNAL \
+    --Mdir "$BUILD_DIR/obj_dir" \
+    "$HERE/baseline_unit.v" \
+    "$HERE/vdot_unit.v" \
+    "$HERE/vdot_unit_csa_comb.v" \
+    "$HERE/vdot_unit_pipe2.v" \
+    "$HERE/vdot_unit_csa_pipe2.v" \
+    "$HERE/vdot_all_variants_top.v" \
+    --top-module vdot_all_variants_top \
+    "$BUILD_DIR/sim_main.cpp" \
+    -o Vvdot_sim >/dev/null
+
+"$BUILD_DIR/obj_dir/Vvdot_sim"
+rm -rf "$BUILD_DIR"
