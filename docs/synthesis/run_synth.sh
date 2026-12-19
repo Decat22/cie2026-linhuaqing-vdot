@@ -21,13 +21,18 @@ if [ ! -f "${MOD}.v" ]; then
     exit 1
 fi
 
-if ! command -v yowasp-yosys >/dev/null 2>&1; then
-    echo "错误：PATH 里没有 yowasp-yosys。装法：pip install yowasp-yosys" >&2
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+if command -v yosys >/dev/null 2>&1; then
+    YOSYS_BIN=yosys
+elif command -v yowasp-yosys >/dev/null 2>&1; then
+    YOSYS_BIN=yowasp-yosys
+else
+    echo "错误：PATH 里没有 yosys 或 yowasp-yosys。装法：brew install yosys 或 pip install yowasp-yosys" >&2
     exit 1
 fi
 
 # 只抑制 yosys 的 stdout，stderr 留给用户看
-yowasp-yosys -q -l "${MOD}_final.log" -p "
+"$YOSYS_BIN" -q -l "${MOD}_final.log" -p "
 read_verilog ${MOD}.v
 hierarchy -top ${MOD}
 proc

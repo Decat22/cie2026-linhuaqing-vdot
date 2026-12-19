@@ -49,6 +49,16 @@ OUT="$HERE/SYNTHESIS_LIB_RESULT.txt"
 
 : > "$OUT"
 
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+if command -v yosys >/dev/null 2>&1; then
+    YOSYS_BIN=yosys
+elif command -v yowasp-yosys >/dev/null 2>&1; then
+    YOSYS_BIN=yowasp-yosys
+else
+    echo "ERROR: PATH 里没有 yosys 或 yowasp-yosys" >&2
+    exit 1
+fi
+
 for MOD in "${MODS[@]}"; do
     if [ ! -f "$HERE/$MOD.v" ]; then
         echo "SKIP: $HERE/$MOD.v 不存在"
@@ -57,17 +67,18 @@ for MOD in "${MODS[@]}"; do
 
     echo ">>> synthesizing $MOD against $(basename "$LIB") ..."
 
-    yowasp-yosys -q -l "$HERE/${MOD}_lib.log" -p "
+    "$YOSYS_BIN" -q -l "$HERE/${MOD}_lib.log" -p "
 read_verilog $HERE/$MOD.v
 hierarchy -top $MOD
 proc
 opt
 techmap
 opt
+dfflibmap -liberty $LIB
 abc -liberty $LIB
 opt_clean
 flatten
-stat
+stat -liberty $LIB
 ltp -noff
 " >/dev/null 2>&1
 

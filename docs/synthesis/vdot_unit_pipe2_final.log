@@ -1,0 +1,456 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Running command `
+read_verilog vdot_unit_pipe2.v
+hierarchy -top vdot_unit_pipe2
+proc
+opt_expr
+opt_clean
+techmap
+opt -fast
+flatten
+stat
+ltp -noff
+' --
+
+1. Executing Verilog-2005 frontend: vdot_unit_pipe2.v
+Parsing Verilog input from `vdot_unit_pipe2.v' to AST representation.
+Generating RTLIL representation for module `\vdot_unit_pipe2'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \vdot_unit_pipe2
+
+2.2. Analyzing design hierarchy..
+Top module:  \vdot_unit_pipe2
+Removed 0 unused modules.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 1 switch rules as full_case in process $vdot_unit_pipe2.v:46$proc$25 in module vdot_unit_pipe2.
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 1 redundant assignment.
+Promoted 0 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~3 debug messages>
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:70$proc$34'.
+     1/1: $0\sum19_s2[18:0]
+Creating decoders for process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+     1/9: $0\s1_is_vdot[0:0]
+     2/9: $0\p7_s1[15:0]
+     3/9: $0\p6_s1[15:0]
+     4/9: $0\p5_s1[15:0]
+     5/9: $0\p4_s1[15:0]
+     6/9: $0\p3_s1[15:0]
+     7/9: $0\p2_s1[15:0]
+     8/9: $0\p1_s1[15:0]
+     9/9: $0\p0_s1[15:0]
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\vdot_unit_pipe2.\sum19_s2' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:70$proc$34'.
+  created $dff cell `$procdff$80' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\s1_is_vdot' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$81' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p0_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$82' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p1_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$83' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p2_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$84' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p3_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$85' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p4_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$86' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p5_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$87' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p6_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$88' with positive edge clock.
+Creating register for signal `\vdot_unit_pipe2.\p7_s1' using process `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+  created $dff cell `$procdff$89' with positive edge clock.
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 1 empty switch in `\vdot_unit_pipe2.$vdot_unit_pipe2.v:70$proc$34'.
+Removing empty process `vdot_unit_pipe2.$vdot_unit_pipe2.v:70$proc$34'.
+Found and cleaned up 2 empty switches in `\vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+Removing empty process `vdot_unit_pipe2.$vdot_unit_pipe2.v:46$proc$25'.
+Cleaned up 3 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_unit_pipe2.
+<suppressed ~9 debug messages>
+
+4. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_unit_pipe2.
+
+5. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_unit_pipe2..
+Removed 1 unused cells and 60 unused wires.
+<suppressed ~2 debug messages>
+
+6. Executing TECHMAP pass (map to technology primitives).
+
+6.1. Executing Verilog-2005 frontend: /opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+6.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $mux.
+Running "alumacc" on wrapper $extern:wrap:$mul:Y_WIDTH=16:B_WIDTH=8:A_WIDTH=8:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$mul:Y_WIDTH=16:B_WIDTH=8:A_WIDTH=8:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$mul:Y_WIDTH=16:B_WIDTH=8:A_WIDTH=8:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Running "alumacc" on wrapper $extern:wrap:$add:Y_WIDTH=17:B_WIDTH=16:A_WIDTH=16:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$add:Y_WIDTH=17:B_WIDTH=16:A_WIDTH=16:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$add:Y_WIDTH=17:B_WIDTH=16:A_WIDTH=16:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Running "alumacc" on wrapper $extern:wrap:$add:Y_WIDTH=18:B_WIDTH=17:A_WIDTH=17:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$add:Y_WIDTH=18:B_WIDTH=17:A_WIDTH=17:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$add:Y_WIDTH=18:B_WIDTH=17:A_WIDTH=17:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Running "alumacc" on wrapper $extern:wrap:$add:Y_WIDTH=19:B_WIDTH=18:A_WIDTH=18:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$add:Y_WIDTH=19:B_WIDTH=18:A_WIDTH=18:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$add:Y_WIDTH=19:B_WIDTH=18:A_WIDTH=18:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using extmapper simplemap for cells of type $dff.
+Using extmapper maccmap for cells of type $macc_v2.
+  add \a0 * \b0 (8x8 bits, signed)
+  add \a1 * \b1 (8x8 bits, signed)
+  add \a2 * \b2 (8x8 bits, signed)
+  add \a3 * \b3 (8x8 bits, signed)
+  add \a4 * \b4 (8x8 bits, signed)
+  add \a5 * \b5 (8x8 bits, signed)
+  add \a6 * \b6 (8x8 bits, signed)
+  add \a7 * \b7 (8x8 bits, signed)
+Using template $paramod$2470b7ea32c975a55c3ab8b283381b72d09e16d3\_90_alu for cells of type $alu.
+Using template $paramod$5e21cfa2ff6d644e10a0fc1dcdb22e5eb183bcd3\_90_alu for cells of type $alu.
+Using template $paramod$2d75df049ab3e532f3f00ff9c1c4e2e6fb51b90f\_90_alu for cells of type $alu.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $not.
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000010000 for cells of type $fa.
+Using template $paramod$6df0329addda9228fcc2546de2aaf14ad26c98e1\_90_alu for cells of type $alu.
+Using extmapper simplemap for cells of type $xor.
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000010001 for cells of type $fa.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000010001 for cells of type $lcu.
+Using extmapper simplemap for cells of type $pos.
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000010010 for cells of type $fa.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000010010 for cells of type $lcu.
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000010011 for cells of type $fa.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000010011 for cells of type $lcu.
+Using extmapper simplemap for cells of type $or.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000010000 for cells of type $lcu.
+No more expansions possible.
+<suppressed ~2314 debug messages>
+
+7. Executing OPT pass (performing simple optimizations).
+
+7.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_unit_pipe2.
+<suppressed ~3088 debug messages>
+
+7.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_unit_pipe2'.
+Computing hashes of 6069 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5760 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5576 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5416 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5344 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5248 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5200 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5176 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 5144 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+<suppressed ~2775 debug messages>
+Removed a total of 925 cells.
+
+7.3. Executing OPT_DFF pass (perform DFF optimizations).
+Adding EN signal on $auto$ff.cc:337:slice$651 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [15], Q = \p7_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$522 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [18], Q = \sum19_s2 [18]).
+Adding SRST signal on $auto$ff.cc:337:slice$523 ($_DFF_P_) from module vdot_unit_pipe2 (D = \in_is_vdot, Q = \s1_is_vdot, rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$539 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [15], Q = \p0_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$555 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [15], Q = \p1_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$571 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [15], Q = \p2_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$587 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [15], Q = \p3_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$603 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [15], Q = \p4_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$619 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [15], Q = \p5_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$635 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [15], Q = \p6_s1 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$504 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [0], Q = \sum19_s2 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$505 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [1], Q = \sum19_s2 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$506 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [2], Q = \sum19_s2 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$507 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [3], Q = \sum19_s2 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$508 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [4], Q = \sum19_s2 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$509 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [5], Q = \sum19_s2 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$510 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [6], Q = \sum19_s2 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$511 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [7], Q = \sum19_s2 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$512 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [8], Q = \sum19_s2 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$513 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [9], Q = \sum19_s2 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$514 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [10], Q = \sum19_s2 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$515 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [11], Q = \sum19_s2 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$516 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [12], Q = \sum19_s2 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$517 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [13], Q = \sum19_s2 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$518 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [14], Q = \sum19_s2 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$519 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [15], Q = \sum19_s2 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$520 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [16], Q = \sum19_s2 [16]).
+Adding EN signal on $auto$ff.cc:337:slice$521 ($_DFF_P_) from module vdot_unit_pipe2 (D = \sum19_s1 [17], Q = \sum19_s2 [17]).
+Adding EN signal on $auto$ff.cc:337:slice$524 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [0], Q = \p0_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$525 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [1], Q = \p0_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$526 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [2], Q = \p0_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$527 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [3], Q = \p0_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$528 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [4], Q = \p0_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$529 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [5], Q = \p0_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$530 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [6], Q = \p0_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$531 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [7], Q = \p0_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$532 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [8], Q = \p0_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$533 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [9], Q = \p0_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$534 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [10], Q = \p0_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$535 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [11], Q = \p0_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$536 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [12], Q = \p0_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$537 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [13], Q = \p0_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$538 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p0_s0 [14], Q = \p0_s1 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$540 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [0], Q = \p1_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$541 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [1], Q = \p1_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$542 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [2], Q = \p1_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$543 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [3], Q = \p1_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$544 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [4], Q = \p1_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$545 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [5], Q = \p1_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$546 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [6], Q = \p1_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$547 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [7], Q = \p1_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$548 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [8], Q = \p1_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$549 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [9], Q = \p1_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$550 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [10], Q = \p1_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$551 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [11], Q = \p1_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$552 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [12], Q = \p1_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$553 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [13], Q = \p1_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$554 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p1_s0 [14], Q = \p1_s1 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$556 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [0], Q = \p2_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$557 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [1], Q = \p2_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$558 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [2], Q = \p2_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$559 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [3], Q = \p2_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$560 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [4], Q = \p2_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$561 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [5], Q = \p2_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$562 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [6], Q = \p2_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$563 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [7], Q = \p2_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$564 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [8], Q = \p2_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$565 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [9], Q = \p2_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$566 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [10], Q = \p2_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$567 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [11], Q = \p2_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$568 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [12], Q = \p2_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$569 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [13], Q = \p2_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$570 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p2_s0 [14], Q = \p2_s1 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$572 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [0], Q = \p3_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$573 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [1], Q = \p3_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$574 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [2], Q = \p3_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$575 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [3], Q = \p3_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$576 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [4], Q = \p3_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$577 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [5], Q = \p3_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$578 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [6], Q = \p3_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$579 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [7], Q = \p3_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$580 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [8], Q = \p3_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$581 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [9], Q = \p3_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$582 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [10], Q = \p3_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$583 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [11], Q = \p3_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$584 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [12], Q = \p3_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$585 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [13], Q = \p3_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$586 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p3_s0 [14], Q = \p3_s1 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$588 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [0], Q = \p4_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$589 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [1], Q = \p4_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$590 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [2], Q = \p4_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$591 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [3], Q = \p4_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$592 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [4], Q = \p4_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$593 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [5], Q = \p4_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$594 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [6], Q = \p4_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$595 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [7], Q = \p4_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$596 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [8], Q = \p4_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$597 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [9], Q = \p4_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$598 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [10], Q = \p4_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$599 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [11], Q = \p4_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$600 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [12], Q = \p4_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$601 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [13], Q = \p4_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$602 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p4_s0 [14], Q = \p4_s1 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$604 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [0], Q = \p5_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$605 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [1], Q = \p5_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$606 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [2], Q = \p5_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$607 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [3], Q = \p5_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$608 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [4], Q = \p5_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$609 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [5], Q = \p5_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$610 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [6], Q = \p5_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$611 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [7], Q = \p5_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$612 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [8], Q = \p5_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$613 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [9], Q = \p5_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$614 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [10], Q = \p5_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$615 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [11], Q = \p5_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$616 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [12], Q = \p5_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$617 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [13], Q = \p5_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$618 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p5_s0 [14], Q = \p5_s1 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$620 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [0], Q = \p6_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$621 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [1], Q = \p6_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$622 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [2], Q = \p6_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$623 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [3], Q = \p6_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$624 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [4], Q = \p6_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$625 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [5], Q = \p6_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$626 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [6], Q = \p6_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$627 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [7], Q = \p6_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$628 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [8], Q = \p6_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$629 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [9], Q = \p6_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$630 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [10], Q = \p6_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$631 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [11], Q = \p6_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$632 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [12], Q = \p6_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$633 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [13], Q = \p6_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$634 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p6_s0 [14], Q = \p6_s1 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$636 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [0], Q = \p7_s1 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$637 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [1], Q = \p7_s1 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$638 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [2], Q = \p7_s1 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$639 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [3], Q = \p7_s1 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$640 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [4], Q = \p7_s1 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$641 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [5], Q = \p7_s1 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$642 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [6], Q = \p7_s1 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$643 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [7], Q = \p7_s1 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$644 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [8], Q = \p7_s1 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$645 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [9], Q = \p7_s1 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$646 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [10], Q = \p7_s1 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$647 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [11], Q = \p7_s1 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$648 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [12], Q = \p7_s1 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$649 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [13], Q = \p7_s1 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$650 ($_DFF_P_) from module vdot_unit_pipe2 (D = \p7_s0 [14], Q = \p7_s1 [14]).
+
+7.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_unit_pipe2..
+Removed 676 unused cells and 1541 unused wires.
+<suppressed ~677 debug messages>
+
+7.5. Rerunning OPT passes. (Removed registers in this run.)
+
+7.6. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_unit_pipe2.
+
+7.7. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_unit_pipe2'.
+Computing hashes of 4596 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+Computing hashes of 4469 cells of `\vdot_unit_pipe2'.
+Finding duplicate cells in `\vdot_unit_pipe2'.
+<suppressed ~381 debug messages>
+Removed a total of 127 cells.
+
+7.8. Executing OPT_DFF pass (perform DFF optimizations).
+
+7.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_unit_pipe2..
+Removed 0 unused cells and 127 unused wires.
+<suppressed ~1 debug messages>
+
+7.10. Finished fast OPT passes.
+
+8. Executing FLATTEN pass (flatten design).
+
+9. Printing statistics.
+
+=== vdot_unit_pipe2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      989 wires
+     7939 wire bits
+       48 public wires
+      946 public wire bits
+        6 ports
+      387 port bits
+     4469 cells
+     2054   $_AND_
+      147   $_DFFE_PP_
+      128   $_MUX_
+       64   $_NOT_
+      715   $_OR_
+        1   $_SDFF_PN0_
+     1360   $_XOR_
+
+10. Executing LTP pass (find longest path).
+
+Longest topological path in vdot_unit_pipe2 (length=31):
+    0: \p0_s1 [1]
+    1: $techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.P [1] (via $auto$simplemap.cc:106:simplemap_bitop$7789)
+    2: $techmap$techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:240$and$2152_Y (via $auto$simplemap.cc:106:simplemap_bitop$7847)
+    3: $techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.CO [1] (via $auto$simplemap.cc:106:simplemap_bitop$7870)
+    4: $techmap$techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:240$and$2176_Y (via $auto$simplemap.cc:106:simplemap_bitop$7823)
+    5: $techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.CO [3] (via $auto$simplemap.cc:106:simplemap_bitop$7868)
+    6: $techmap$techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:248$and$2200_Y (via $auto$simplemap.cc:106:simplemap_bitop$7845)
+    7: $techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.CO [5] (via $auto$simplemap.cc:106:simplemap_bitop$7862)
+    8: $techmap$techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:248$and$2215_Y (via $auto$simplemap.cc:106:simplemap_bitop$7853)
+    9: $techmap$vdot_unit_pipe2.v:59$add$27.$auto$alumacc.cc:578:replace_alu$219.CO [6] (via $auto$simplemap.cc:106:simplemap_bitop$7855)
+   10: \s0 [7] (via $auto$simplemap.cc:106:simplemap_bitop$2116)
+   11: $techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.P [7] (via $auto$simplemap.cc:106:simplemap_bitop$8407)
+   12: $techmap$techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:241$and$2462_Y (via $auto$simplemap.cc:106:simplemap_bitop$8453)
+   13: $techmap$techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:241$and$2483_Y (via $auto$simplemap.cc:106:simplemap_bitop$8432)
+   14: $techmap$techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:240$and$2490_Y (via $auto$simplemap.cc:106:simplemap_bitop$8425)
+   15: $techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.CO [7] (via $auto$simplemap.cc:106:simplemap_bitop$8484)
+   16: $techmap$techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:248$and$2499_Y (via $auto$simplemap.cc:106:simplemap_bitop$8470)
+   17: $techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.CO [11] (via $auto$simplemap.cc:106:simplemap_bitop$8482)
+   18: $techmap$techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:248$and$2508_Y (via $auto$simplemap.cc:106:simplemap_bitop$8469)
+   19: $techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.CO [13] (via $auto$simplemap.cc:106:simplemap_bitop$8478)
+   20: $techmap$techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:248$and$2532_Y (via $auto$simplemap.cc:106:simplemap_bitop$8463)
+   21: $techmap$vdot_unit_pipe2.v:64$add$31.$auto$alumacc.cc:578:replace_alu$222.CO [14] (via $auto$simplemap.cc:106:simplemap_bitop$8481)
+   22: \t0 [15] (via $auto$simplemap.cc:106:simplemap_bitop$2421)
+   23: $techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.P [15] (via $auto$simplemap.cc:106:simplemap_bitop$8743)
+   24: $techmap$techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:241$and$2681_Y (via $auto$simplemap.cc:106:simplemap_bitop$8771)
+   25: $techmap$techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:241$and$2696_Y (via $auto$simplemap.cc:106:simplemap_bitop$8756)
+   26: $techmap$techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:241$and$2702_Y (via $auto$simplemap.cc:106:simplemap_bitop$8750)
+   27: $techmap$techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:240$and$2703_Y (via $auto$simplemap.cc:106:simplemap_bitop$8749)
+   28: $techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.CO [15] (via $auto$simplemap.cc:106:simplemap_bitop$8815)
+   29: $techmap$techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.lcu.$/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v:248$and$2718_Y (via $auto$simplemap.cc:106:simplemap_bitop$8792)
+   30: $techmap$vdot_unit_pipe2.v:67$add$33.$auto$alumacc.cc:578:replace_alu$225.CO [17] (via $auto$simplemap.cc:106:simplemap_bitop$8806)
+   31: \sum19_s1 [18] (via $auto$simplemap.cc:106:simplemap_bitop$2629)
+   ff: \sum19_s2 [18] (via $auto$ff.cc:337:slice$9986)
+
+End of script. Logfile hash: 8f93ee04ca, time: 0.14s, user: 0.16s, system: 0.01s, MEM: 40.06 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 33% 1x techmap (0 sec), 21% 12x opt_expr (0 sec), ...
