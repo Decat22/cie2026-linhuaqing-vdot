@@ -41,7 +41,7 @@ ltp -noff
 " >/dev/null
 
 CELLS=$(sed -n '/=== '"$MOD"' ===/,$p' "${MOD}_final.log" | grep -E "^ +[0-9]+ +cells$" | head -1 | awk '{print $1}')
-GATES=$(sed -n '/=== '"$MOD"' ===/,$p' "${MOD}_final.log" | grep -cE "^ +[0-9]+ +\$_")
+GATES=$(sed -n '/=== '"$MOD"' ===/,$p' "${MOD}_final.log" | awk '/^ +[0-9]+ +\$_/ {s+=$1} END {print s+0}')
 # 不要叫 PATH——那是命令搜索路径
 LEVELS=$(grep -oE "^ *[0-9]+:" "${MOD}_final.log" | tail -1 | tr -d ' :')
 

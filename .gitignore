@@ -11,10 +11,19 @@ build/
 emu
 emu-compile/
 
+# Non-code local materials (keep repo code-only)
+archive/
+presentation/
+reference/*.pdf
+reference/*.url
+
 # Backup archives
 *.tar
 *.tar.gz
 *.zip
+
+# PDK / Liberty synthesis libraries
+*.lib
 
 # Temporary/editor files
 *~

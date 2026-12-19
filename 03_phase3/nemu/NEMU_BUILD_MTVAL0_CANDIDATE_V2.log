@@ -1,3 +1,0 @@
-+ CC src/cpu/cpu-exec.c
-+ g++ /home/chenjunxi/xs-env/NEMU/build/riscv64-nemu-interpreter-so
-BUILD_EXIT=0

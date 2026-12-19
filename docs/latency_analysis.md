@@ -50,7 +50,7 @@ vsetivli    zero, 8, e8, mf2, ta, ma
 
 ### 2.1 FU 内部延迟的证据
 
-`02_phase2/wave/vdot_official8_wave_evidence.txt`：
+`tests/results/vdot_official8_wave_evidence.txt`：
 
 ```
 23844 ps   Vimac.io_in_valid        = 1
@@ -85,7 +85,7 @@ B 和 C 都用一条 `vadd` 把结果回接到下一次迭代的源操作数，�
 
 ### 3.2 原始数据
 
-源码：`03_phase3/latency/`（`latency.S` + `main.c`）
+源码：`tests/latency/`（`latency.S` + `main.c`）
 
 ```
 SAMPLE_0_VADD_CHAIN_CYCLES=49
@@ -108,7 +108,7 @@ SAMPLE_0_BASELINE_CHAIN_CYCLES=743
 
 仿真器是**确定性**的：同一份二进制跑三个独立样本，三条链的周期数完全一致 ——
 `VADD` = `49 / 49 / 49`，`VDOT` = `242 / 242 / 242`，`BASELINE` = `743 / 743 / 743`。
-原始日志见 `03_phase3/latency/STEP8A_LATENCY_RUN.log`（27482 行），
+原始日志见 `tests/results/STEP8A_LATENCY_RUN.log`（27482 行），
 摘要见 `STEP8A_LATENCY_SUMMARY.txt`。三个样本给的是同一个数，所以这里报单值而非区间；
 但仍然只覆盖 32 次迭代的规模，见 `LIMITATIONS.md` §3。
 
@@ -138,7 +138,7 @@ L(基线)   = (743 - 64) / 32 = 21.21875
 
 | 指标 | 数值 | 来源 | 口径 |
 |---|---|---|---|
-| 吞吐加速比 | **4.77×** | `03_phase3/perf/STEP7D_PERFORMANCE_SAMPLES.csv` | 256 次**独立**运算，测功能单元占用 |
+| 吞吐加速比 | **4.77×** | `tests/results/STEP7D_PERFORMANCE_SAMPLES.csv` | 256 次**独立**运算，测功能单元占用 |
 | 延迟加速比 | **3.60×** | 本文 §3 | 32 次**依赖**运算，测一次计算要等多久 |
 
 两者不矛盾，也不可互换：

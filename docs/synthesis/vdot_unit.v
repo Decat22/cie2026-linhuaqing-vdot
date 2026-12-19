@@ -6,15 +6,15 @@ module vdot_unit (
     input  wire signed [127:0] vs2,
     output wire        [127:0] vd
 );
-    // products[i] = vs1[8i+7:8i] * vs2[8i+7:8i], signed INT8 -> INT16
-    wire signed [15:0] p0 = vs1[7:0]     * vs2[7:0];
-    wire signed [15:0] p1 = vs1[15:8]    * vs2[15:8];
-    wire signed [15:0] p2 = vs1[23:16]   * vs2[23:16];
-    wire signed [15:0] p3 = vs1[31:24]   * vs2[31:24];
-    wire signed [15:0] p4 = vs1[39:32]   * vs2[39:32];
-    wire signed [15:0] p5 = vs1[47:40]   * vs2[47:40];
-    wire signed [15:0] p6 = vs1[55:48]   * vs2[55:48];
-    wire signed [15:0] p7 = vs1[63:56]   * vs2[63:56];
+    // products[i] = signed(vs1[8i+7:8i]) * signed(vs2[8i+7:8i]), signed INT8 -> INT16
+    wire signed [15:0] p0 = $signed(vs1[7:0])   * $signed(vs2[7:0]);
+    wire signed [15:0] p1 = $signed(vs1[15:8])  * $signed(vs2[15:8]);
+    wire signed [15:0] p2 = $signed(vs1[23:16]) * $signed(vs2[23:16]);
+    wire signed [15:0] p3 = $signed(vs1[31:24]) * $signed(vs2[31:24]);
+    wire signed [15:0] p4 = $signed(vs1[39:32]) * $signed(vs2[39:32]);
+    wire signed [15:0] p5 = $signed(vs1[47:40]) * $signed(vs2[47:40]);
+    wire signed [15:0] p6 = $signed(vs1[55:48]) * $signed(vs2[55:48]);
+    wire signed [15:0] p7 = $signed(vs1[63:56]) * $signed(vs2[63:56]);
 
     // Level 1: 8 -> 4, width 16 -> 17
     wire signed [16:0] s0 = p0 + p1;

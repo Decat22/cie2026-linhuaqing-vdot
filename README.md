@@ -1,116 +1,66 @@
-# CIE2026 XiangShan Kunminghu V2 VDOT
+# DCIE2026 · 香山昆明湖 V2 向量点积指令
 
-本项目面向 2026 CIE 全国 RISC-V 高水平创新及应用大赛，
-基于 XiangShan Kunminghu V2 实现自定义 `vdot.vv` 向量点积指令。
+[2026 CIE 全国 RISC-V 高水平创新及应用大赛 · 香山社区赛道](https://rv.cie.org.cn/direction?id=8)
 
-## 当前总体状态
+面向边缘端大语言模型推理，在香山昆明湖 V2 的向量乘加单元中扩展 `vdot.vv`。一条指令完成 8 对有符号 INT8 元素的乘法与求和。项目以标准 RVV 指令序列为基线，通过 NEMU 与 RTL 差分测试验证结果，并测量连续依赖计算的延迟。
 
-- Phase 1：已完成并封存
-- Phase 2：已完成并封存
-- Phase 3 技术部分：已完成并封存
-- 选拔赛第二轮：新增单指令延迟实验、随机化回归、工艺库级综合（见下文 §第二轮）
-- 正式报告：`docs/` 已收录完整设计文档 PDF 与扩展性分析
-- 讲解视频：`demo/` 已收录阶段一操作录屏（分两段）、阶段二讲解、阶段三分析
-- GitHub 作品仓库：https://github.com/Decat22/cie2026-linhuaqing-vdot
-- 官方提交：已生成 submission.asc 并提交 PR #164（已合并）
-- 官网提交：已完成（文档 / 视频 / 代码仓库三处）
+## 赛题要求与评分
 
-## 先读这三份
+| 阶段 | 交付要求 | 工程入口 | 完整性分值 |
+| --- | --- | --- | ---: |
+| 一 · 环境部署 | 输出团队标识与 IP，保留操作日志，结合波形说明向量加法的执行过程 | [Hello](sw/hello/) · [向量加法](sw/vadd/) · [波形分析](docs/vadd_execution_walkthrough.md) | 15 |
+| 二 · 指令实现 | 说明指令语义、微架构与数据通路，提交 RTL，验证正数、负数及边界输入 | [Chisel 源码](rtl/src/main/scala/xiangshan/backend/) · [功能测试](sw/vdot/) | 20 |
+| 三 · 验证与优化 | 扩展 NEMU，验证与 RTL 的一致性，实现等价 RVV 基线并分析延迟加速比 | [NEMU 补丁](sim/NEMU_PHASE3_VDOT_FINAL.patch) · [基线](tests/baseline/) · [延迟分析](docs/latency_analysis.md) | 25 |
 
-| 文件 | 用途 |
-|---|---|
-| `REPRODUCE.md` | 从零复现全部结论的唯一入口 |
-| `EVIDENCE_INDEX.md` | 每条结论 → 对应证据文件与行号 |
-| `LIMITATIONS.md` | 明确列出没做什么、为什么、影响多大 |
+其余 40 分包括可行性 20 分、探索性 10 分、创新性 10 分。评审关注向量单元复用、用例覆盖、协同仿真原理、延迟分析，以及数据通路优化与[扩展能力](docs/vdot_design_tradeoffs_and_extensibility.md)。
 
-## 第二轮新增（选拔赛迭代）
+## 指令与验证
 
-| 项 | 目录 | 内容 |
-|---|---|---|
-| 单指令延迟 | `03_phase3/latency/` | 差分法测 `L(vdot)` 与基线点积延迟，补上评分表要求的「延迟对比」 |
-| 随机化回归 | `03_phase3/tests/random/` | **脚本已备，未运行**：可控规模的随机向量，同时校验 `vd[31:0]` 与 `vd[127:32]==0`（见 `LIMITATIONS.md` §6） |
-| 工艺库综合 | `docs/synthesis/run_synth_lib.sh` | **待执行**：映射到标准单元库可产出 µm²；当前仓库只报等效门数（见 `LIMITATIONS.md` §4） |
+在 `VLEN=128`、`SEW=8` 时，两个源寄存器各取低 8 个字节，按有符号数逐项相乘。三级加法树将 8 项乘积归约成一个有符号结果，写入 `vd[31:0]`，高 96 位清零。[汇编用例](sw/vdot/vdot.S) 中的 `vdot.vv v10, v8, v9` 编码为 `0x0294050B`。
 
-## Phase 1：环境部署与验证
+- **功能测试**覆盖正数、负数、极值、混合符号和高半区干扰。两组输入仅改变高 8 字节时，点积应保持为 127。
+- **协同仿真**由 NEMU 独立计算参考结果，通过 DiffTest 对照 RTL 的提交状态。[非法指令用例](tests/illegal_e16/) 检查 SEW 为 16 时的异常行为。
+- **性能对比**采用 `vwmul.vv` 和 `vwredsum.vs` 实现等价点积。依赖链实验分别测量加法链、点积加法链和基线加法链，再扣除公共加法开销。
 
-已完成。
+| 历史测量 | RVV 基线 | vdot.vv | 加速比 |
+| --- | ---: | ---: | ---: |
+| [依赖链延迟](tests/results/STEP8A_LATENCY_RUN.log)（周期/次） | 21.69 | 6.03 | **3.60×** |
+| [独立运算稳态开销](tests/results/STEP7D_PERFORMANCE_SAMPLES.csv)（周期/次） | 5.0117 | 1.0508 | **4.77×** |
 
-包括：
+基线延迟含向量配置、清零和归约反馈。依赖链还经过写回、旁路和发射环节，因此与[功能单元内部的 2 周期延迟](tests/results/vdot_official8_wave_evidence.txt)口径不同。
 
-- XiangShan / NEMU / nexus-am 环境
-- Kunminghu V2 baseline
-- CoreMark DiffTest
-- Hello bare-metal 程序
-- 标准 RVV `vadd.vv`
-- FST / GTKWave 验证
-- Phase 1 操作录屏
+## 构建与运行
 
-## Phase 2：vdot.vv 设计与实现
+在仓库根目录使用 Python 3 复算已有日志或生成测试向量。
 
-已完成并封存。
+```bash
+bash scripts/run.sh report
+bash scripts/run.sh cases 256 20261127 > /tmp/random_cases.h
+```
 
-最终官方语义：
+完整仿真依赖 Linux、[xs-env](https://github.com/OpenXiangShan/xs-env)、nexus-am、RISC-V GNU 工具链和支持 RVV 的 NEMU。仓库提供香山改动文件及补丁。以下命令适用于已配置的干净基线，香山版本为 `16ae9ddcd`，NEMU 版本为 `53bcb5686`。已集成补丁的环境可直接运行测试。
 
-- VLEN = 128
-- SEW = 8
-- 两个源寄存器仅使用低 8 个 signed INT8 元素（0..7）
-- 完成 8 项 signed INT8 乘积并归约求和
-- 32-bit signed 结果写入 `vd[31:0]`
-- `vd[127:32] = 0`
-- 高 8 个字节不参与计算
+```bash
+source ~/xs-env/env.sh
+export XIANG_SHAN_HOME="${NOOP_HOME:-$HOME/xs-env/XiangShan}"
+git -C "$XIANG_SHAN_HOME" apply "$PWD/rtl/baseline_to_official8.patch"
+git -C "$NEMU_HOME" apply "$PWD/sim/NEMU_PHASE3_VDOT_FINAL.patch"
+make -C "$NEMU_HOME" -j"$(nproc)"
+make -C "$XIANG_SHAN_HOME" emu -j"$(nproc)"
+```
 
-测试指令：`vdot.vv v10, v8, v9`
+```bash
+bash scripts/run.sh vdot       # 编译默认边界用例
+bash scripts/run.sh baseline   # 编译标准 RVV 基线
+bash scripts/run.sh latency    # 编译、仿真并计算延迟
+bash scripts/run.sh random 256 20261127  # 随机差分测试
+```
 
-机器码：`0x0294050B`
+编译目标还包括 `hello`、`vadd`、`counter`、`benchmark` 和 `illegal_e16`。生成的镜像位于对应工作负载的 build 目录。延迟和随机测试的运行日志写入各自的测试目录，历史结果保存在 [tests/results](tests/results/)。
 
-主要验证结果：36、-36、131072、-130048、127，以及高半区 poison 忽略测试 127。
+## 参考资料与提交
 
-## Phase 3：协同仿真与性能评估
+本仓库仅保留工程源码、补丁、测试与技术文档（答辩演示文稿、录屏视频及历史提交归档包保存在本地，不纳入代码仓库）。
 
-技术部分已完成并封存。
-
-### 3.1 NEMU reference model 与 RTL 协同仿真
-
-- NEMU 已支持本项目 custom-0 `vdot.vv`
-- 标准 RVV `vadd.vv` DiffTest 回归通过
-- `vdot.vv` 六类合法测试 RTL + NEMU DiffTest 全部通过
-- 非 e8 的 `vdot.vv` illegal-instruction 行为通过
-
-### 3.2 标准 RVV 等价 baseline
-
-- 使用 `vwmul.vv + vwredsum.vs` 实现数学等价计算
-- 六类输入结果与自定义 `vdot.vv` 一致
-- RTL + NEMU DiffTest 通过
-
-### 3.3 性能评估
-
-正式测量采用相同输入、相同重复次数和相同模拟器，主要指标为 guest `rdcycle`。
-
-- Custom VDOT compute：1.050781 cycles/op
-- RVV baseline compute：5.011719 cycles/op
-- Compute speedup：4.769517x
-- Custom VDOT end-to-end：6.937500 cycles/op
-- RVV baseline end-to-end：9.941406 cycles/op
-- End-to-end speedup：1.432995x
-
-VDOT 功能单元 RTL latency 为 2 cycles；该 latency 与上述 benchmark throughput 指标不是同一个概念。
-
-## 目录
-
-    01_phase1/          Phase 1 最终技术证据
-    02_phase2/          Phase 2 最终技术证据
-    03_phase3/          Phase 3 技术证据（已完成并封存）
-    source/             最终源码材料
-    docs/               正式报告与说明文档
-    demo/               演示视频与展示材料
-    github_submission/  官方 GitHub 提交辅助材料（最后阶段处理）
-
-## 证据与提交说明
-
-Phase 1、Phase 2 和 Phase 3 的技术实验均已完成，第二轮的依赖链延迟实测（3.60×）与综合对照（3736 / 3806 等效门）也已入库。
-
-最终文档、演示材料与 GitHub 仓库均已交付。当前**唯一未执行**的是工艺库级综合（µm²）与大规模随机回归，二者均在 `LIMITATIONS.md` §4 / §6 中列明为未做项。
-
-大型 FST、emulator、运行时 SO 等调试产物不进入公开作品仓库。
-完整技术证据保留在最终证据目录及独立封存包中，并使用 SHA256 校验。
-
+- [官方赛题与评审要求](reference/官方赛题与评审要求.md)
+- [作品提交流程指南](reference/作品提交流程指南.md)（按指南加密后同步至 [XiangShanLab](https://github.com/OpenXiangShan/XiangShanLab)）
