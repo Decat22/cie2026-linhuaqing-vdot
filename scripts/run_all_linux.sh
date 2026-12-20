@@ -8,7 +8,8 @@
 #   (XiangShan emu and NEMU .so already built with latest patches)
 #
 # Usage:
-#   bash scripts/run_all_linux.sh
+#   bash scripts/run_all_linux.sh           # Run all fast/core finals suites
+#   RUN_TINY_LLM=1 bash scripts/run_all_linux.sh  # Also run full 2-layer Llama Mini-LLM benchmark
 # ============================================================
 set -euo pipefail
 
@@ -50,13 +51,14 @@ run_am_test() {
     [ -f "$bin" ] || { echo "ERROR: 未找到构建镜像 $dir/build/$bin_pattern"; exit 1; }
     echo ">>> [DIFFTEST] $name"
     "$EMU" -i "$bin" --diff="$REF" > "$OUT_DIR/${name}_run.log" 2>&1
-    grep -E "HIT GOOD TRAP|PASS|FAIL|MCAUSE|MTVAL" "$OUT_DIR/${name}_run.log" | tail -n 5 || true
+    grep -E "HIT GOOD TRAP|PASS|FAIL|MCAUSE|MTVAL|LLM_|SPEEDUP" "$OUT_DIR/${name}_run.log" | tail -n 12 || true
 }
 
-run_am_test "vdot_boundary" "sw/vdot" "*-riscv64-xs.bin"
-run_am_test "illegal_e16"   "tests/illegal_e16" "*-riscv64-xs.bin"
-run_am_test "rvv_baseline"  "tests/baseline" "*-riscv64-xs.bin"
-run_am_test "benchmark"     "tests/benchmark" "*-riscv64-xs.bin"
+run_am_test "vdot_boundary"       "sw/vdot"                   "*-riscv64-xs.bin"
+run_am_test "illegal_e16"         "tests/illegal_e16"         "*-riscv64-xs.bin"
+run_am_test "exceptions_and_spec" "tests/exceptions_and_spec" "*-riscv64-xs.bin"
+run_am_test "rvv_baseline"        "tests/baseline"            "*-riscv64-xs.bin"
+run_am_test "benchmark"           "tests/benchmark"           "*-riscv64-xs.bin"
 
 echo ">>> [SUITE] latency"
 bash tests/latency/run_latency.sh | tee "$OUT_DIR/latency_console.log"
@@ -66,9 +68,14 @@ echo ">>> [SUITE] random (256 cases, seed 20261127)"
 bash tests/random/run_random.sh 256 20261127 | tee "$OUT_DIR/random_console.log"
 cp -f tests/random/STEP8B_RANDOM_SUMMARY.txt "$OUT_DIR/"
 
-echo ">>> [SUITE] edge-LLM INT8 GEMV (16x64)"
+echo ">>> [SUITE] edge-LLM INT8 4-Tier GEMV (16x64)"
 bash tests/gemv/run_gemv.sh | tee "$OUT_DIR/gemv_console.log"
 cp -f tests/gemv/STEP9_GEMV_SUMMARY.txt "$OUT_DIR/"
+
+if [ "${RUN_TINY_LLM:-0}" = "1" ]; then
+    echo ">>> [SUITE] 2-Layer INT8 Llama Mini-LLM Inference (tests/tiny_llm)"
+    run_am_test "tiny_llm" "tests/tiny_llm" "*-riscv64-xs.bin"
+fi
 
 echo "============================================================"
 echo "ALL FINALS SUITES COMPLETED SUCCESSFULLY"

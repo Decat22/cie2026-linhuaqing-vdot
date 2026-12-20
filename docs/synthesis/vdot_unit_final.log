@@ -252,6 +252,6 @@ Longest topological path in vdot_unit (length=45):
    44: $techmap$vdot_unit.v:39$add$15.$auto$alumacc.cc:578:replace_alu$79.CO [17] (via $auto$simplemap.cc:106:simplemap_bitop$8236)
    45: \vd [18] (via $auto$simplemap.cc:106:simplemap_bitop$2059)
 
-End of script. Logfile hash: c164f57793, time: 0.10s, user: 0.11s, system: 0.02s, MEM: 39.61 MB peak
+End of script. Logfile hash: c164f57793, time: 0.09s, user: 0.12s, system: 0.01s, MEM: 39.08 MB peak
 Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
-Time spent: 37% 1x techmap (0 sec), 20% 11x opt_expr (0 sec), ...
+Time spent: 35% 1x techmap (0 sec), 22% 11x opt_expr (0 sec), ...

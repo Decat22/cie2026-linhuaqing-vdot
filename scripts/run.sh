@@ -6,12 +6,17 @@ shift || true
 case "$target" in
   report) exec python3 scripts/parse_latency.py tests/results/STEP8A_LATENCY_RUN.log ;;
   cases) exec python3 scripts/gen_cases.py "${1:-256}" "${2:-20261127}" ;;
+  synth)
+    cd docs/synthesis
+    bash ./run_verilator.sh
+    bash ./run_synth_lib.sh ./Nangate45_typ.lib baseline_unit vdot_unit vdot_unit_pipe2 vdot_unit_csa_comb vdot_unit_csa_pipe2 vdot_acc_csa_comb vdot_acc_csa_pipe2
+    exec bash ./run_formal.sh ;;
   latency|random|gemv)
     export XIANG_SHAN_HOME="${XIANG_SHAN_HOME:-${NOOP_HOME:-}}"
     exec bash "tests/$target/run_$target.sh" "$@" ;;
   hello|vadd|vdot) app=sw/$target ;;
-  baseline|counter|benchmark|illegal_e16) app=tests/$target ;;
-  *) echo '用法：bash scripts/run.sh {report|cases|latency|random|gemv|hello|vadd|vdot|baseline|counter|benchmark|illegal_e16}'
+  baseline|counter|benchmark|illegal_e16|exceptions_and_spec|tiny_llm) app=tests/$target ;;
+  *) echo '用法：bash scripts/run.sh {report|cases|synth|latency|random|gemv|hello|vadd|vdot|baseline|counter|benchmark|illegal_e16|exceptions_and_spec|tiny_llm}'
      [[ "$target" == help ]] && exit 0
      exit 2 ;;
 esac

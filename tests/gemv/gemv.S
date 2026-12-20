@@ -2,19 +2,21 @@
     .align 2
 
 /*
- * CIE2026 Finals — Three-Tier Edge-LLM INT8 GEMV Benchmark (M = 16, K = 64)
+ * CIE2026 Finals — Four-Tier Edge-LLM INT8 GEMV Benchmark (M = 16, K = 64)
  *
- * Compares three mathematically identical kernels on Kunminghu V2:
+ * Compares four mathematically identical kernels on Kunminghu V2:
  *   1. cie_gemv_rvv_naive : Direct application of Phase-3 5-instruction RVV
  *                           dot8 sequence across 16 x 8 tiles.
  *   2. cie_gemv_rvv_tiled : Heavily hand-optimized RVV 1.0 baseline (activation
  *                           stationary, 2-row register tiling, 4-way staggered
  *                           pointers, dual-row interleaved vwredsum.vs).
- *   3. cie_gemv_vdot      : Hardware-software co-designed vdot.vv kernel:
- *                           exploits vdot.vv's upper-half-ignore contract to
- *                           keep vl=16,e8,m1 for full 128-bit vle8.v loads,
- *                           co-schedules Vldu + VPermU (vslidedown.vi) + VIMacU,
- *                           and uses 2-row interleaved tree reduction on VialuF.
+ *   3. cie_gemv_vdot      : Hardware-software co-designed vdot.vv kernel
+ *                           (128-bit vle8.v + VPermU vslidedown.vi + e32 tree vadd.vv).
+ *   4. cie_gemv_vdotacc   : Fused vdot.vv + vdotacc.vv kernel:
+ *                           keeps SEW=e8, vl=16 across ALL 128 dot8 operations
+ *                           (zero in-loop vsetivli switches, zero vadd.vv reductions,
+ *                           zero accumulator zero-init instructions), interleaving
+ *                           dual-row accumulators in v16..v31 to hide 2-cycle VIMacU latency.
  */
 .macro CIE_ENABLE_VS
     li      t6, 1536
@@ -24,6 +26,153 @@
 .macro VDOT_VV vd, vs1, vs2
     .word   (1 << 25) | (\vs2 << 20) | (\vs1 << 15) | (0 << 12) | (\vd << 7) | 0x0b
 .endm
+
+.macro VDOTACC_VV vd, vs1, vs2
+    .word   (3 << 25) | (\vs2 << 20) | (\vs1 << 15) | (0 << 12) | (\vd << 7) | 0x0b
+.endm
+
+.macro VDOTACC_ROW_PAIR acc0, acc1, is_last
+    /* First 32B (cols 0..31) of Row 2r and Row 2r+1 */
+    vle8.v        v8,  (t2)
+    vle8.v        v10, (t4)
+    vle8.v        v12, (a5)
+    vle8.v        v14, (a6)
+    addi          t2, t2, 32
+    addi          t4, t4, 32
+    addi          a5, a5, 32
+    addi          a6, a6, 32
+    vslidedown.vi v9,  v8,  8
+    vslidedown.vi v11, v10, 8
+    vslidedown.vi v13, v12, 8
+    vslidedown.vi v15, v14, 8
+    VDOT_VV       \acc0, 0, 8
+    VDOT_VV       \acc1, 0, 12
+    VDOTACC_VV    \acc0, 1, 9
+    VDOTACC_VV    \acc1, 1, 13
+    VDOTACC_VV    \acc0, 2, 10
+    VDOTACC_VV    \acc1, 2, 14
+    VDOTACC_VV    \acc0, 3, 11
+    VDOTACC_VV    \acc1, 3, 15
+
+    /* Second 32B (cols 32..63) of Row 2r and Row 2r+1 */
+    vle8.v        v8,  (t2)
+    vle8.v        v10, (t4)
+    vle8.v        v12, (a5)
+    vle8.v        v14, (a6)
+.if \is_last == 0
+    addi          t2, t2, 96
+    addi          t4, t4, 96
+    addi          a5, a5, 96
+    addi          a6, a6, 96
+.endif
+    vslidedown.vi v9,  v8,  8
+    vslidedown.vi v11, v10, 8
+    vslidedown.vi v13, v12, 8
+    vslidedown.vi v15, v14, 8
+    VDOTACC_VV    \acc0, 4, 8
+    VDOTACC_VV    \acc1, 4, 12
+    VDOTACC_VV    \acc0, 5, 9
+    VDOTACC_VV    \acc1, 5, 13
+    VDOTACC_VV    \acc0, 6, 10
+    VDOTACC_VV    \acc1, 6, 14
+    VDOTACC_VV    \acc0, 7, 11
+    VDOTACC_VV    \acc1, 7, 15
+.endm
+
+
+/* ============================================================
+ * 0. cie_gemv_vdotacc(W, x, y, cycles, instret)
+ *    Zero-SEW-switch 16-accumulator fused vdot.vv + vdotacc.vv kernel
+ * ============================================================ */
+    .globl cie_gemv_vdotacc
+    .type  cie_gemv_vdotacc, @function
+
+cie_gemv_vdotacc:
+    CIE_ENABLE_VS
+
+    rdcycle     t0
+    rdinstret   t1
+
+    /* Single SEW=e8 configuration across the entire 16x64 matrix multiply */
+    vsetivli    zero, 16, e8, m1, ta, ma
+
+    /* Preload x[0..63] into v0..v7 (4x 128-bit vle8.v + 4x vslidedown.vi) */
+    mv          t2, a1
+    addi        t4, a1, 16
+    addi        a5, a1, 32
+    addi        a6, a1, 48
+    vle8.v      v0, (t2)
+    vle8.v      v2, (t4)
+    vle8.v      v4, (a5)
+    vle8.v      v6, (a6)
+    vslidedown.vi v1, v0, 8
+    vslidedown.vi v3, v2, 8
+    vslidedown.vi v5, v4, 8
+    vslidedown.vi v7, v6, 8
+
+    /* Dual-row staggered weight pointers: Row 0 (+0, +16) and Row 1 (+64, +80) */
+    mv          t2, a0
+    addi        t4, a0, 16
+    addi        a5, a0, 64
+    addi        a6, a0, 80
+
+    VDOTACC_ROW_PAIR 16, 17, 0
+    VDOTACC_ROW_PAIR 18, 19, 0
+    VDOTACC_ROW_PAIR 20, 21, 0
+    VDOTACC_ROW_PAIR 22, 23, 0
+    VDOTACC_ROW_PAIR 24, 25, 0
+    VDOTACC_ROW_PAIR 26, 27, 0
+    VDOTACC_ROW_PAIR 28, 29, 0
+    VDOTACC_ROW_PAIR 30, 31, 1
+
+    /* Single e32 configuration at epilogue to write out all 16 INT32 outputs */
+    vsetivli    zero, 1, e32, m1, ta, ma
+    mv          t2, a2
+    addi        t3, a2, 4
+    addi        t4, a2, 8
+    addi        a5, a2, 12
+
+    vse32.v     v16, (t2)
+    vse32.v     v17, (t3)
+    vse32.v     v18, (t4)
+    vse32.v     v19, (a5)
+    addi        t2, t2, 16
+    addi        t3, t3, 16
+    addi        t4, t4, 16
+    addi        a5, a5, 16
+
+    vse32.v     v20, (t2)
+    vse32.v     v21, (t3)
+    vse32.v     v22, (t4)
+    vse32.v     v23, (a5)
+    addi        t2, t2, 16
+    addi        t3, t3, 16
+    addi        t4, t4, 16
+    addi        a5, a5, 16
+
+    vse32.v     v24, (t2)
+    vse32.v     v25, (t3)
+    vse32.v     v26, (t4)
+    vse32.v     v27, (a5)
+    addi        t2, t2, 16
+    addi        t3, t3, 16
+    addi        t4, t4, 16
+    addi        a5, a5, 16
+
+    vse32.v     v28, (t2)
+    vse32.v     v29, (t3)
+    vse32.v     v30, (t4)
+    vse32.v     v31, (a5)
+
+    rdcycle     t5
+    rdinstret   t6
+    sub         t5, t5, t0
+    sub         t6, t6, t1
+    sd          t5, 0(a3)
+    sd          t6, 0(a4)
+    ret
+
+    .size cie_gemv_vdotacc, .-cie_gemv_vdotacc
 
 
 /* ============================================================
@@ -118,7 +267,7 @@ cie_gemv_vdot:
     vadd.vv     v19, v19, v20
     vadd.vv     v13, v13, v14
     vadd.vv     v21, v21, v22
-    vadd.vv     v15, v15, v16
+    vadd.vv     v15, v16, v15
     vadd.vv     v23, v23, v24
 
     vadd.vv     v9,  v9,  v11

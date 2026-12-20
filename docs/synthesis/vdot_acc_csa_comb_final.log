@@ -1,0 +1,197 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Running command `
+read_verilog vdot_acc_csa_comb.v
+hierarchy -top vdot_acc_csa_comb
+proc
+opt_expr
+opt_clean
+techmap
+opt -fast
+flatten
+stat
+ltp -noff
+' --
+
+1. Executing Verilog-2005 frontend: vdot_acc_csa_comb.v
+Parsing Verilog input from `vdot_acc_csa_comb.v' to AST representation.
+Generating RTLIL representation for module `\vdot_acc_csa_comb'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_comb
+
+2.2. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_comb
+Removed 0 unused modules.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 0 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+<suppressed ~29 debug messages>
+
+4. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+
+5. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_comb..
+Removed 24 unused cells and 3374 unused wires.
+<suppressed ~49 debug messages>
+
+6. Executing TECHMAP pass (map to technology primitives).
+
+6.1. Executing Verilog-2005 frontend: /opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+6.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $not.
+Using extmapper simplemap for cells of type $xor.
+Using extmapper simplemap for cells of type $or.
+No more expansions possible.
+<suppressed ~3486 debug messages>
+
+7. Executing OPT pass (performing simple optimizations).
+
+7.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+
+7.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_comb'.
+Computing hashes of 3440 cells of `\vdot_acc_csa_comb'.
+Finding duplicate cells in `\vdot_acc_csa_comb'.
+Removed a total of 0 cells.
+
+7.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+7.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_comb..
+
+7.5. Finished fast OPT passes.
+
+8. Executing FLATTEN pass (flatten design).
+
+9. Printing statistics.
+
+=== vdot_acc_csa_comb ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     3445 wires
+     4127 wire bits
+     3333 public wires
+     4015 public wire bits
+        5 ports
+      513 port bits
+     3440 cells
+     1652   $_AND_
+       32   $_MUX_
+      127   $_NOT_
+      561   $_OR_
+     1068   $_XOR_
+
+10. Executing LTP pass (find longest path).
+
+Longest topological path in vdot_acc_csa_comb (length=33):
+    0: \in_is_vdotacc
+    1: \acc_in [4] (via $auto$simplemap.cc:298:simplemap_mux$3482)
+    2: \n_901 (via $auto$simplemap.cc:106:simplemap_bitop$4523)
+    3: \n_904 (via $auto$simplemap.cc:106:simplemap_bitop$4526)
+    4: \n_905 (via $auto$simplemap.cc:106:simplemap_bitop$4527)
+    5: \n_1610 (via $auto$simplemap.cc:106:simplemap_bitop$5230)
+    6: \n_2066 (via $auto$simplemap.cc:106:simplemap_bitop$5686)
+    7: \n_2069 (via $auto$simplemap.cc:106:simplemap_bitop$5689)
+    8: \n_2070 (via $auto$simplemap.cc:106:simplemap_bitop$5690)
+    9: \n_2408 (via $auto$simplemap.cc:106:simplemap_bitop$6028)
+   10: \n_2411 (via $auto$simplemap.cc:106:simplemap_bitop$6031)
+   11: \n_2412 (via $auto$simplemap.cc:106:simplemap_bitop$6032)
+   12: \n_2640 (via $auto$simplemap.cc:106:simplemap_bitop$6260)
+   13: \n_2641 (via $auto$simplemap.cc:106:simplemap_bitop$6261)
+   14: \n_2809 (via $auto$simplemap.cc:106:simplemap_bitop$6429)
+   15: \n_2812 (via $auto$simplemap.cc:106:simplemap_bitop$6432)
+   16: \n_2813 (via $auto$simplemap.cc:106:simplemap_bitop$6433)
+   17: \n_2921 (via $auto$simplemap.cc:106:simplemap_bitop$6541)
+   18: \n_2924 (via $auto$simplemap.cc:106:simplemap_bitop$6544)
+   19: \n_2925 (via $auto$simplemap.cc:106:simplemap_bitop$6545)
+   20: \n_2993 (via $auto$simplemap.cc:106:simplemap_bitop$6613)
+   21: \n_2996 (via $auto$simplemap.cc:106:simplemap_bitop$6616)
+   22: \n_2997 (via $auto$simplemap.cc:106:simplemap_bitop$6617)
+   23: \n_3097 (via $auto$simplemap.cc:106:simplemap_bitop$6690)
+   24: \n_3130 (via $auto$simplemap.cc:106:simplemap_bitop$6721)
+   25: \n_3131 (via $auto$simplemap.cc:106:simplemap_bitop$6722)
+   26: \n_3175 (via $auto$simplemap.cc:106:simplemap_bitop$6764)
+   27: \n_3176 (via $auto$simplemap.cc:106:simplemap_bitop$6765)
+   28: \n_3223 (via $auto$simplemap.cc:106:simplemap_bitop$6808)
+   29: \n_3224 (via $auto$simplemap.cc:106:simplemap_bitop$6809)
+   30: \n_3263 (via $auto$simplemap.cc:106:simplemap_bitop$6838)
+   31: \n_3296 (via $auto$simplemap.cc:106:simplemap_bitop$6867)
+   32: \n_3297 (via $auto$simplemap.cc:106:simplemap_bitop$6868)
+   33: \n_3330 (via $auto$simplemap.cc:106:simplemap_bitop$6899)
+
+End of script. Logfile hash: a6bce2f601, time: 0.14s, user: 0.14s, system: 0.00s, MEM: 43.23 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 68% 3x read_verilog (0 sec), 12% 3x opt_expr (0 sec), ...

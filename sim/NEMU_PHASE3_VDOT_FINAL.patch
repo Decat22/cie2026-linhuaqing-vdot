@@ -1,5 +1,5 @@
 diff --git a/src/isa/riscv64/include/isa-all-instr.h b/src/isa/riscv64/include/isa-all-instr.h
-index ba29c820..6d525139 100644
+index ba29c820..5cc404c5 100644
 --- a/src/isa/riscv64/include/isa-all-instr.h
 +++ b/src/isa/riscv64/include/isa-all-instr.h
 @@ -112,7 +112,7 @@
@@ -7,80 +7,89 @@ index ba29c820..6d525139 100644
    f(vssra) f(vnsrl) f(vnsra) f(vnclipu) \
    f(vnclip) f(vssrl) f(vwredsumu) f(vwredsum) \
 -  f(vdotu) f(vdot) f(vwsmaccu) f(vwsmacc) \
-+  f(vdotu) f(vdot) f(cie2026_vdot_vv) f(vwsmaccu) f(vwsmacc) \
++  f(vdotu) f(vdot) f(cie2026_vdot_vv) f(cie2026_vdotacc_vv) f(vwsmaccu) f(vwsmacc) \
    f(vwsmaccsu) f(vwsmaccus) f(vredsum) \
    f(vredand) f(vredor) f(vredxor) f(vredminu) \
    f(vredmin) f(vredmaxu) f(vredmax) f(vmvsx) \
 diff --git a/src/isa/riscv64/instr/decode.c b/src/isa/riscv64/instr/decode.c
-index b6a7cd84..6a351a9d 100644
+index b6a7cd84..c1bd6186 100644
 --- a/src/isa/riscv64/instr/decode.c
 +++ b/src/isa/riscv64/instr/decode.c
-@@ -89,6 +89,8 @@ def_THelper(main) {
+@@ -89,6 +89,9 @@ def_THelper(main) {
  #endif // CONFIG_FPU_NONE
  #ifdef CONFIG_RVV
    def_INSTR_IDTAB("??????? ????? ????? ??? ????? 10101 ??", OP_V  , OP_V);
-+  // CIE2026 custom-0 vdot.vv
++  // CIE2026 custom-0 vdot.vv & vdotacc.vv (unmasked, vm=1)
 +  def_INSTR_IDTAB("0000001 ????? ????? 000 ????? 00010 11", OP_V, cie2026_vdot_vv);
++  def_INSTR_IDTAB("0000011 ????? ????? 000 ????? 00010 11", OP_V, cie2026_vdotacc_vv);
  #endif // CONFIG_RVV
    def_INSTR_IDTAB("??????? ????? ????? ??? ????? 11000 ??", B     , branch);
    def_INSTR_IDTAB("??????? ????? ????? 000 ????? 11001 ??", I     , jalr_dispatch);
 diff --git a/src/isa/riscv64/instr/rvv/vcompute.h b/src/isa/riscv64/instr/rvv/vcompute.h
-index 65fedb75..b774fa77 100644
+index 65fedb75..af59ac84 100644
 --- a/src/isa/riscv64/instr/rvv/vcompute.h
 +++ b/src/isa/riscv64/instr/rvv/vcompute.h
-@@ -269,6 +269,57 @@ def_EHelper(vdot) {
+@@ -269,6 +269,65 @@ def_EHelper(vdot) {
    longjmp_exception(EX_II);
  }
  
 +/*
-+ * CIE2026 custom-0 vdot.vv reference semantics.
++ * CIE2026 custom-0 vdot.vv & vdotacc.vv reference semantics.
 + *
-+ * Frozen XiangShan Phase2 behavior:
-+ *   - VLEN = 128
-+ *   - SEW must be e8
-+ *   - use only source bytes 0..7
-+ *   - signed INT8 x signed INT8
-+ *   - signed INT32 sum
-+ *   - vd[31:0] = result bit pattern
-+ *   - vd[127:32] = 0
-+ *
-+ * The arithmetic term count is fixed at 8 and does not follow vl.
++ * Architectural contract (Kunminghu V2, VLEN = 128):
++ *   - Unmasked only (vm = 1; vm = 0 fails Decode with mtval = instr)
++ *   - Decode-time checks (mtval = instr): VS != Off, !vill, vstart == 0,
++ *     and register-group alignment if LMUL > m1
++ *   - Execution-time checks (VIMacU writeback, mtval = 0):
++ *     SEW == e8 (vsew == 0), LMUL in {m1 (0), mf2 (7)}, vl >= 8
++ *   - dot8 = sum_{i=0..7} sext8(vs1.byte[i]) * sext8(vs2.byte[i])
++ *   - vdot.vv    : vd[31:0] = dot8,                           vd[127:32] = 0
++ *   - vdotacc.vv : vd[31:0] = (old_vd[31:0] + dot8) mod 2^32, vd[127:32] = 0
 + */
-+def_EHelper(cie2026_vdot_vv) {
++static inline void cie2026_vdot_exec(Decode *s, bool is_acc) {
 +  require_vector(true);
++  check_vstart_exception(s);
 +
-+  // NEMU encodes e8 as vsew == 0.
-+  if (vtype->vsew != 0) {
++  if (vtype->vlmul >= 1 && vtype->vlmul <= 3) {
++    uint32_t align_mask = (1u << vtype->vlmul) - 1u;
++    if (((id_src->reg & align_mask) != 0) ||
++        ((id_src2->reg & align_mask) != 0) ||
++        ((id_dest->reg & align_mask) != 0)) {
++      longjmp_exception(EX_II);
++    }
++  }
++
++  if ((vtype->vsew != 0) ||
++      !((vtype->vlmul == 0) || (vtype->vlmul == 7)) ||
++      (vl->val < 8)) {
 +#ifdef CONFIG_TVAL_EX_II
-+    /*
-+     * cpu-exec.c restores cpu.instr from prev_s->isa.instr.val
-+     * after longjmp.  Zero the faulting Decode instruction image
-+     * so this custom VDOT exception matches frozen XiangShan mtval=0.
-+     */
 +    s->isa.instr.val = 0;
 +#endif
 +    longjmp_exception(EX_II);
 +  }
 +
 +  int32_t sum = 0;
-+
 +  for (int i = 0; i < 8; i++) {
 +    int32_t a = (int8_t)vreg_b(id_src->reg, i);
 +    int32_t b = (int8_t)vreg_b(id_src2->reg, i);
-+
 +    sum += a * b;
 +  }
 +
-+  /*
-+   * Store exactly the frozen RTL architectural layout:
-+   *
-+   *   bits 31:0   = signed INT32 bit pattern
-+   *   bits 127:32 = zero
-+   */
-+  vreg_l(id_dest->reg, 0) = (uint64_t)(uint32_t)sum;
++  uint32_t acc = is_acc ? (uint32_t)vreg_l(id_dest->reg, 0) : 0u;
++  uint32_t res = acc + (uint32_t)sum;
++
++  vreg_l(id_dest->reg, 0) = (uint64_t)res;
 +  vreg_l(id_dest->reg, 1) = 0;
 +
 +  vp_set_dirty();
++}
++
++def_EHelper(cie2026_vdot_vv) {
++  cie2026_vdot_exec(s, false);
++}
++
++def_EHelper(cie2026_vdotacc_vv) {
++  cie2026_vdot_exec(s, true);
 +}
 +
  def_EHelper(vwsmaccu) {

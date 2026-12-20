@@ -185,14 +185,17 @@ case class VST(src2: BitPat, fuOp: BitPat, strided: Boolean = false, indexed: Bo
 }
 
 object VecDecoder extends DecodeConstants {
-  // CIE2026 custom vector dot-product instruction.
-  // funct7=0000001, vs2, vs1, funct3=000, vd, custom-0(0001011)
-  // bit 25 is 1, therefore this v0.1 encoding is unmasked.
-  val VDOT_VV = BitPat("b0000001??????????000?????0001011")
+  // CIE2026 custom vector dot-product instructions (custom-0 = 0001011, funct3 = 000):
+  //   vdot.vv    : funct7 = 0000001 (vm=1, unmasked), vd[31:0] = dot8, vd[127:32] = 0
+  //   vdotacc.vv : funct7 = 0000011 (vm=1, unmasked), vd[31:0] = (old_vd[31:0] + dot8) mod 2^32, vd[127:32] = 0
+  val VDOT_VV    = BitPat("b0000001??????????000?????0001011")
+  val VDOTACC_VV = BitPat("b0000011??????????000?????0001011")
 
   val opivv: Array[(BitPat, XSDecodeBase)] = Array(
     VDOT_VV          -> OPIVV(FuType.vimac, VDotType.vdot, T, F, F,
       UopSplitType.VEC_VVV, src3 = SrcType.X),
+    VDOTACC_VV       -> OPIVV(FuType.vimac, VDotType.vdotacc, T, F, F,
+      UopSplitType.VEC_VVV, src3 = SrcType.vp),
     VADD_VV         -> OPIVV(FuType.vialuF, VialuFixType.vadd_vv, T, F, F),
     VSUB_VV         -> OPIVV(FuType.vialuF, VialuFixType.vsub_vv, T, F, F),
 

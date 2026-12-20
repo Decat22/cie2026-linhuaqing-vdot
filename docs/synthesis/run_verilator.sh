@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # ============================================================
 # CIE2026 — Verilator 1,000,000-Cycle Equivalence & Streaming Stress Test
-# Verifies all 5 datapath variants:
+# Verifies all 7 datapath variants:
 #   1. baseline_unit       (serial ripple-CPA chain)
 #   2. vdot_unit           (1-stage balanced CPA tree)
-#   3. vdot_unit_csa_comb  (1-stage fused Baugh-Wooley + Dadda-CSA + Sklansky CPA)
+#   3. vdot_unit_csa_comb  (1-stage fused Baugh-Wooley + Dadda-CSA + 16b Sklansky)
 #   4. vdot_unit_pipe2     (2-stage multiplier + CPA tree)
-#   5. vdot_unit_csa_pipe2 (2-stage fused Baugh-Wooley + Dadda-CSA + Sklansky CPA)
+#   5. vdot_unit_csa_pipe2 (2-stage fused Baugh-Wooley + Dadda-CSA + 16b Sklansky)
+#   6. vdot_acc_csa_comb   (1-stage fused vdot.vv + vdotacc.vv + 29b Sklansky)
+#   7. vdot_acc_csa_pipe2  (2-stage fused vdot.vv + vdotacc.vv + 29b Sklansky, mirrors VIMacU.scala)
 # ============================================================
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
@@ -47,8 +49,8 @@ static void set_w128(VlWide<4> &dst, uint64_t lo, uint64_t hi) {
     dst[3] = static_cast<uint32_t>(hi >> 32);
 }
 
-static bool check_w128(const VlWide<4> &got, int32_t exp32) {
-    return got[0] == static_cast<uint32_t>(exp32) &&
+static bool check_w128(const VlWide<4> &got, uint32_t exp32) {
+    return got[0] == exp32 &&
            got[1] == 0u && got[2] == 0u && got[3] == 0u;
 }
 
@@ -60,8 +62,10 @@ int main(int argc, char **argv) {
     top->clk = 0;
     top->rst_n = 0;
     top->in_is_vdot = 0;
+    top->in_is_vdotacc = 0;
     set_w128(top->vs1, 0, 0);
     set_w128(top->vs2, 0, 0);
+    set_w128(top->old_vd, 0, 0);
     for (int i = 0; i < 4; i++) {
         top->clk = !top->clk;
         top->eval();
@@ -71,11 +75,9 @@ int main(int argc, char **argv) {
     uint64_t rng = 0x20261219cafebabeull;
     const int TOTAL_CYCLES = 1000000;
 
-    // 2-stage pipeline scoreboard:
-    //   Rising edge 1: latches Stage 0 input into Stage 1 (s1_valid, s1_exp)
-    //   Rising edge 2: latches Stage 1 into Stage 2 output (held_exp)
     bool s1_valid = false, out_ever_valid = false;
-    int32_t s1_exp = 0, held_exp = 0;
+    uint32_t s1_exp_dot = 0, held_exp_dot = 0;
+    uint32_t s1_exp_acc = 0, held_exp_acc = 0;
     uint64_t comb_checks = 0, pipe_checks = 0, hold_checks = 0;
 
     const uint64_t corners_a[8] = {
@@ -90,17 +92,24 @@ int main(int argc, char **argv) {
         0x7f7f7f7f7f7f7f7full, 0x000080ffff7f0102ull,
         0xffffffffffffffffull, 0xffffffffffffffffull
     };
+    const uint32_t corners_acc[8] = {
+        0x00000000u, 0xffffffffu, 0x7fffffffu, 0x80000000u,
+        0x7fffe000u, 0x80010000u, 0x12345678u, 0xdeadbeefu
+    };
 
     for (int cyc = 0; cyc < TOTAL_CYCLES; cyc++) {
-        uint64_t a_lo, b_lo, a_hi, b_hi;
-        bool valid_in;
+        uint64_t a_lo, b_lo, a_hi, b_hi, old_lo, old_hi;
+        bool valid_in, is_acc;
 
         if (cyc < 8) {
             a_lo = corners_a[cyc];
             b_lo = corners_b[cyc];
             a_hi = 0xdeadbeefcafebabeull ^ cyc;
             b_hi = 0x13579bdf2468ace0ull ^ cyc;
+            old_lo = (0xfedcba98ull << 32) | corners_acc[cyc];
+            old_hi = 0xa5a5a5a55a5a5a5aull ^ cyc;
             valid_in = true;
+            is_acc = (cyc >= 2);
         } else {
             a_lo = xorshift64(rng);
             b_lo = xorshift64(rng);
@@ -113,23 +122,31 @@ int main(int argc, char **argv) {
             }
             a_hi = xorshift64(rng) | 1ull;
             b_hi = xorshift64(rng) | 1ull;
+            old_lo = xorshift64(rng) | (1ull << 40);
+            old_hi = xorshift64(rng) | 1ull;
             valid_in = ((xorshift64(rng) & 3ull) != 0ull);
+            is_acc = ((xorshift64(rng) & 1ull) != 0ull);
         }
 
         // Drive inputs before rising edge
         top->clk = 0;
         top->in_is_vdot = valid_in ? 1 : 0;
+        top->in_is_vdotacc = is_acc ? 1 : 0;
         set_w128(top->vs1, a_lo, a_hi);
         set_w128(top->vs2, b_lo, b_hi);
+        set_w128(top->old_vd, old_lo, old_hi);
         top->eval();
 
-        int32_t exp_now = golden_dot8(a_lo, b_lo);
+        uint32_t exp_dot = static_cast<uint32_t>(golden_dot8(a_lo, b_lo));
+        uint32_t exp_acc = exp_dot + (is_acc ? static_cast<uint32_t>(old_lo & 0xffffffffull) : 0u);
 
-        // Verify all 3 combinational variants immediately
-        if (!check_w128(top->vd_base, exp_now) ||
-            !check_w128(top->vd_tree, exp_now) ||
-            !check_w128(top->vd_csa_comb, exp_now)) {
-            std::fprintf(stderr, "COMB MISMATCH at cyc=%d exp=%d\n", cyc, exp_now);
+        // Verify all 4 combinational variants immediately
+        if (!check_w128(top->vd_base, exp_dot) ||
+            !check_w128(top->vd_tree, exp_dot) ||
+            !check_w128(top->vd_csa_comb, exp_dot) ||
+            !check_w128(top->vd_acc_csa_comb, exp_acc)) {
+            std::fprintf(stderr, "COMB MISMATCH at cyc=%d exp_dot=0x%08x exp_acc=0x%08x got_acc=0x%08x\n",
+                         cyc, exp_dot, exp_acc, top->vd_acc_csa_comb[0]);
             std::exit(1);
         }
         comb_checks++;
@@ -139,20 +156,23 @@ int main(int argc, char **argv) {
         top->eval();
 
         if (s1_valid) {
-            held_exp = s1_exp;
+            held_exp_dot = s1_exp_dot;
+            held_exp_acc = s1_exp_acc;
             out_ever_valid = true;
-            if (!check_w128(top->vd_pipe2, held_exp) ||
-                !check_w128(top->vd_csa_pipe2, held_exp)) {
-                std::fprintf(stderr, "PIPE2 MISMATCH at cyc=%d exp=%d got_pipe2=0x%08x got_csa=0x%08x\n",
-                             cyc, held_exp, top->vd_pipe2[0], top->vd_csa_pipe2[0]);
+            if (!check_w128(top->vd_pipe2, held_exp_dot) ||
+                !check_w128(top->vd_csa_pipe2, held_exp_dot) ||
+                !check_w128(top->vd_acc_csa_pipe2, held_exp_acc)) {
+                std::fprintf(stderr, "PIPE2 MISMATCH at cyc=%d exp_dot=0x%08x exp_acc=0x%08x got_acc=0x%08x\n",
+                             cyc, held_exp_dot, held_exp_acc, top->vd_acc_csa_pipe2[0]);
                 std::exit(1);
             }
             pipe_checks++;
         } else if (out_ever_valid) {
-            if (!check_w128(top->vd_pipe2, held_exp) ||
-                !check_w128(top->vd_csa_pipe2, held_exp)) {
-                std::fprintf(stderr, "HOLD MISMATCH at cyc=%d held_exp=%d got_csa=0x%08x\n",
-                             cyc, held_exp, top->vd_csa_pipe2[0]);
+            if (!check_w128(top->vd_pipe2, held_exp_dot) ||
+                !check_w128(top->vd_csa_pipe2, held_exp_dot) ||
+                !check_w128(top->vd_acc_csa_pipe2, held_exp_acc)) {
+                std::fprintf(stderr, "HOLD MISMATCH at cyc=%d held_acc=0x%08x got_acc=0x%08x\n",
+                             cyc, held_exp_acc, top->vd_acc_csa_pipe2[0]);
                 std::exit(1);
             }
             hold_checks++;
@@ -160,11 +180,12 @@ int main(int argc, char **argv) {
 
         s1_valid = valid_in;
         if (valid_in) {
-            s1_exp = exp_now;
+            s1_exp_dot = exp_dot;
+            s1_exp_acc = exp_acc;
         }
     }
 
-    std::printf("===== VERILATOR 5-VARIANT 1M-CYCLE SUMMARY =====\n");
+    std::printf("===== VERILATOR 7-VARIANT 1M-CYCLE SUMMARY =====\n");
     std::printf("COMB_CHECKS=%llu\n", static_cast<unsigned long long>(comb_checks));
     std::printf("PIPE2_STREAM_CHECKS=%llu\n", static_cast<unsigned long long>(pipe_checks));
     std::printf("PIPE2_ISOLATION_HOLD_CHECKS=%llu\n", static_cast<unsigned long long>(hold_checks));
@@ -182,6 +203,8 @@ verilator --cc --exe --build -O3 -Wall \
     "$HERE/vdot_unit_csa_comb.v" \
     "$HERE/vdot_unit_pipe2.v" \
     "$HERE/vdot_unit_csa_pipe2.v" \
+    "$HERE/vdot_acc_csa_comb.v" \
+    "$HERE/vdot_acc_csa_pipe2.v" \
     "$HERE/vdot_all_variants_top.v" \
     --top-module vdot_all_variants_top \
     "$BUILD_DIR/sim_main.cpp" \

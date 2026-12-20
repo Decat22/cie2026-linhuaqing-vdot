@@ -1,0 +1,379 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Running command `
+read_verilog vdot_acc_csa_pipe2.v
+hierarchy -top vdot_acc_csa_pipe2
+proc
+opt_expr
+opt_clean
+techmap
+opt -fast
+flatten
+stat
+ltp -noff
+' --
+
+1. Executing Verilog-2005 frontend: vdot_acc_csa_pipe2.v
+Parsing Verilog input from `vdot_acc_csa_pipe2.v' to AST representation.
+Generating RTLIL representation for module `\vdot_acc_csa_pipe2'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_pipe2
+
+2.2. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_pipe2
+Removed 0 unused modules.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 1 switch rules as full_case in process $vdot_acc_csa_pipe2.v:2802$proc$2890 in module vdot_acc_csa_pipe2.
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 1 redundant assignment.
+Promoted 0 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~3 debug messages>
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:3382$proc$3459'.
+     1/1: $0\sum32_s2[31:0]
+Creating decoders for process `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:2802$proc$2890'.
+     1/3: $0\s1_is_vdot[0:0]
+     2/3: $0\s1_acc_hi[12:0]
+     3/3: $0\s1_bus[86:0]
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\vdot_acc_csa_pipe2.\sum32_s2' using process `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:3382$proc$3459'.
+  created $dff cell `$procdff$3475' with positive edge clock.
+Creating register for signal `\vdot_acc_csa_pipe2.\s1_bus' using process `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:2802$proc$2890'.
+  created $dff cell `$procdff$3476' with positive edge clock.
+Creating register for signal `\vdot_acc_csa_pipe2.\s1_acc_hi' using process `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:2802$proc$2890'.
+  created $dff cell `$procdff$3477' with positive edge clock.
+Creating register for signal `\vdot_acc_csa_pipe2.\s1_is_vdot' using process `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:2802$proc$2890'.
+  created $dff cell `$procdff$3478' with positive edge clock.
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 1 empty switch in `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:3382$proc$3459'.
+Removing empty process `vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:3382$proc$3459'.
+Found and cleaned up 2 empty switches in `\vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:2802$proc$2890'.
+Removing empty process `vdot_acc_csa_pipe2.$vdot_acc_csa_pipe2.v:2802$proc$2890'.
+Cleaned up 3 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+<suppressed ~32 debug messages>
+
+4. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+5. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+Removed 25 unused cells and 3393 unused wires.
+<suppressed ~50 debug messages>
+
+6. Executing TECHMAP pass (map to technology primitives).
+
+6.1. Executing Verilog-2005 frontend: /opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+6.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $not.
+Using extmapper simplemap for cells of type $xor.
+Using extmapper simplemap for cells of type $or.
+Using extmapper simplemap for cells of type $dff.
+No more expansions possible.
+<suppressed ~3505 debug messages>
+
+7. Executing OPT pass (performing simple optimizations).
+
+7.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+7.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3871 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+7.3. Executing OPT_DFF pass (perform DFF optimizations).
+Adding SRST signal on $auto$ff.cc:337:slice$7364 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \in_is_vdot, Q = \s1_is_vdot, rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7363 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [31], Q = \s1_acc_hi [12]).
+Adding SRST signal on $auto$ff.cc:337:slice$7381 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [31], Q = \s1_acc_hi [12], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7350 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [18], Q = \s1_bus [86]).
+Adding SRST signal on $auto$ff.cc:337:slice$7387 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [18], Q = \s1_bus [86], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7263 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3333, Q = \sum32_s2 [31]).
+Adding EN signal on $auto$ff.cc:337:slice$7232 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \s1_bus [0], Q = \sum32_s2 [0]).
+Adding EN signal on $auto$ff.cc:337:slice$7233 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \s1_bus [1], Q = \sum32_s2 [1]).
+Adding EN signal on $auto$ff.cc:337:slice$7234 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \s1_bus [2], Q = \sum32_s2 [2]).
+Adding EN signal on $auto$ff.cc:337:slice$7235 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3060, Q = \sum32_s2 [3]).
+Adding EN signal on $auto$ff.cc:337:slice$7236 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3306, Q = \sum32_s2 [4]).
+Adding EN signal on $auto$ff.cc:337:slice$7237 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3307, Q = \sum32_s2 [5]).
+Adding EN signal on $auto$ff.cc:337:slice$7238 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3308, Q = \sum32_s2 [6]).
+Adding EN signal on $auto$ff.cc:337:slice$7239 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3309, Q = \sum32_s2 [7]).
+Adding EN signal on $auto$ff.cc:337:slice$7240 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3310, Q = \sum32_s2 [8]).
+Adding EN signal on $auto$ff.cc:337:slice$7241 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3311, Q = \sum32_s2 [9]).
+Adding EN signal on $auto$ff.cc:337:slice$7242 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3312, Q = \sum32_s2 [10]).
+Adding EN signal on $auto$ff.cc:337:slice$7243 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3313, Q = \sum32_s2 [11]).
+Adding EN signal on $auto$ff.cc:337:slice$7244 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3314, Q = \sum32_s2 [12]).
+Adding EN signal on $auto$ff.cc:337:slice$7245 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3315, Q = \sum32_s2 [13]).
+Adding EN signal on $auto$ff.cc:337:slice$7246 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3316, Q = \sum32_s2 [14]).
+Adding EN signal on $auto$ff.cc:337:slice$7247 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3317, Q = \sum32_s2 [15]).
+Adding EN signal on $auto$ff.cc:337:slice$7248 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3318, Q = \sum32_s2 [16]).
+Adding EN signal on $auto$ff.cc:337:slice$7249 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3319, Q = \sum32_s2 [17]).
+Adding EN signal on $auto$ff.cc:337:slice$7250 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3320, Q = \sum32_s2 [18]).
+Adding EN signal on $auto$ff.cc:337:slice$7251 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3321, Q = \sum32_s2 [19]).
+Adding EN signal on $auto$ff.cc:337:slice$7252 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3322, Q = \sum32_s2 [20]).
+Adding EN signal on $auto$ff.cc:337:slice$7253 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3323, Q = \sum32_s2 [21]).
+Adding EN signal on $auto$ff.cc:337:slice$7254 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3324, Q = \sum32_s2 [22]).
+Adding EN signal on $auto$ff.cc:337:slice$7255 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3325, Q = \sum32_s2 [23]).
+Adding EN signal on $auto$ff.cc:337:slice$7256 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3326, Q = \sum32_s2 [24]).
+Adding EN signal on $auto$ff.cc:337:slice$7257 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3327, Q = \sum32_s2 [25]).
+Adding EN signal on $auto$ff.cc:337:slice$7258 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3328, Q = \sum32_s2 [26]).
+Adding EN signal on $auto$ff.cc:337:slice$7259 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3329, Q = \sum32_s2 [27]).
+Adding EN signal on $auto$ff.cc:337:slice$7260 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3330, Q = \sum32_s2 [28]).
+Adding EN signal on $auto$ff.cc:337:slice$7261 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3331, Q = \sum32_s2 [29]).
+Adding EN signal on $auto$ff.cc:337:slice$7262 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_3332, Q = \sum32_s2 [30]).
+Adding EN signal on $auto$ff.cc:337:slice$7264 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_838, Q = \s1_bus [0]).
+Adding EN signal on $auto$ff.cc:337:slice$7265 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_1970, Q = \s1_bus [1]).
+Adding EN signal on $auto$ff.cc:337:slice$7266 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2578, Q = \s1_bus [2]).
+Adding EN signal on $auto$ff.cc:337:slice$7267 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2579, Q = \s1_bus [3]).
+Adding EN signal on $auto$ff.cc:337:slice$7268 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2581, Q = \s1_bus [4]).
+Adding EN signal on $auto$ff.cc:337:slice$7269 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2586, Q = \s1_bus [5]).
+Adding EN signal on $auto$ff.cc:337:slice$7270 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_1988, Q = \s1_bus [6]).
+Adding EN signal on $auto$ff.cc:337:slice$7271 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_1993, Q = \s1_bus [7]).
+Adding EN signal on $auto$ff.cc:337:slice$7272 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2345, Q = \s1_bus [8]).
+Adding EN signal on $auto$ff.cc:337:slice$7273 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2584, Q = \s1_bus [9]).
+Adding EN signal on $auto$ff.cc:337:slice$7274 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2589, Q = \s1_bus [10]).
+Adding EN signal on $auto$ff.cc:337:slice$7275 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2591, Q = \s1_bus [11]).
+Adding EN signal on $auto$ff.cc:337:slice$7276 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2596, Q = \s1_bus [12]).
+Adding EN signal on $auto$ff.cc:337:slice$7277 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2600, Q = \s1_bus [13]).
+Adding EN signal on $auto$ff.cc:337:slice$7278 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2360, Q = \s1_bus [14]).
+Adding EN signal on $auto$ff.cc:337:slice$7279 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2594, Q = \s1_bus [15]).
+Adding EN signal on $auto$ff.cc:337:slice$7280 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2599, Q = \s1_bus [16]).
+Adding EN signal on $auto$ff.cc:337:slice$7281 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2601, Q = \s1_bus [17]).
+Adding EN signal on $auto$ff.cc:337:slice$7282 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2603, Q = \s1_bus [18]).
+Adding EN signal on $auto$ff.cc:337:slice$7283 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2608, Q = \s1_bus [19]).
+Adding EN signal on $auto$ff.cc:337:slice$7284 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2613, Q = \s1_bus [20]).
+Adding EN signal on $auto$ff.cc:337:slice$7285 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2606, Q = \s1_bus [21]).
+Adding EN signal on $auto$ff.cc:337:slice$7286 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2611, Q = \s1_bus [22]).
+Adding EN signal on $auto$ff.cc:337:slice$7287 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2616, Q = \s1_bus [23]).
+Adding EN signal on $auto$ff.cc:337:slice$7288 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2618, Q = \s1_bus [24]).
+Adding EN signal on $auto$ff.cc:337:slice$7289 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2623, Q = \s1_bus [25]).
+Adding EN signal on $auto$ff.cc:337:slice$7290 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2628, Q = \s1_bus [26]).
+Adding EN signal on $auto$ff.cc:337:slice$7291 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2621, Q = \s1_bus [27]).
+Adding EN signal on $auto$ff.cc:337:slice$7292 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2626, Q = \s1_bus [28]).
+Adding EN signal on $auto$ff.cc:337:slice$7293 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2631, Q = \s1_bus [29]).
+Adding EN signal on $auto$ff.cc:337:slice$7294 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2633, Q = \s1_bus [30]).
+Adding EN signal on $auto$ff.cc:337:slice$7295 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2638, Q = \s1_bus [31]).
+Adding EN signal on $auto$ff.cc:337:slice$7296 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2643, Q = \s1_bus [32]).
+Adding EN signal on $auto$ff.cc:337:slice$7297 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2636, Q = \s1_bus [33]).
+Adding EN signal on $auto$ff.cc:337:slice$7298 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2641, Q = \s1_bus [34]).
+Adding EN signal on $auto$ff.cc:337:slice$7299 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2646, Q = \s1_bus [35]).
+Adding EN signal on $auto$ff.cc:337:slice$7300 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2648, Q = \s1_bus [36]).
+Adding EN signal on $auto$ff.cc:337:slice$7301 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2653, Q = \s1_bus [37]).
+Adding EN signal on $auto$ff.cc:337:slice$7302 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2658, Q = \s1_bus [38]).
+Adding EN signal on $auto$ff.cc:337:slice$7303 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2651, Q = \s1_bus [39]).
+Adding EN signal on $auto$ff.cc:337:slice$7304 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2656, Q = \s1_bus [40]).
+Adding EN signal on $auto$ff.cc:337:slice$7305 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2661, Q = \s1_bus [41]).
+Adding EN signal on $auto$ff.cc:337:slice$7306 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2663, Q = \s1_bus [42]).
+Adding EN signal on $auto$ff.cc:337:slice$7307 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2668, Q = \s1_bus [43]).
+Adding EN signal on $auto$ff.cc:337:slice$7308 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2673, Q = \s1_bus [44]).
+Adding EN signal on $auto$ff.cc:337:slice$7309 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2666, Q = \s1_bus [45]).
+Adding EN signal on $auto$ff.cc:337:slice$7310 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2671, Q = \s1_bus [46]).
+Adding EN signal on $auto$ff.cc:337:slice$7311 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2676, Q = \s1_bus [47]).
+Adding EN signal on $auto$ff.cc:337:slice$7312 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2678, Q = \s1_bus [48]).
+Adding EN signal on $auto$ff.cc:337:slice$7313 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2683, Q = \s1_bus [49]).
+Adding EN signal on $auto$ff.cc:337:slice$7314 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2688, Q = \s1_bus [50]).
+Adding EN signal on $auto$ff.cc:337:slice$7315 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2681, Q = \s1_bus [51]).
+Adding EN signal on $auto$ff.cc:337:slice$7316 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2686, Q = \s1_bus [52]).
+Adding EN signal on $auto$ff.cc:337:slice$7317 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2691, Q = \s1_bus [53]).
+Adding EN signal on $auto$ff.cc:337:slice$7318 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2693, Q = \s1_bus [54]).
+Adding EN signal on $auto$ff.cc:337:slice$7319 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2698, Q = \s1_bus [55]).
+Adding EN signal on $auto$ff.cc:337:slice$7320 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2703, Q = \s1_bus [56]).
+Adding EN signal on $auto$ff.cc:337:slice$7321 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2696, Q = \s1_bus [57]).
+Adding EN signal on $auto$ff.cc:337:slice$7322 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2701, Q = \s1_bus [58]).
+Adding EN signal on $auto$ff.cc:337:slice$7323 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2706, Q = \s1_bus [59]).
+Adding EN signal on $auto$ff.cc:337:slice$7324 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2708, Q = \s1_bus [60]).
+Adding EN signal on $auto$ff.cc:337:slice$7325 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2713, Q = \s1_bus [61]).
+Adding EN signal on $auto$ff.cc:337:slice$7326 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2718, Q = \s1_bus [62]).
+Adding EN signal on $auto$ff.cc:337:slice$7327 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2711, Q = \s1_bus [63]).
+Adding EN signal on $auto$ff.cc:337:slice$7328 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2716, Q = \s1_bus [64]).
+Adding EN signal on $auto$ff.cc:337:slice$7329 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2721, Q = \s1_bus [65]).
+Adding EN signal on $auto$ff.cc:337:slice$7330 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2723, Q = \s1_bus [66]).
+Adding EN signal on $auto$ff.cc:337:slice$7331 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2728, Q = \s1_bus [67]).
+Adding EN signal on $auto$ff.cc:337:slice$7332 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2733, Q = \s1_bus [68]).
+Adding EN signal on $auto$ff.cc:337:slice$7333 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2726, Q = \s1_bus [69]).
+Adding EN signal on $auto$ff.cc:337:slice$7334 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2731, Q = \s1_bus [70]).
+Adding EN signal on $auto$ff.cc:337:slice$7335 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2736, Q = \s1_bus [71]).
+Adding EN signal on $auto$ff.cc:337:slice$7336 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2738, Q = \s1_bus [72]).
+Adding EN signal on $auto$ff.cc:337:slice$7337 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2743, Q = \s1_bus [73]).
+Adding EN signal on $auto$ff.cc:337:slice$7338 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2748, Q = \s1_bus [74]).
+Adding EN signal on $auto$ff.cc:337:slice$7339 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2741, Q = \s1_bus [75]).
+Adding EN signal on $auto$ff.cc:337:slice$7340 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2746, Q = \s1_bus [76]).
+Adding EN signal on $auto$ff.cc:337:slice$7341 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2751, Q = \s1_bus [77]).
+Adding EN signal on $auto$ff.cc:337:slice$7342 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2753, Q = \s1_bus [78]).
+Adding EN signal on $auto$ff.cc:337:slice$7343 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2758, Q = \s1_bus [79]).
+Adding EN signal on $auto$ff.cc:337:slice$7344 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2763, Q = \s1_bus [80]).
+Adding EN signal on $auto$ff.cc:337:slice$7345 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2756, Q = \s1_bus [81]).
+Adding EN signal on $auto$ff.cc:337:slice$7346 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2761, Q = \s1_bus [82]).
+Adding EN signal on $auto$ff.cc:337:slice$7347 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \n_2766, Q = \s1_bus [83]).
+Adding EN signal on $auto$ff.cc:337:slice$7348 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [16], Q = \s1_bus [84]).
+Adding SRST signal on $auto$ff.cc:337:slice$7845 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [16], Q = \s1_bus [84], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7349 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [17], Q = \s1_bus [85]).
+Adding SRST signal on $auto$ff.cc:337:slice$7851 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [17], Q = \s1_bus [85], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7351 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [19], Q = \s1_acc_hi [0]).
+Adding SRST signal on $auto$ff.cc:337:slice$7857 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [19], Q = \s1_acc_hi [0], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7352 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [20], Q = \s1_acc_hi [1]).
+Adding SRST signal on $auto$ff.cc:337:slice$7863 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [20], Q = \s1_acc_hi [1], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7353 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [21], Q = \s1_acc_hi [2]).
+Adding SRST signal on $auto$ff.cc:337:slice$7869 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [21], Q = \s1_acc_hi [2], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7354 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [22], Q = \s1_acc_hi [3]).
+Adding SRST signal on $auto$ff.cc:337:slice$7875 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [22], Q = \s1_acc_hi [3], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7355 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [23], Q = \s1_acc_hi [4]).
+Adding SRST signal on $auto$ff.cc:337:slice$7881 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [23], Q = \s1_acc_hi [4], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7356 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [24], Q = \s1_acc_hi [5]).
+Adding SRST signal on $auto$ff.cc:337:slice$7887 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [24], Q = \s1_acc_hi [5], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7357 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [25], Q = \s1_acc_hi [6]).
+Adding SRST signal on $auto$ff.cc:337:slice$7893 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [25], Q = \s1_acc_hi [6], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7358 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [26], Q = \s1_acc_hi [7]).
+Adding SRST signal on $auto$ff.cc:337:slice$7899 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [26], Q = \s1_acc_hi [7], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7359 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [27], Q = \s1_acc_hi [8]).
+Adding SRST signal on $auto$ff.cc:337:slice$7905 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [27], Q = \s1_acc_hi [8], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7360 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [28], Q = \s1_acc_hi [9]).
+Adding SRST signal on $auto$ff.cc:337:slice$7911 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [28], Q = \s1_acc_hi [9], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7361 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [29], Q = \s1_acc_hi [10]).
+Adding SRST signal on $auto$ff.cc:337:slice$7917 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [29], Q = \s1_acc_hi [10], rval = 1'0).
+Adding EN signal on $auto$ff.cc:337:slice$7362 ($_DFF_P_) from module vdot_acc_csa_pipe2 (D = \acc_in [30], Q = \s1_acc_hi [11]).
+Adding SRST signal on $auto$ff.cc:337:slice$7923 ($_DFFE_PP_) from module vdot_acc_csa_pipe2 (D = \old_vd [30], Q = \s1_acc_hi [11], rval = 1'0).
+
+7.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+Removed 249 unused cells and 106 unused wires.
+<suppressed ~250 debug messages>
+
+7.5. Rerunning OPT passes. (Removed registers in this run.)
+
+7.6. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+7.7. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3722 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Computing hashes of 3623 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+<suppressed ~297 debug messages>
+Removed a total of 99 cells.
+
+7.8. Executing OPT_DFF pass (perform DFF optimizations).
+
+7.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+Removed 0 unused cells and 99 unused wires.
+<suppressed ~1 debug messages>
+
+7.10. Finished fast OPT passes.
+
+8. Executing FLATTEN pass (flatten design).
+
+9. Printing statistics.
+
+=== vdot_acc_csa_pipe2 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     3455 wires
+     4352 wire bits
+     3341 public wires
+     4238 public wire bits
+        8 ports
+      516 port bits
+     3623 cells
+     1654   $_AND_
+      116   $_DFFE_PP_
+       80   $_MUX_
+      127   $_NOT_
+      561   $_OR_
+       16   $_SDFFCE_PN0P_
+        1   $_SDFF_PN0_
+     1068   $_XOR_
+
+10. Executing LTP pass (find longest path).
+
+Longest topological path in vdot_acc_csa_pipe2 (length=18):
+    0: \in_is_vdot
+    1: \a_0 [7] (via $auto$simplemap.cc:298:simplemap_mux$3549)
+    2: $vdot_acc_csa_pipe2.v:86$and$74_Y (via $auto$simplemap.cc:106:simplemap_bitop$3669)
+    3: \n_56 (via $auto$simplemap.cc:46:simplemap_not$3670)
+    4: \n_1065 (via $auto$simplemap.cc:106:simplemap_bitop$4783)
+    5: \n_1068 (via $auto$simplemap.cc:106:simplemap_bitop$4786)
+    6: \n_1069 (via $auto$simplemap.cc:106:simplemap_bitop$4787)
+    7: \n_1719 (via $auto$simplemap.cc:106:simplemap_bitop$5435)
+    8: \n_1722 (via $auto$simplemap.cc:106:simplemap_bitop$5438)
+    9: \n_1723 (via $auto$simplemap.cc:106:simplemap_bitop$5439)
+   10: \n_2176 (via $auto$simplemap.cc:106:simplemap_bitop$5892)
+   11: \n_2179 (via $auto$simplemap.cc:106:simplemap_bitop$5895)
+   12: \n_2180 (via $auto$simplemap.cc:106:simplemap_bitop$5896)
+   13: \n_2488 (via $auto$simplemap.cc:106:simplemap_bitop$6204)
+   14: \n_2491 (via $auto$simplemap.cc:106:simplemap_bitop$6207)
+   15: \n_2492 (via $auto$simplemap.cc:106:simplemap_bitop$6208)
+   16: \n_2702 (via $auto$simplemap.cc:106:simplemap_bitop$6418)
+   17: \n_2705 (via $auto$simplemap.cc:106:simplemap_bitop$6421)
+   18: \n_2706 (via $auto$simplemap.cc:106:simplemap_bitop$6422)
+   ff: \s1_bus [59] (via $auto$ff.cc:337:slice$7720)
+
+End of script. Logfile hash: a6f56792e8, time: 0.16s, user: 0.17s, system: 0.01s, MEM: 44.17 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 61% 3x read_verilog (0 sec), 14% 4x opt_expr (0 sec), ...

@@ -1,0 +1,8 @@
+===== CIE2026 YOSYS MATHEMATICAL FORMAL EQUIVALENCE SUITE =====
+YOSYS_VERSION=Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+[PASS] Proof 1: Signed 8x8 Baugh-Wooley Lane Array + FA/HA Cells === Behavioral Spec (2^19 exhaustive SAT)
+[PASS] Proof 2: Inductive CSA DAG Audit (FA_CELLS=497, HA_CELLS=32, BIAS=0xFFFC0800) + 29-bit Sklansky CPA === 32b Adder (2^61 ABC CEC)
+[PASS] Proof 3: Top-Level Symbolic old_vd Superposition (2^257 ABC CEC) + 8/8 Top-Level Lanes & [127:64] Ignore (8 x 2^272 ABC CEC => 2^385 Full Cone)
+[PASS] Proof 4: Backward Compatibility vdot_acc_csa_comb(is_acc=0) === vdot_unit_csa_comb (FA_CELLS=480, HA_CELLS=17, BIAS19=0x40800 + 2^35 CPA CEC + 8/8 Lanes => 2^384 Full Cone)
+[PASS] Proof 5: Sequential 2-Stage Pipeline Retiming, Gating & Hold: vdot_acc_csa_pipe2 === vdot_acc_csa_comb (2^770 + 2^770 = 2^771 ABC CEC)
+FORMAL_VERDICT=ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT

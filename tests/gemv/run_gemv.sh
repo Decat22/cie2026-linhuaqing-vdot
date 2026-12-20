@@ -1,6 +1,6 @@
 #!/bin/bash
 # ============================================================
-# CIE2026 Finals — Edge LLM INT8 GEMV Benchmark Runner
+# CIE2026 Finals — Edge LLM INT8 4-Tier GEMV Benchmark Runner
 # ============================================================
 set -u
 
@@ -87,26 +87,32 @@ bc = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_BASELINE_CYCLES=(\d+)", text)
 bi = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_BASELINE_INSTRET=(\d+)", text)]
 vc = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_VDOT_CYCLES=(\d+)", text)]
 vi = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_VDOT_INSTRET=(\d+)", text)]
+ac = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_VDOTACC_CYCLES=(\d+)", text)]
+ai = [int(x) for x in re.findall(r"SAMPLE_\d+_GEMV_VDOTACC_INSTRET=(\d+)", text)]
 passed = ("GEMV_ALL_PASS" in text) and (rc == 0)
 
-print("===== CIE2026 FINALS GEMV SUMMARY =====")
+print("===== CIE2026 FINALS 4-TIER GEMV SUMMARY =====")
 print(f"EMU_EXIT={rc}")
 print(f"NAIVE_RVV_CYCLES={nc} INSTRET={ni}")
 print(f"TILED_RVV_CYCLES={bc} INSTRET={bi}")
 print(f"CUSTOM_VDOT_CYCLES={vc} INSTRET={vi}")
-if vc and bc:
+print(f"CUSTOM_VDOTACC_CYCLES={ac} INSTRET={ai}")
+if vc and bc and nc:
     v_avg = sum(vc) / len(vc)
     b_avg = sum(bc) / len(bc)
-    print(f"SPEEDUP_VS_TILED_RVV={b_avg / v_avg:.4f}x")
-    if nc:
-        n_avg = sum(nc) / len(nc)
-        print(f"SPEEDUP_VS_NAIVE_RVV={n_avg / v_avg:.4f}x")
-if vi and bi:
+    n_avg = sum(nc) / len(nc)
+    print(f"VDOT_SPEEDUP_VS_TILED_RVV={b_avg / v_avg:.4f}x")
+    print(f"VDOT_SPEEDUP_VS_NAIVE_RVV={n_avg / v_avg:.4f}x")
+    if ac:
+        a_avg = sum(ac) / len(ac)
+        print(f"VDOTACC_SPEEDUP_VS_VDOT={v_avg / a_avg:.4f}x")
+        print(f"VDOTACC_SPEEDUP_VS_TILED_RVV={b_avg / a_avg:.4f}x")
+        print(f"VDOTACC_SPEEDUP_VS_NAIVE_RVV={n_avg / a_avg:.4f}x")
+if vi and bi and ni and ai:
     vi_avg, bi_avg = sum(vi) / len(vi), sum(bi) / len(bi)
-    print(f"INST_REDUCTION_VS_TILED={bi_avg / vi_avg:.4f}x")
-    if ni:
-        ni_avg = sum(ni) / len(ni)
-        print(f"INST_REDUCTION_VS_NAIVE={ni_avg / vi_avg:.4f}x")
+    ni_avg, ai_avg = sum(ni) / len(ni), sum(ai) / len(ai)
+    print(f"VDOTACC_INST_REDUCTION_VS_TILED={bi_avg / ai_avg:.4f}x")
+    print(f"VDOTACC_INST_REDUCTION_VS_NAIVE={ni_avg / ai_avg:.4f}x")
 print(f"GEMV_VERDICT={'PASS' if passed else 'FAIL'}")
 sys.exit(0 if passed else 1)
 EOF
