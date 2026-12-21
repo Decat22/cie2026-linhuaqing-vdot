@@ -1,0 +1,13 @@
+The first instruction of core 0 has commited. Difftest enabled.
+QK 1 446 239
+QK 2 748 291
+QK 3 906 434
+QK 4 999 575
+QK 5 1188 644
+QK 6 1347 736
+QK 7 1493 828
+QK 8 1728 923
+SCORES_PASS
+[PERF ][time=               57883] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x800004cc
+Core-0 instrCnt = 79,243, cycleCnt = 57,880, IPC = 1.369091
+Host time spent: 700,392ms
