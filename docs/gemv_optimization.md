@@ -78,6 +78,8 @@ l2s0 只慢 1.33 周期，且 instret 更低。两者差距较小，结果只代
 
 这些数据只覆盖投影函数。两层模型已交叉编译，本轮没有测量完整自回归推理时间。每个投影尺寸只有一次热身后采样，表中降幅适用于本次镜像。
 
+后续的[四头注意力与 GEMV 调度复测](attention_optimization.md)记录了新增的 14 个候选及缓存长度 1–8 的打分结果。
+
 ## 复现
 
 在已配置 AM_HOME、NOOP_HOME、NEMU_HOME 的 Linux 环境下，每轮使用新的输出目录。每个扫描脚本依次构建，再并行运行配对实验和针对当前默认内核的边界测试。双行基线、第一轮四行与最终四行内核分别位于 [gemv.S](../tests/gemv/gemv.S)、[tile4.S](../tests/gemv/tile4.S)、[schedule.S](../tests/gemv/schedule.S)。
