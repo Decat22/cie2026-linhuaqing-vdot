@@ -20,6 +20,7 @@ def read_samples(log):
 
 
 VARIANTS = {
+    "fine": ("b100", "b200", "b110", "b210", "b410", "b401", "b411"),
     "rows": ("rows0", "rows1", "rows2", "rows3", "lag1", "lag2", "lag3"),
     "direct": ("20261222", "20261127", "20261219"),
     "loads": ("l0s0", "l0s1", "l1s0", "l1s1", "l2s0", "l2s1", "eight"),
