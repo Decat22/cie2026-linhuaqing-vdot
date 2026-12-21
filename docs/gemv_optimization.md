@@ -14,7 +14,7 @@
 
 [四行内核](../tests/gemv/tile4.S)用 v0–v7 保存激活，v8–v23 保存四行权重，v24–v31 保存两组四行结果。一次 `vl4re8.v` 读取一整行。每组先计算偏移 0、16、32、48 的低半段，原地右移八个元素，再计算偏移 8、24、40、56 的高半段。各行独立交错，首项直接写入，后续七项融合累加。64 项点积的绝对值不超过 1,048,576，调整加法顺序不会改变结果。每八行切到 e32 写回，再复用结果寄存器。
 
-## 同一镜像内的配对结果
+## 第一轮 · 加载粒度与写回
 
 [对照程序](../tests/gemv/compare.c)使用固定随机种子，第一、二行权重分别为 −128、127。每个镜像只包含一组对照，预热后交替改变先后顺序。每次调用后核对全部输出和两端哨兵。计时包含向量配置、输入读取、点积与写回，排除开启 VS、参考计算、校验和串口输出。加速比取六次原版周期和除以候选周期和。
 
@@ -28,16 +28,33 @@
 | l2s1 | 每次两行 | 分段 | 405.00 | 496.67 | 226 | 0.815× |
 | eight | 八行逐向量 | 普通 | 405.00 | 322.00 | 351 | 1.258× |
 
-[七组原始采样摘录](../tests/results/gemv_sweep/)均有 AB_PASS 和 HIT GOOD TRAP。每个 AB 行依次记录序号、原版周期、候选周期、原版 instret、候选 instret。默认选择 l1s0，六次分别为 295、295、295、295、295、296 周期，平均周期下降 27.15%，instret 从 329 降至 248。计数器读数受采样边界影响，不能直接当作静态指令数。
+[七组原始采样摘录](../tests/results/gemv_sweep/)均有 AB_PASS 和 HIT GOOD TRAP。每个 AB 行依次记录序号、原版周期、候选周期、原版 instret、候选 instret。第一轮选择 l1s0，六次分别为 295、295、295、295、295、296 周期，平均周期下降 27.15%，instret 从 329 降至 248。计数器读数受采样边界影响，不能直接当作静态指令数。
 
 l2s0 只慢 1.33 周期，且 instret 更低。两者差距较小，结果只代表当前镜像与输入。分段写回使用 vl=1 的 `vsseg8e32.v`，三种加载下均变慢。仅凭周期和 instret 无法把差异归因于某个具体流水级。八行版本与四行逐向量版本的指针更新、激活加载和写回时机也有差异。
 
+[四档复核](../tests/results/gemv_sweep/gemv_run.log)使用原基准输入，融合内核三次为 296、302、302 周期，平均 300 周期。[边界测试](../tests/results/gemv_sweep/edge/run.log)覆盖每组首尾位置和三个特殊输入。
+
+## 第二轮 · 滑移时机和数据依赖
+
+[第二轮调度](../tests/gemv/schedule.inc)用 v0–v3 保留四个低半段，v4–v7 保存高半段，消除三条激活复制指令。最后一组权重不再更新指针，末尾省去一次输出指针更新和一次向量配置。以下均与第一轮 l1s0 同镜像对照。表中是六次平均周期。
+
+| 滑移时机 | e32 普通写回 | 提取到整数寄存器后写回 | e8 写四字节 |
+| --- | ---: | ---: | ---: |
+| 四组低半段全部计算后 p0 | 297.50 | 301.17 | 297.50 |
+| 每组四行低半段计算后 p1 | **276.00** | 282.00 | **276.00** |
+| 每两组低半段计算后 p2 | 280.00 | 未测 | 未测 |
+
+[七组配对结果](../tests/results/gemv_timing/)中，p0s0 的 instret 从 248 降为 241，平均周期却略有增加。p1s0 和 p2s0 的 instret 同为 240，平均周期相差 4。将每组低半段消费后的滑移提前，可以给高半段操作留下更多准备时间。这是对调度差异的解释，尚无分执行端口的停顿计数。p1s0 和 p1s2 的六次周期相同，默认选择与 INT32 输出类型一致的 e32 写回。p1s0 对照为 295.50 周期，降幅 6.60%。
+
 ## 复现
 
-在已配置 AM_HOME、NOOP_HOME、NEMU_HOME 的 Linux 环境中使用新的输出目录。扫描脚本依次构建，再并行运行七组配对实验和一组边界测试。默认四档测试通过 [main.c](../tests/gemv/main.c) 调用 l1s0。历史双行实现保留在 [gemv.S](../tests/gemv/gemv.S) 中。
+在已配置 AM_HOME、NOOP_HOME、NEMU_HOME 的 Linux 环境下，每轮使用新的输出目录。每个扫描脚本依次构建，再并行运行配对实验和针对当前默认内核的边界测试。双行基线、第一轮四行与最终四行内核分别位于 [gemv.S](../tests/gemv/gemv.S)、[tile4.S](../tests/gemv/tile4.S)、[schedule.S](../tests/gemv/schedule.S)。
 
 ```bash
-bash tests/gemv/sweep.sh /tmp/gemv-sweep
-python3 tests/gemv/summarize_sweep.py tests/results/gemv_sweep
+bash tests/gemv/sweep.sh /tmp/gemv-loads loads
+bash tests/gemv/sweep.sh /tmp/gemv-timing timing
+bash tests/gemv/sweep.sh /tmp/gemv-direct direct
+python3 tests/gemv/summarize_sweep.py tests/results/gemv_sweep loads
+python3 tests/gemv/summarize_sweep.py tests/results/gemv_timing timing
 bash scripts/run.sh gemv
 ```
