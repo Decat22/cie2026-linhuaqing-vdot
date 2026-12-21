@@ -12,14 +12,14 @@
  *   2. cie_gemv_rvv_naive : Direct tile-by-tile Phase-3 RVV baseline
  *   3. cie_gemv_rvv_tiled : 2-row register-tiled + pointer-staggered RVV baseline
  *   4. cie_gemv_vdot      : 128-bit load + VPermU/Vldu/VIMacU co-scheduled vdot.vv
- *   5. cie_gemv_vdotacc   : Zero-SEW-switch 16-accumulator fused vdot.vv + vdotacc.vv
+ *   5. cie_gemv_tile4   : Four-row fused dot8 with whole-register loads
  */
 
 #define GEMV_M 16
 #define GEMV_K 64
 #define SAMPLES 3
 
-extern void cie_gemv_vdotacc(
+extern void cie_gemv_tile4(
     const int8_t *W, const int8_t *x, int32_t *y,
     uint64_t *cycles, uint64_t *instret
 );
@@ -105,13 +105,13 @@ int main(void)
     cie_gemv_rvv_naive(&W_mat[0][0], x_vec, y_naive, &dummy_c, &dummy_i);
     cie_gemv_rvv_tiled(&W_mat[0][0], x_vec, y_tiled, &dummy_c, &dummy_i);
     cie_gemv_vdot(&W_mat[0][0], x_vec, y_vdot, &dummy_c, &dummy_i);
-    cie_gemv_vdotacc(&W_mat[0][0], x_vec, y_vdotacc, &dummy_c, &dummy_i);
+    cie_gemv_tile4(&W_mat[0][0], x_vec, y_vdotacc, &dummy_c, &dummy_i);
 
     for (int s = 0; s < SAMPLES; s++) {
         cie_gemv_rvv_naive(&W_mat[0][0], x_vec, y_naive, &naive_cycles[s], &naive_instret[s]);
         cie_gemv_rvv_tiled(&W_mat[0][0], x_vec, y_tiled, &tiled_cycles[s], &tiled_instret[s]);
         cie_gemv_vdot(&W_mat[0][0], x_vec, y_vdot, &vdot_cycles[s], &vdot_instret[s]);
-        cie_gemv_vdotacc(&W_mat[0][0], x_vec, y_vdotacc, &vdotacc_cycles[s], &vdotacc_instret[s]);
+        cie_gemv_tile4(&W_mat[0][0], x_vec, y_vdotacc, &vdotacc_cycles[s], &vdotacc_instret[s]);
     }
 
     for (int m = 0; m < GEMV_M; m++) {
