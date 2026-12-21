@@ -2,7 +2,7 @@
 # ============================================================
 # CIE2026 Finals — Edge LLM INT8 4-Tier GEMV Benchmark Runner
 # ============================================================
-set -u
+set -uo pipefail
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
@@ -69,10 +69,18 @@ echo "      ref = $REF"
 
 "$SHAN/build/emu" \
     -i "$BIN" \
-    --diff="$REF" \
+    --ram-size=256MB --no-snapshot --diff="$REF" \
     > "$HERE/STEP9_GEMV_RUN.log" 2>&1
 RC=$?
 echo "      run exit=$RC"
+python3 - "$HERE" <<'PYTHON' || exit 1
+from pathlib import Path
+import sys
+here = Path(sys.argv[1])
+sys.path.insert(0, str(here.parents[1] / "scripts"))
+from check_finals import check
+check("gemv", (here / "STEP9_GEMV_RUN.log").read_text(errors="replace"))
+PYTHON
 
 echo "[3/3] summarizing ..."
 python3 - "$HERE/STEP9_GEMV_RUN.log" "$RC" << 'EOF' | tee "$HERE/STEP9_GEMV_SUMMARY.txt"
