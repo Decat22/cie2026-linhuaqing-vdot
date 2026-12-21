@@ -125,157 +125,321 @@ static inline vint32m1_t xs_vdotacc_vv_i32m1(vint32m1_t acc, vint8m1_t vs1, vint
 #endif /* __riscv_vector */
 
 /*
- * High-level C-callable INT8 dot-product kernels (K multiple of 16, K >= 16)
+ * High-level C-callable INT8 dot-product kernels (supports arbitrary K >= 0)
  */
 static inline int32_t xs_dot_i8_rvv(const int8_t *a, const int8_t *b, size_t K) {
     int32_t out = 0;
     size_t chunks8 = K >> 3;
-    __asm__ volatile (
-        "vsetivli zero, 1, e32, m1, ta, ma\n\t"
-        "vmv.v.i  v24, 0\n\t"
-        "1:\n\t"
-        "vsetivli zero, 8, e8, mf2, ta, ma\n\t"
-        "vle8.v   v8, (%[pa])\n\t"
-        "vle8.v   v9, (%[pb])\n\t"
-        "addi     %[pa], %[pa], 8\n\t"
-        "addi     %[pb], %[pb], 8\n\t"
-        "vwmul.vv v10, v8, v9\n\t"
-        "vsetivli zero, 8, e16, m1, ta, ma\n\t"
-        "vmv.v.i  v12, 0\n\t"
-        "vwredsum.vs v24, v10, v24\n\t"
-        "addi     %[n], %[n], -1\n\t"
-        "bnez     %[n], 1b\n\t"
-        "vsetivli zero, 1, e32, m1, ta, ma\n\t"
-        "vmv.x.s  %[res], v24\n\t"
-        : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks8), [res] "=r"(out)
-        :
-        : "v8", "v9", "v10", "v11", "v12", "v24", "memory"
-    );
+    if (chunks8 > 0) {
+        __asm__ volatile (
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.v.i  v24, 0\n\t"
+            "1:\n\t"
+            "vsetivli zero, 8, e8, mf2, ta, ma\n\t"
+            "vle8.v   v8, (%[pa])\n\t"
+            "vle8.v   v9, (%[pb])\n\t"
+            "addi     %[pa], %[pa], 8\n\t"
+            "addi     %[pb], %[pb], 8\n\t"
+            "vwmul.vv v10, v8, v9\n\t"
+            "vsetivli zero, 8, e16, m1, ta, ma\n\t"
+            "vwredsum.vs v24, v10, v24\n\t"
+            "addi     %[n], %[n], -1\n\t"
+            "bnez     %[n], 1b\n\t"
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.x.s  %[res], v24\n\t"
+            : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks8), [res] "=r"(out)
+            :
+            : "v8", "v9", "v10", "v11", "v24", "memory"
+        );
+    }
+    size_t rem = K & 7u;
+    for (size_t i = 0; i < rem; i++) {
+        out += (int32_t)a[i] * (int32_t)b[i];
+    }
     return out;
 }
 
 static inline int32_t xs_dot_i8_vdot(const int8_t *a, const int8_t *b, size_t K) {
     int32_t out = 0;
     size_t chunks16 = K >> 4;
-    __asm__ volatile (
-        "vsetivli zero, 1, e32, m1, ta, ma\n\t"
-        "vmv.v.i  v24, 0\n\t"
-        "1:\n\t"
-        "vsetivli zero, 16, e8, m1, ta, ma\n\t"
-        "vle8.v   v8,  (%[pa])\n\t"
-        "vle8.v   v10, (%[pb])\n\t"
-        "addi     %[pa], %[pa], 16\n\t"
-        "addi     %[pb], %[pb], 16\n\t"
-        "vslidedown.vi v9,  v8,  8\n\t"
-        "vslidedown.vi v11, v10, 8\n\t"
-        XS_ASM_VDOT_VV(v12, v8,  v10)
-        XS_ASM_VDOT_VV(v13, v9,  v11)
-        "vsetivli zero, 1, e32, m1, ta, ma\n\t"
-        "vadd.vv  v12, v12, v13\n\t"
-        "vadd.vv  v24, v24, v12\n\t"
-        "addi     %[n], %[n], -1\n\t"
-        "bnez     %[n], 1b\n\t"
-        "vmv.x.s  %[res], v24\n\t"
-        : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks16), [res] "=r"(out)
-        :
-        : "v8", "v9", "v10", "v11", "v12", "v13", "v24", "memory"
-    );
+    if (chunks16 > 0) {
+        __asm__ volatile (
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.v.i  v24, 0\n\t"
+            "1:\n\t"
+            "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+            "vle8.v   v8,  (%[pa])\n\t"
+            "vle8.v   v10, (%[pb])\n\t"
+            "addi     %[pa], %[pa], 16\n\t"
+            "addi     %[pb], %[pb], 16\n\t"
+            "vslidedown.vi v9,  v8,  8\n\t"
+            "vslidedown.vi v11, v10, 8\n\t"
+            XS_ASM_VDOT_VV(v12, v8,  v10)
+            XS_ASM_VDOT_VV(v13, v9,  v11)
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vadd.vv  v12, v12, v13\n\t"
+            "vadd.vv  v24, v24, v12\n\t"
+            "addi     %[n], %[n], -1\n\t"
+            "bnez     %[n], 1b\n\t"
+            "vmv.x.s  %[res], v24\n\t"
+            : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks16), [res] "=r"(out)
+            :
+            : "v8", "v9", "v10", "v11", "v12", "v13", "v24", "memory"
+        );
+    }
+    if (K & 8u) {
+        int32_t tail8 = 0;
+        __asm__ volatile (
+            "vsetivli zero, 8, e8, mf2, ta, ma\n\t"
+            "vle8.v   v8, (%[pa])\n\t"
+            "vle8.v   v9, (%[pb])\n\t"
+            "addi     %[pa], %[pa], 8\n\t"
+            "addi     %[pb], %[pb], 8\n\t"
+            XS_ASM_VDOT_VV(v12, v8, v9)
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.x.s  %[res], v12\n\t"
+            : [pa] "+r"(a), [pb] "+r"(b), [res] "=r"(tail8)
+            :
+            : "v8", "v9", "v12", "memory"
+        );
+        out += tail8;
+    }
+    size_t rem = K & 7u;
+    for (size_t i = 0; i < rem; i++) {
+        out += (int32_t)a[i] * (int32_t)b[i];
+    }
     return out;
 }
 
 static inline int32_t xs_dot_i8_vdotacc(const int8_t *a, const int8_t *b, size_t K) {
     int32_t out = 0;
     size_t chunks16 = K >> 4;
-    __asm__ volatile (
-        "vsetivli zero, 16, e8, m1, ta, ma\n\t"
-        "vle8.v   v8,  (%[pa])\n\t"
-        "vle8.v   v10, (%[pb])\n\t"
-        "addi     %[pa], %[pa], 16\n\t"
-        "addi     %[pb], %[pb], 16\n\t"
-        "vslidedown.vi v9,  v8,  8\n\t"
-        "vslidedown.vi v11, v10, 8\n\t"
-        XS_ASM_VDOT_VV(v24, v8, v10)
-        XS_ASM_VDOT_VV(v25, v9, v11)
-        "addi     %[n], %[n], -1\n\t"
-        "beqz     %[n], 2f\n\t"
-        "1:\n\t"
-        "vle8.v   v8,  (%[pa])\n\t"
-        "vle8.v   v10, (%[pb])\n\t"
-        "addi     %[pa], %[pa], 16\n\t"
-        "addi     %[pb], %[pb], 16\n\t"
-        "vslidedown.vi v9,  v8,  8\n\t"
-        "vslidedown.vi v11, v10, 8\n\t"
-        XS_ASM_VDOTACC_VV(v24, v8, v10)
-        XS_ASM_VDOTACC_VV(v25, v9, v11)
-        "addi     %[n], %[n], -1\n\t"
-        "bnez     %[n], 1b\n\t"
-        "2:\n\t"
-        "vsetivli zero, 1, e32, m1, ta, ma\n\t"
-        "vadd.vv  v24, v24, v25\n\t"
-        "vmv.x.s  %[res], v24\n\t"
-        : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks16), [res] "=r"(out)
-        :
-        : "v8", "v9", "v10", "v11", "v24", "v25", "memory"
-    );
-    return out;
-}
-
-static inline void xs_gemv_i8_vdotacc(
-    const int8_t *W, const int8_t *x, int32_t *y, size_t M, size_t K
-) {
-    for (size_t m = 0; m < M; m += 2) {
-        const int8_t *w0 = W + m * K;
-        const int8_t *w1 = w0 + K;
-        const int8_t *px = x;
-        size_t n16 = K >> 4;
-        int32_t r0, r1;
+    if (chunks16 > 0) {
         __asm__ volatile (
             "vsetivli zero, 16, e8, m1, ta, ma\n\t"
-            "vle8.v   v4,  (%[px])\n\t"
-            "vle8.v   v8,  (%[w0])\n\t"
-            "vle8.v   v10, (%[w1])\n\t"
-            "addi     %[px], %[px], 16\n\t"
-            "addi     %[w0], %[w0], 16\n\t"
-            "addi     %[w1], %[w1], 16\n\t"
-            "vslidedown.vi v5,  v4,  8\n\t"
+            "vle8.v   v8,  (%[pa])\n\t"
+            "vle8.v   v10, (%[pb])\n\t"
+            "addi     %[pa], %[pa], 16\n\t"
+            "addi     %[pb], %[pb], 16\n\t"
             "vslidedown.vi v9,  v8,  8\n\t"
             "vslidedown.vi v11, v10, 8\n\t"
-            XS_ASM_VDOT_VV(v24, v4, v8)
-            XS_ASM_VDOT_VV(v26, v4, v10)
-            XS_ASM_VDOT_VV(v25, v5, v9)
-            XS_ASM_VDOT_VV(v27, v5, v11)
+            XS_ASM_VDOT_VV(v24, v8, v10)
+            XS_ASM_VDOT_VV(v25, v9, v11)
             "addi     %[n], %[n], -1\n\t"
             "beqz     %[n], 2f\n\t"
             "1:\n\t"
-            "vle8.v   v4,  (%[px])\n\t"
-            "vle8.v   v8,  (%[w0])\n\t"
-            "vle8.v   v10, (%[w1])\n\t"
-            "addi     %[px], %[px], 16\n\t"
-            "addi     %[w0], %[w0], 16\n\t"
-            "addi     %[w1], %[w1], 16\n\t"
-            "vslidedown.vi v5,  v4,  8\n\t"
+            "vle8.v   v8,  (%[pa])\n\t"
+            "vle8.v   v10, (%[pb])\n\t"
+            "addi     %[pa], %[pa], 16\n\t"
+            "addi     %[pb], %[pb], 16\n\t"
             "vslidedown.vi v9,  v8,  8\n\t"
             "vslidedown.vi v11, v10, 8\n\t"
-            XS_ASM_VDOTACC_VV(v24, v4, v8)
-            XS_ASM_VDOTACC_VV(v26, v4, v10)
-            XS_ASM_VDOTACC_VV(v25, v5, v9)
-            XS_ASM_VDOTACC_VV(v27, v5, v11)
+            XS_ASM_VDOTACC_VV(v24, v8, v10)
+            XS_ASM_VDOTACC_VV(v25, v9, v11)
             "addi     %[n], %[n], -1\n\t"
             "bnez     %[n], 1b\n\t"
             "2:\n\t"
             "vsetivli zero, 1, e32, m1, ta, ma\n\t"
             "vadd.vv  v24, v24, v25\n\t"
-            "vadd.vv  v26, v26, v27\n\t"
-            "vmv.x.s  %[r0], v24\n\t"
-            "vmv.x.s  %[r1], v26\n\t"
-            : [w0] "+r"(w0), [w1] "+r"(w1), [px] "+r"(px), [n] "+r"(n16),
-              [r0] "=r"(r0), [r1] "=r"(r1)
+            "vmv.x.s  %[res], v24\n\t"
+            : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks16), [res] "=r"(out)
             :
-            : "v4", "v5", "v8", "v9", "v10", "v11",
-              "v24", "v25", "v26", "v27", "memory"
+            : "v8", "v9", "v10", "v11", "v24", "v25", "memory"
         );
+    }
+    if (K & 8u) {
+        int32_t tail8 = 0;
+        __asm__ volatile (
+            "vsetivli zero, 8, e8, mf2, ta, ma\n\t"
+            "vle8.v   v8, (%[pa])\n\t"
+            "vle8.v   v9, (%[pb])\n\t"
+            "addi     %[pa], %[pa], 8\n\t"
+            "addi     %[pb], %[pb], 8\n\t"
+            XS_ASM_VDOT_VV(v24, v8, v9)
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.x.s  %[res], v24\n\t"
+            : [pa] "+r"(a), [pb] "+r"(b), [res] "=r"(tail8)
+            :
+            : "v8", "v9", "v24", "memory"
+        );
+        out += tail8;
+    }
+    size_t rem = K & 7u;
+    for (size_t i = 0; i < rem; i++) {
+        out += (int32_t)a[i] * (int32_t)b[i];
+    }
+    return out;
+}
+
+/*
+ * 4-row tiled INT8 GEMV (y = W * x) with 2-row / 1-row and K-tail safety.
+ * Uses 18/32 VPRs (v2-v3, v8-v15, v24-v31) in the 4-row fast path.
+ */
+static inline void xs_gemv_i8_vdotacc(
+    const int8_t *W, const int8_t *x, int32_t *y, size_t M, size_t K
+) {
+    size_t m = 0;
+    size_t k16 = K >> 4;
+    size_t k_rem = K & 15u;
+
+    for (; m + 4 <= M; m += 4) {
+        const int8_t *w0 = W + m * K;
+        const int8_t *w1 = w0 + K;
+        const int8_t *w2 = w1 + K;
+        const int8_t *w3 = w2 + K;
+        const int8_t *px = x;
+        int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0;
+        if (k16 > 0) {
+            size_t n16 = k16;
+            __asm__ volatile (
+                "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+                "vle8.v   v2,  (%[px])\n\t"
+                "vle8.v   v8,  (%[w0])\n\t"
+                "vle8.v   v10, (%[w1])\n\t"
+                "vle8.v   v12, (%[w2])\n\t"
+                "vle8.v   v14, (%[w3])\n\t"
+                "addi     %[px], %[px], 16\n\t"
+                "addi     %[w0], %[w0], 16\n\t"
+                "addi     %[w1], %[w1], 16\n\t"
+                "addi     %[w2], %[w2], 16\n\t"
+                "addi     %[w3], %[w3], 16\n\t"
+                "vslidedown.vi v3,  v2,  8\n\t"
+                "vslidedown.vi v9,  v8,  8\n\t"
+                "vslidedown.vi v11, v10, 8\n\t"
+                "vslidedown.vi v13, v12, 8\n\t"
+                "vslidedown.vi v15, v14, 8\n\t"
+                XS_ASM_VDOT_VV(v24, v2, v8)
+                XS_ASM_VDOT_VV(v26, v2, v10)
+                XS_ASM_VDOT_VV(v28, v2, v12)
+                XS_ASM_VDOT_VV(v30, v2, v14)
+                XS_ASM_VDOT_VV(v25, v3, v9)
+                XS_ASM_VDOT_VV(v27, v3, v11)
+                XS_ASM_VDOT_VV(v29, v3, v13)
+                XS_ASM_VDOT_VV(v31, v3, v15)
+                "addi     %[n], %[n], -1\n\t"
+                "beqz     %[n], 2f\n\t"
+                "1:\n\t"
+                "vle8.v   v2,  (%[px])\n\t"
+                "vle8.v   v8,  (%[w0])\n\t"
+                "vle8.v   v10, (%[w1])\n\t"
+                "vle8.v   v12, (%[w2])\n\t"
+                "vle8.v   v14, (%[w3])\n\t"
+                "addi     %[px], %[px], 16\n\t"
+                "addi     %[w0], %[w0], 16\n\t"
+                "addi     %[w1], %[w1], 16\n\t"
+                "addi     %[w2], %[w2], 16\n\t"
+                "addi     %[w3], %[w3], 16\n\t"
+                "vslidedown.vi v3,  v2,  8\n\t"
+                "vslidedown.vi v9,  v8,  8\n\t"
+                "vslidedown.vi v11, v10, 8\n\t"
+                "vslidedown.vi v13, v12, 8\n\t"
+                "vslidedown.vi v15, v14, 8\n\t"
+                XS_ASM_VDOTACC_VV(v24, v2, v8)
+                XS_ASM_VDOTACC_VV(v26, v2, v10)
+                XS_ASM_VDOTACC_VV(v28, v2, v12)
+                XS_ASM_VDOTACC_VV(v30, v2, v14)
+                XS_ASM_VDOTACC_VV(v25, v3, v9)
+                XS_ASM_VDOTACC_VV(v27, v3, v11)
+                XS_ASM_VDOTACC_VV(v29, v3, v13)
+                XS_ASM_VDOTACC_VV(v31, v3, v15)
+                "addi     %[n], %[n], -1\n\t"
+                "bnez     %[n], 1b\n\t"
+                "2:\n\t"
+                "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+                "vadd.vv  v24, v24, v25\n\t"
+                "vadd.vv  v26, v26, v27\n\t"
+                "vadd.vv  v28, v28, v29\n\t"
+                "vadd.vv  v30, v30, v31\n\t"
+                "vmv.x.s  %[r0], v24\n\t"
+                "vmv.x.s  %[r1], v26\n\t"
+                "vmv.x.s  %[r2], v28\n\t"
+                "vmv.x.s  %[r3], v30\n\t"
+                : [w0] "+r"(w0), [w1] "+r"(w1), [w2] "+r"(w2), [w3] "+r"(w3),
+                  [px] "+r"(px), [n] "+r"(n16),
+                  [r0] "=r"(r0), [r1] "=r"(r1), [r2] "=r"(r2), [r3] "=r"(r3)
+                :
+                : "v2", "v3", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15",
+                  "v24", "v25", "v26", "v27", "v28", "v29", "v30", "v31", "memory"
+            );
+        }
+        for (size_t k = 0; k < k_rem; k++) {
+            int32_t xk = (int32_t)px[k];
+            r0 += (int32_t)w0[k] * xk;
+            r1 += (int32_t)w1[k] * xk;
+            r2 += (int32_t)w2[k] * xk;
+            r3 += (int32_t)w3[k] * xk;
+        }
         y[m]     = r0;
         y[m + 1] = r1;
+        y[m + 2] = r2;
+        y[m + 3] = r3;
+    }
+
+    if (m + 2 <= M) {
+        const int8_t *w0 = W + m * K;
+        const int8_t *w1 = w0 + K;
+        const int8_t *px = x;
+        int32_t r0 = 0, r1 = 0;
+        if (k16 > 0) {
+            size_t n16 = k16;
+            __asm__ volatile (
+                "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+                "vle8.v   v4,  (%[px])\n\t"
+                "vle8.v   v8,  (%[w0])\n\t"
+                "vle8.v   v10, (%[w1])\n\t"
+                "addi     %[px], %[px], 16\n\t"
+                "addi     %[w0], %[w0], 16\n\t"
+                "addi     %[w1], %[w1], 16\n\t"
+                "vslidedown.vi v5,  v4,  8\n\t"
+                "vslidedown.vi v9,  v8,  8\n\t"
+                "vslidedown.vi v11, v10, 8\n\t"
+                XS_ASM_VDOT_VV(v24, v4, v8)
+                XS_ASM_VDOT_VV(v26, v4, v10)
+                XS_ASM_VDOT_VV(v25, v5, v9)
+                XS_ASM_VDOT_VV(v27, v5, v11)
+                "addi     %[n], %[n], -1\n\t"
+                "beqz     %[n], 2f\n\t"
+                "1:\n\t"
+                "vle8.v   v4,  (%[px])\n\t"
+                "vle8.v   v8,  (%[w0])\n\t"
+                "vle8.v   v10, (%[w1])\n\t"
+                "addi     %[px], %[px], 16\n\t"
+                "addi     %[w0], %[w0], 16\n\t"
+                "addi     %[w1], %[w1], 16\n\t"
+                "vslidedown.vi v5,  v4,  8\n\t"
+                "vslidedown.vi v9,  v8,  8\n\t"
+                "vslidedown.vi v11, v10, 8\n\t"
+                XS_ASM_VDOTACC_VV(v24, v4, v8)
+                XS_ASM_VDOTACC_VV(v26, v4, v10)
+                XS_ASM_VDOTACC_VV(v25, v5, v9)
+                XS_ASM_VDOTACC_VV(v27, v5, v11)
+                "addi     %[n], %[n], -1\n\t"
+                "bnez     %[n], 1b\n\t"
+                "2:\n\t"
+                "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+                "vadd.vv  v24, v24, v25\n\t"
+                "vadd.vv  v26, v26, v27\n\t"
+                "vmv.x.s  %[r0], v24\n\t"
+                "vmv.x.s  %[r1], v26\n\t"
+                : [w0] "+r"(w0), [w1] "+r"(w1), [px] "+r"(px), [n] "+r"(n16),
+                  [r0] "=r"(r0), [r1] "=r"(r1)
+                :
+                : "v4", "v5", "v8", "v9", "v10", "v11",
+                  "v24", "v25", "v26", "v27", "memory"
+            );
+        }
+        for (size_t k = 0; k < k_rem; k++) {
+            int32_t xk = (int32_t)px[k];
+            r0 += (int32_t)w0[k] * xk;
+            r1 += (int32_t)w1[k] * xk;
+        }
+        y[m]     = r0;
+        y[m + 1] = r1;
+        m += 2;
+    }
+
+    if (m < M) {
+        y[m] = xs_dot_i8_vdotacc(W + m * K, x, K);
     }
 }
 
