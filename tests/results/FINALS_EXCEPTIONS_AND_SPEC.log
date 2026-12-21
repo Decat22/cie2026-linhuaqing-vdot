@@ -4,7 +4,7 @@ Using simulated 32768B flash
 Using simulated 256MB RAM
 The image is tests/exceptions_and_spec/build/cie2026-vdot-exceptions-spec-riscv64-xs.bin
 The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
-The first instruction of core 0 has commited. Difftest enabled. 
+The first instruction of core 0 has commited. Difftest enabled.
 ===== CIE2026 Finals 60-Case Exception & Speculative-Flush Suite =====
 TOTAL_CASES=62
 PASSED_CASES=62
