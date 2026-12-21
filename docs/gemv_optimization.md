@@ -46,6 +46,23 @@ l2s0 只慢 1.33 周期，且 instret 更低。两者差距较小，结果只代
 
 [七组配对结果](../tests/results/gemv_timing/)中，p0s0 的 instret 从 248 降为 241，平均周期却略有增加。p1s0 和 p2s0 的 instret 同为 240，平均周期相差 4。将每组低半段消费后的滑移提前，可以给高半段操作留下更多准备时间。这是对调度差异的解释，尚无分执行端口的停顿计数。p1s0 和 p1s2 的六次周期相同，默认选择与 INT32 输出类型一致的 e32 写回。p1s0 对照为 295.50 周期，降幅 6.60%。
 
+## 最终复核
+
+[三种种子的直接对照](../tests/results/gemv_direct/)使用 20261222、20261127、20261219，三份二进制的 SHA-256 互不相同。每次都在同一个镜像中先后执行原双行内核和最终四行内核，顺序交替。18 对样本全部从 405 降到 276 周期，周期下降 31.85%，instret 从 329 降到 240，下降 27.05%。计数相同说明这组固定长度、无数据分支的代码对三组数据表现一致。样本共享模拟环境，不能据此估计不同硬件或模型上的波动。
+
+[原四档程序的实测](../tests/results/gemv_direct/gemv_run.log)仍保留原权重生成方式、预热、执行顺序和计时边界。每档三次，四个 mismatch 均为零，DiffTest 以 GOOD TRAP 结束。
+
+| 内核 | 周期样本 | 平均周期 | 相对最终版的周期倍数 |
+| --- | --- | ---: | ---: |
+| 朴素 RVV | 1402 / 1331 / 1314 | 1349.00 | 4.90× |
+| 分块 RVV | 674 / 627 / 614 | 638.33 | 2.32× |
+| vdot | 522 / 473 / 473 | 489.33 | 1.78× |
+| vdotacc | 276 / 275 / 275 | 275.33 | 1.00× |
+
+与原四档记录的 405.67 周期相比，融合内核减少 32.13%。更严格的同镜像收益以上述直接对照为准。整套程序包含初始化、其他三档、校验和串口输出，总周期从 129106 变为 128610，不能把单个内核的加速比套用在整套程序上。
+
+[边界复核](../tests/results/gemv_direct/edge_run.log)通过 19 组用例。[通用头文件回归](../tests/results/gemv_direct/tails_run.log)覆盖长度 0–65 的三种点积实现，以及 0–7 行、11 种列宽的 88 组矩阵。原里程碑截断的 [benchmark 补跑](../tests/results/gemv_sweep/benchmark_run.log)已取得五份完整样本和 GOOD TRAP，256 次纯计算为 270 对 1283 周期，含输入输出为 1777 对 2545 周期。这项测量使用原微基准，独立于 GEMV 优化。
+
 ## 复现
 
 在已配置 AM_HOME、NOOP_HOME、NEMU_HOME 的 Linux 环境下，每轮使用新的输出目录。每个扫描脚本依次构建，再并行运行配对实验和针对当前默认内核的边界测试。双行基线、第一轮四行与最终四行内核分别位于 [gemv.S](../tests/gemv/gemv.S)、[tile4.S](../tests/gemv/tile4.S)、[schedule.S](../tests/gemv/schedule.S)。
@@ -56,5 +73,6 @@ bash tests/gemv/sweep.sh /tmp/gemv-timing timing
 bash tests/gemv/sweep.sh /tmp/gemv-direct direct
 python3 tests/gemv/summarize_sweep.py tests/results/gemv_sweep loads
 python3 tests/gemv/summarize_sweep.py tests/results/gemv_timing timing
+python3 tests/gemv/summarize_sweep.py tests/results/gemv_direct direct
 bash scripts/run.sh gemv
 ```

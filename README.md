@@ -22,12 +22,14 @@
 - **协同仿真**由 NEMU 独立计算参考结果，通过 DiffTest 对照 RTL 的提交状态。[非法指令用例](tests/illegal_e16/) 检查 SEW 为 16 时的异常行为。
 - **性能对比**采用 `vwmul.vv` 和 `vwredsum.vs` 实现等价点积。依赖链实验分别测量加法链、点积加法链和基线加法链，再扣除公共加法开销。
 
-| 实测维度 | 标准 RVV 基线 | 自定义 `vdot.vv` | 加速比 / 收益 |
+| 实测维度 | 标准 RVV 基线 | 自定义指令 | 加速比 / 收益 |
 | --- | ---: | ---: | --- |
 | [依赖链延迟](tests/results/STEP8A_LATENCY_RUN.log)（周期/次） | 21.69 | 6.03 | **3.60×** |
 | [独立运算稳态开销](tests/results/STEP7D_PERFORMANCE_SAMPLES.csv)（周期/次） | 5.0117 | 1.0508 | **4.77×** |
-| [边缘 LLM INT8 GEMV](tests/results/STEP9_GEMV_SUMMARY.txt)（16×64，对比朴素 / 分块优化 RVV，周期） | 1345.67 / 630.00 | 475.67 | **2.83× / 1.32×** |
+| [16×64 INT8 GEMV](tests/results/gemv_direct/gemv_run.log)（朴素 / 分块 RVV 与融合累加，周期） | 1349.00 / 638.33 | 275.33 | **4.90× / 2.32×** |
 | [45nm 数据通路 PPA](docs/synthesis/SYNTHESIS_ANALYSIS.md)（NanGate45 硅面积 / NLDM 延迟） | 4,165.56 µm² / 1,883.15 ps | 3,951.16 µm² / 882.93 ps | **延迟 −53.1%，面积 −5.1%** |
+
+[调度实验与复现方法](docs/gemv_optimization.md)记录了两轮各七组方案。三个输入种子下，原双行和最终四行融合内核的 18 次配对测量均从 405 降至 276 周期。四档基准和配对测量的输入及调用顺序不同。
 
 基线延迟含向量配置、清零和归约反馈。依赖链还经过写回、旁路和发射环节，因此与[功能单元内部的 2 周期延迟](tests/results/vdot_official8_wave_evidence.txt)口径不同。随机验证包含 [256 组全系统 XiangShan×NEMU 差分回归](tests/results/STEP8B_RANDOM_SUMMARY.txt)（100% 通过）与 [1,000,000 周期 Verilator 五变体流式/门控验证](docs/synthesis/run_verilator.sh)。
 
@@ -56,7 +58,7 @@ bash scripts/run.sh vdot       # 编译默认边界用例
 bash scripts/run.sh baseline   # 编译标准 RVV 基线
 bash scripts/run.sh latency    # 编译、仿真并计算延迟
 bash scripts/run.sh random 256 20261127  # 随机差分测试
-bash scripts/run.sh gemv       # 边缘 LLM INT8 GEMV 三梯度对比测试
+bash scripts/run.sh gemv       # 边缘 LLM INT8 GEMV 四档对比测试
 ```
 
 编译目标还包括 `hello`、`vadd`、`counter`、`benchmark` 和 `illegal_e16`。生成的镜像位于对应工作负载的 build 目录。延迟和随机测试的运行日志写入各自的测试目录，历史结果保存在 [tests/results](tests/results/)。
