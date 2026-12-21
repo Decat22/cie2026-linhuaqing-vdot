@@ -1,0 +1,9 @@
+The first instruction of core 0 has commited. Difftest enabled.
+PROJ 32 64 805 610
+PROJ 64 64 1569 1102
+PROJ 128 64 3016 2231
+PROJ 64 128 2790 2216
+PROJ_PASS
+[PERF ][time=              107777] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80000e8c
+Core-0 instrCnt = 267,325, cycleCnt = 107,774, IPC = 2.480422
+Host time spent: 834,163ms
