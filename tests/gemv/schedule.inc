@@ -4,6 +4,13 @@
 #ifndef SLIDE_PHASE
 #define SLIDE_PHASE 1
 #endif
+/* Number of low-half groups issued before consuming the first high half. */
+#ifndef HIGH_LAG
+#define HIGH_LAG 4
+#endif
+#if HIGH_LAG < 1 || HIGH_LAG > 4 || (HIGH_LAG != 4 && SLIDE_PHASE != 1)
+#error Invalid slide schedule
+#endif
 #ifndef STORE_MODE
 #define STORE_MODE 0
 #endif
@@ -11,7 +18,7 @@
     .balign 16
 .macro QUAD op, acc, col, offset
     .irp r,0,1,2,3
-    .word (\op << 25) | ((8+4*\r+\offset) << 20) | (\col << 15) | ((\acc+\r) << 7) | 0x0b
+    .word (\op << 25) | ((8+4*\r+\offset) << 20) | ((\col) << 15) | ((\acc+\r) << 7) | 0x0b
     .endr
 .endm
 .macro SHIFT4 a,b,c,d
@@ -34,6 +41,9 @@
 #if SLIDE_PHASE == 1
     SHIFT4 8,12,16,20
 #endif
+#if HIGH_LAG <= 1
+    QUAD 3,\acc,5-HIGH_LAG,1-HIGH_LAG
+#endif
     QUAD 3,\acc,1,1
 #if SLIDE_PHASE == 1
     SHIFT4 9,13,17,21
@@ -41,9 +51,15 @@
     SHIFT4 8,12,16,20
     SHIFT4 9,13,17,21
 #endif
+#if HIGH_LAG <= 2
+    QUAD 3,\acc,6-HIGH_LAG,2-HIGH_LAG
+#endif
     QUAD 3,\acc,2,2
 #if SLIDE_PHASE == 1
     SHIFT4 10,14,18,22
+#endif
+#if HIGH_LAG <= 3
+    QUAD 3,\acc,7-HIGH_LAG,3-HIGH_LAG
 #endif
     QUAD 3,\acc,3,3
 #if SLIDE_PHASE == 0
@@ -54,9 +70,15 @@
     SHIFT4 10,14,18,22
 #endif
     SHIFT4 11,15,19,23
+#if HIGH_LAG >= 4
     QUAD 3,\acc,4,0
+#endif
+#if HIGH_LAG >= 3
     QUAD 3,\acc,5,1
+#endif
+#if HIGH_LAG >= 2
     QUAD 3,\acc,6,2
+#endif
     QUAD 3,\acc,7,3
 .endm
 .macro OUTPUT8 last
