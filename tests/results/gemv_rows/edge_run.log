@@ -1,0 +1,5 @@
+The first instruction of core 0 has commited. Difftest enabled.
+EDGE_PASS cases=19
+[PERF ][time=               68307] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80000732
+Core-0 instrCnt = 187,121, cycleCnt = 68,304, IPC = 2.739532
+Host time spent: 821,152ms
