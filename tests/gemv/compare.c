@@ -6,7 +6,10 @@ extern kernel cie_gemv_vdotacc, cie_gemv_tile4;
 static int8_t w[1024] __attribute__((aligned(64)));
 static int8_t x[64] __attribute__((aligned(64)));
 static int32_t ref[16], y[18] __attribute__((aligned(16)));
-static uint32_t seed = 20261222;
+#ifndef INPUT_SEED
+#define INPUT_SEED 20261222
+#endif
+static uint32_t seed = INPUT_SEED;
 static int8_t next_byte(void) {
     seed = seed * 1664525u + 1013904223u;
     return (int8_t)(seed >> 24);

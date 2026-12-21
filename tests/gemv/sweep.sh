@@ -10,14 +10,22 @@ mode=${2:-loads}
 case "$mode" in
     loads) variants=(l0s0 l0s1 l1s0 l1s1 l2s0 l2s1 eight) ;;
     timing) variants=(p0s0 p1s0 p2s0 p0s1 p1s1 p0s2 p1s2) ;;
-    *) echo "Expected loads or timing" >&2; exit 2 ;;
+    direct) variants=(20261222 20261127 20261219) ;;
+    *) echo "Expected loads, timing or direct" >&2; exit 2 ;;
 esac
 for variant in "${variants[@]}"; do
     dir="$out/$variant"
     mkdir "$dir"
     cp tile4.inc "$dir/"
     base=gemv.S
-    if [[ "$mode" == timing ]]; then
+    if [[ "$mode" == direct ]]; then
+        src=schedule.S
+        cp schedule.S schedule.inc "$dir/"
+        {
+            echo "#define INPUT_SEED $variant"
+            sed 's/cie_gemv_tile4/cie_gemv_schedule/g' compare.c
+        } > "$dir/compare.c"
+    elif [[ "$mode" == timing ]]; then
         base=tile4.S
         src=schedule.S
         cp schedule.inc "$dir/"
