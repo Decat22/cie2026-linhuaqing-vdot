@@ -15,6 +15,7 @@ esac
 for variant in "${variants[@]}"; do
     dir="$out/$variant"
     mkdir "$dir"
+    cp tile4.inc "$dir/"
     base=gemv.S
     if [[ "$mode" == timing ]]; then
         base=tile4.S
@@ -44,7 +45,7 @@ for variant in "${variants[@]}"; do
 done
 if [[ "$mode" == loads ]]; then
     mkdir "$out/edge"
-    cp edge.c tile4.S "$out/edge/"
+    cp edge.c tile4.S tile4.inc "$out/edge/"
     sed -e 's/^NAME = .*/NAME = gemv-edge/' -e 's/^SRCS = .*/SRCS = edge.c tile4.S/' Makefile > "$out/edge/Makefile"
     make -C "$out/edge" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$out/edge/build.log" 2>&1
 fi
