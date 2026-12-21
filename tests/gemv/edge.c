@@ -1,7 +1,7 @@
 #include <stdint.h>
 #include <klib.h>
 
-extern void cie_gemv_tile4(const int8_t *, const int8_t *, int32_t *, uint64_t *, uint64_t *);
+extern void cie_gemv_schedule(const int8_t *, const int8_t *, int32_t *, uint64_t *, uint64_t *);
 
 static int8_t w[1024] __attribute__((aligned(16)));
 static int8_t x[64] __attribute__((aligned(16)));
@@ -20,7 +20,7 @@ int main(void) {
                 w[64*r+k] = test < 16 ? (int8_t)(17*r + 3*k) : test == 16 ? -128 : 127;
         }
         for (int r = 0; r < 18; r++) output[r] = 0x55555555;
-        cie_gemv_tile4(w, x, output+1, &cycles, &instret);
+        cie_gemv_schedule(w, x, output+1, &cycles, &instret);
         if (output[0] != 0x55555555 || output[17] != 0x55555555) return 1;
         for (int r = 0; r < 16; r++) {
             int expected = test < 16 ? -w[64*r+index] :

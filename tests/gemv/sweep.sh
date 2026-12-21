@@ -20,6 +20,7 @@ for variant in "${variants[@]}"; do
     if [[ "$mode" == timing ]]; then
         base=tile4.S
         src=schedule.S
+        cp schedule.inc "$dir/"
         sed -e 's/cie_gemv_tile4/cie_gemv_schedule/g' -e 's/cie_gemv_vdotacc/cie_gemv_tile4/g' compare.c > "$dir/compare.c"
         {
             echo "#define SLIDE_PHASE ${variant:1:1}"
@@ -43,12 +44,10 @@ for variant in "${variants[@]}"; do
     sed "s/^SRCS = .*/SRCS = compare.c $base $src/" Makefile > "$dir/Makefile"
     make -C "$dir" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$dir/build.log" 2>&1
 done
-if [[ "$mode" == loads ]]; then
-    mkdir "$out/edge"
-    cp edge.c tile4.S tile4.inc "$out/edge/"
-    sed -e 's/^NAME = .*/NAME = gemv-edge/' -e 's/^SRCS = .*/SRCS = edge.c tile4.S/' Makefile > "$out/edge/Makefile"
-    make -C "$out/edge" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$out/edge/build.log" 2>&1
-fi
+mkdir "$out/edge"
+cp edge.c schedule.S schedule.inc "$out/edge/"
+sed -e 's/^NAME = .*/NAME = gemv-edge/' -e 's/^SRCS = .*/SRCS = edge.c schedule.S/' Makefile > "$out/edge/Makefile"
+make -C "$out/edge" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$out/edge/build.log" 2>&1
 pids=()
 for variant in "${variants[@]}"; do
     dir="$out/$variant"
@@ -57,16 +56,12 @@ for variant in "${variants[@]}"; do
         > "$dir/run.log" 2>&1 &
     pids+=("$!")
 done
-if [[ "$mode" == loads ]]; then
-    "$NOOP_HOME/build/emu" -i "$out/edge/build/gemv-edge-riscv64-xs.bin" \
+"$NOOP_HOME/build/emu" -i "$out/edge/build/gemv-edge-riscv64-xs.bin" \
         --ram-size=256MB --no-snapshot --diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so" \
         > "$out/edge/run.log" 2>&1 &
-    pids+=("$!")
-fi
+pids+=("$!")
 status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-if [[ "$mode" == loads ]]; then
-    grep -q 'EDGE_PASS cases=19' "$out/edge/run.log" && grep -q 'HIT GOOD TRAP' "$out/edge/run.log" || status=1
-fi
+grep -q 'EDGE_PASS cases=19' "$out/edge/run.log" && grep -q 'HIT GOOD TRAP' "$out/edge/run.log" || status=1
 python3 summarize_sweep.py "$out" "$mode" || status=1
 exit "$status"
