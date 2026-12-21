@@ -1,0 +1,11 @@
+The first instruction of core 0 has commited. Difftest enabled.
+AB 0 405 562 329 356
+AB 1 405 509 329 356
+AB 2 405 512 329 356
+AB 3 405 509 329 356
+AB 4 405 512 329 356
+AB 5 405 509 329 356
+AB_PASS
+[PERF ][time=               37046] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80001220
+Core-0 instrCnt = 34,614, cycleCnt = 37,043, IPC = 0.934428
+Host time spent: 457,158ms
