@@ -19,18 +19,18 @@
     vslidedown.vi v\reg,v\reg,8
     .endr
 .endm
-.macro ROWS4 acc,last
+.macro ROWS4 acc,last,step=256,first=1
     vl4re8.v v8,(a0)
     vl4re8.v v12,(a5)
     vl4re8.v v16,(a6)
     vl4re8.v v20,(a7)
     .if !\last
-    addi a0,a0,256
-    addi a5,a5,256
-    addi a6,a6,256
-    addi a7,a7,256
+    addi a0,a0,\step
+    addi a5,a5,\step
+    addi a6,a6,\step
+    addi a7,a7,\step
     .endif
-    QUAD 1,\acc,0,0
+    QUAD \first,\acc,0,0
 #if SLIDE_PHASE == 1
     SHIFT4 8,12,16,20
 #endif
@@ -87,14 +87,17 @@
     vsetivli zero,16,e8,m1,ta,ma
     .endif
 .endm
+.macro HIGH_HALVES
+    vslidedown.vi v4,v0,8
+    vslidedown.vi v5,v1,8
+    vslidedown.vi v6,v2,8
+    vslidedown.vi v7,v3,8
+.endm
 .macro PRELOAD64
     vsetivli zero,16,e8,m1,ta,ma
     vl4re8.v v0,(a1)
     addi a5,a0,64
     addi a6,a0,128
     addi a7,a0,192
-    vslidedown.vi v4,v0,8
-    vslidedown.vi v5,v1,8
-    vslidedown.vi v6,v2,8
-    vslidedown.vi v7,v3,8
+    HIGH_HALVES
 .endm
