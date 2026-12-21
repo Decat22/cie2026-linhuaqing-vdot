@@ -1,0 +1,16 @@
+emu compiled at Dec 21 2026, 10:29:04
+[WARNING] /content/xs-env/XiangShan/build/constantin.txt does not exist, so all constants default to initialized values.
+Using simulated 32768B flash
+Using simulated 256MB RAM
+The image is tests/exceptions_and_spec/build/cie2026-vdot-exceptions-spec-riscv64-xs.bin
+The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled. 
+===== CIE2026 Finals 60-Case Exception & Speculative-Flush Suite =====
+TOTAL_CASES=62
+PASSED_CASES=62
+EXCEPTIONS_AND_SPEC_ALL_PASS
+[PERF ][time=               40071] SimTop.l_soCore 0: [32mHIT GOOD TRAP at pc = 0x80000b62
+[0m[35mCore-0 instrCnt = 14142, cycleCnt = 40068, IPC = 0.352950
+[0m[34mSeed=0 Guest cycle spent: 40072 (this will be different from cycleCnt if emu loads a snapshot)
+[0m[34mHost time spent: 411921ms
+[0mc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,                    0
