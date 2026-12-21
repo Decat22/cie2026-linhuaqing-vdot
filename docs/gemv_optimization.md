@@ -63,6 +63,21 @@ l2s0 只慢 1.33 周期，且 instret 更低。两者差距较小，结果只代
 
 [边界复核](../tests/results/gemv_direct/edge_run.log)通过 19 组用例。[通用头文件回归](../tests/results/gemv_direct/tails_run.log)覆盖长度 0–65 的三种点积实现，以及 0–7 行、11 种列宽的 88 组矩阵。原里程碑截断的 [benchmark 补跑](../tests/results/gemv_sweep/benchmark_run.log)已取得五份完整样本和 GOOD TRAP，256 次纯计算为 270 对 1283 周期，含输入输出为 1777 对 2545 周期。这项测量使用原微基准，独立于 GEMV 优化。
 
+## Tiny-LLM 投影
+
+[投影入口](../tests/tiny_llm/projection.h)在行数为正且为 8 的倍数时选择专用路径。64 列只需预载一次激活。128 列在每八行内先算低 64 列，再以融合累加处理高 64 列，保留 v24–v31 中的部分和。四个权重指针均按 0、512、64、576、1024 的相对偏移前进。其他形状仍使用通用内核。
+
+[前一版测量](../tests/results/gemv_direct/projection_run.log)中，64×128 回退路径比原实现慢 2.1%。[最终投影复核](../tests/results/projection_128/projection_run.log)为每个尺寸分别预热，随后按原版、新版顺序各计时一次，逐行与标量结果比较。日志中的 PROJ 字段依次为行数、列数、原版周期和新版周期。
+
+| 矩阵尺寸 | 原版周期 | 新版周期 | 周期下降 |
+| --- | ---: | ---: | ---: |
+| 32×64 | 805 | 610 | 24.22% |
+| 64×64 | 1569 | 1102 | 29.76% |
+| 128×64 | 3016 | 2231 | 26.03% |
+| 64×128 | 2790 | 2216 | 20.57% |
+
+这些数据只覆盖投影函数。两层模型已交叉编译，本轮没有测量完整自回归推理时间。每个投影尺寸只有一次热身后采样，表中降幅适用于本次镜像。
+
 ## 复现
 
 在已配置 AM_HOME、NOOP_HOME、NEMU_HOME 的 Linux 环境下，每轮使用新的输出目录。每个扫描脚本依次构建，再并行运行配对实验和针对当前默认内核的边界测试。双行基线、第一轮四行与最终四行内核分别位于 [gemv.S](../tests/gemv/gemv.S)、[tile4.S](../tests/gemv/tile4.S)、[schedule.S](../tests/gemv/schedule.S)。
@@ -75,4 +90,14 @@ python3 tests/gemv/summarize_sweep.py tests/results/gemv_sweep loads
 python3 tests/gemv/summarize_sweep.py tests/results/gemv_timing timing
 python3 tests/gemv/summarize_sweep.py tests/results/gemv_direct direct
 bash scripts/run.sh gemv
+RUN_KERNEL_TESTS=1 bash scripts/run_all_linux.sh
+```
+
+最终复核使用 CPU High-RAM、GCC 13.3、[nexus-am 1f5522a](https://github.com/OpenXiangShan/nexus-am/tree/1f5522a67fa5be1d93180bccbc4330681144db30) 和热启动二进制。两次会话中的 emu、NEMU 校验值相同。下表给出 SHA-256。
+
+```text
+8f1ce83cd74462175ad2e85aa1cccf2b7f696687d349987abec9a2b0b7f9308f  emu
+fe14626f4014c83b5f9d5ece91cbb0d9e8ec262490b0b57682234e605ef96e8d  riscv64-nemu-interpreter-so
+166289aaae6d1bd86a451f5ade5654b902669b2c95721da78fb37ea6293b7079  cie2026-vdot-gemv-riscv64-xs.bin
+d85ede8673e4489f4b2916e8e13c735ab48818d1807b57c62f202b1beb4dcb53  cie2026-projection-riscv64-xs.bin
 ```
