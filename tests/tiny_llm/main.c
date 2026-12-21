@@ -2,6 +2,7 @@
 #include <stddef.h>
 #include <klib.h>
 #include "projection.h"
+#include "scores.h"
 
 /*
  * CIE2026 Finals — 2-Layer INT8 Quantized Llama-Architecture Mini-LLM
@@ -20,7 +21,7 @@
  *   0. Scalar C Golden Reference
  *   1. Optimized Standard RVV 1.0 Baseline (2-row tiled vwmul.vv + vwredsum.vs)
  *   2. Custom vdot.vv Backend (2-row tiled 128b vle8.v + vslidedown.vi + vdot.vv)
- *   3. Custom Fused vdot.vv + vdotacc.vv Backend (4-row tiled zero-SEW-switch)
+ *   3. Custom Fused vdot.vv + vdotacc.vv Backend (tiled projections and four-head scores)
  */
 
 #define N_LAYERS   2
@@ -325,13 +326,20 @@ static int forward_llama_step(
         for (int i = 0; i < D_MODEL; i++) v_cache[l][pos][i] = clamp_i8(proj_buf[i] >> 7);
 
         /* 3. Multi-Head Causal Attention with KV-Cache */
+        /* The projection buffer is free until the attention output projection. */
+        _Static_assert(N_HEADS == 4 && HEAD_DIM == 16 && D_MODEL == 64, "QK layout");
+        _Static_assert(D_FF >= MAX_SEQ * N_HEADS, "QK scratch capacity");
+        if (kind == BACKEND_VDOTACC)
+            cie_attention_scores(q_vec, &k_cache[l][0][0], proj_buf, pos + 1);
         for (int h = 0; h < N_HEADS; h++) {
             const int8_t *qh = &q_vec[h * HEAD_DIM];
             int32_t scores[MAX_SEQ];
             int32_t max_s = -2147483647;
             for (int t = 0; t <= pos; t++) {
                 const int8_t *kh = &k_cache[l][t][h * HEAD_DIM];
-                int32_t s = dispatch_dot16(kind, qh, kh) >> 5;
+                int32_t dot = kind == BACKEND_VDOTACC
+                    ? proj_buf[t * N_HEADS + h] : dispatch_dot16(kind, qh, kh);
+                int32_t s = dot >> 5;
                 scores[t] = s;
                 if (s > max_s) max_s = s;
             }
