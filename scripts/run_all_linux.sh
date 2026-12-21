@@ -43,22 +43,23 @@ echo "============================================================"
 run_am_test() {
     local name="$1"
     local dir="$2"
-    local bin_pattern="$3"
+    local makefile="${3:-Makefile}"
     echo ">>> [BUILD] $name ($dir)"
-    make -C "$dir" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$OUT_DIR/${name}_build.log" 2>&1
+    make -C "$dir" -f "$makefile" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$OUT_DIR/${name}_build.log" 2>&1
     local bin
-    bin=$(ls "$dir"/build/$bin_pattern 2>/dev/null | head -n 1)
-    [ -f "$bin" ] || { echo "ERROR: 未找到构建镜像 $dir/build/$bin_pattern"; exit 1; }
+    bin="$dir/build/$(awk '$1=="NAME" {print $3; exit}' "$dir/$makefile")-riscv64-xs.bin"
+    [ -f "$bin" ] || { echo "ERROR: 未找到构建镜像 $bin"; exit 1; }
     echo ">>> [DIFFTEST] $name"
-    "$EMU" -i "$bin" --diff="$REF" > "$OUT_DIR/${name}_run.log" 2>&1
+    "$EMU" -i "$bin" --ram-size=256MB --no-snapshot --diff="$REF" > "$OUT_DIR/${name}_run.log" 2>&1
     grep -E "HIT GOOD TRAP|PASS|FAIL|MCAUSE|MTVAL|LLM_|SPEEDUP" "$OUT_DIR/${name}_run.log" | tail -n 12 || true
+    python3 "$ROOT/scripts/check_finals.py" "$OUT_DIR/${name}_run.log"
 }
 
-run_am_test "vdot_boundary"       "sw/vdot"                   "*-riscv64-xs.bin"
-run_am_test "illegal_e16"         "tests/illegal_e16"         "*-riscv64-xs.bin"
-run_am_test "exceptions_and_spec" "tests/exceptions_and_spec" "*-riscv64-xs.bin"
-run_am_test "rvv_baseline"        "tests/baseline"            "*-riscv64-xs.bin"
-run_am_test "benchmark"           "tests/benchmark"           "*-riscv64-xs.bin"
+run_am_test "vdot_boundary"       "sw/vdot"
+run_am_test "illegal_e16"         "tests/illegal_e16"
+run_am_test "exceptions_and_spec" "tests/exceptions_and_spec"
+run_am_test "rvv_baseline"        "tests/baseline"
+run_am_test "benchmark"           "tests/benchmark"
 
 echo ">>> [SUITE] latency"
 bash tests/latency/run_latency.sh | tee "$OUT_DIR/latency_console.log"
@@ -72,9 +73,14 @@ echo ">>> [SUITE] edge-LLM INT8 4-Tier GEMV (16x64)"
 bash tests/gemv/run_gemv.sh | tee "$OUT_DIR/gemv_console.log"
 cp -f tests/gemv/STEP9_GEMV_SUMMARY.txt "$OUT_DIR/"
 
+if [ "${RUN_KERNEL_TESTS:-0}" = "1" ]; then
+    run_am_test "tails" "tests/tails"
+    run_am_test "projection" "tests/tiny_llm" Makefile.projection
+fi
+
 if [ "${RUN_TINY_LLM:-0}" = "1" ]; then
     echo ">>> [SUITE] 2-Layer INT8 Llama Mini-LLM Inference (tests/tiny_llm)"
-    run_am_test "tiny_llm" "tests/tiny_llm" "*-riscv64-xs.bin"
+    run_am_test "tiny_llm" "tests/tiny_llm"
 fi
 
 echo "============================================================"

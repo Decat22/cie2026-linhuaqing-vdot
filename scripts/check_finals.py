@@ -10,6 +10,10 @@ MARKERS = {
     "rvv_baseline": "RVV_BASELINE_ALL_PASS",
     "benchmark": "VDOT_PERF_FUNCTIONAL_RESULT_PASS",
     "gemv": "GEMV_ALL_PASS",
+    "projection": "PROJ_PASS",
+    "tails": "TAIL_PASS dots=198 gemv=88",
+    "tiny_llm": "TINY_LLM_ALL_PASS",
+    "edge": "EDGE_PASS cases=19",
 }
 SERIES = {
     "benchmark": (5, ["CUSTOM_COMPUTE", "BASELINE_COMPUTE", "CUSTOM_E2E", "BASELINE_E2E"]),
@@ -22,6 +26,17 @@ def check(name, text):
         raise ValueError("missing good trap or DiffTest failure")
     if MARKERS[name] not in text:
         raise ValueError(f"missing {MARKERS[name]}")
+    if name == "projection":
+        rows = re.findall(r"PROJ (\d+) (\d+) (\d+) (\d+)", text)
+        shapes = [(int(m), int(k)) for m, k, _, _ in rows]
+        if shapes != [(32, 64), (64, 64), (128, 64), (64, 128)]:
+            raise ValueError("missing or unexpected projection shape")
+        if any(min(int(a), int(b)) <= 0 for _, _, a, b in rows):
+            raise ValueError("invalid projection cycles")
+    if name == "tiny_llm":
+        for key in ("LLM_TOKEN_MISMATCH", "LLM_LOGIT_MISMATCH"):
+            if re.findall(key + r"=(\d+)", text) != ["0"]:
+                raise ValueError(key)
     if name == "exceptions_and_spec":
         for key in ("TOTAL_CASES", "PASSED_CASES"):
             if re.findall(key + r"=(\d+)", text) != ["62"]:
