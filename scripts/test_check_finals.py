@@ -1,0 +1,40 @@
+"""Regression tests for log truncation, duplicate samples and bad traps."""
+from pathlib import Path
+import unittest
+
+from check_finals import check
+
+RESULTS = Path(__file__).resolve().parents[1] / "tests/results"
+
+
+class VerdictTests(unittest.TestCase):
+    def test_completed_runs(self):
+        for name in ("gemv", "benchmark"):
+            check(name, (RESULTS / f"gemv_sweep/{name}_run.log").read_text())
+        check("tails", (RESULTS / "gemv_direct/tails_run.log").read_text())
+        check("exceptions_and_spec", (RESULTS / "FINALS_EXCEPTIONS_AND_SPEC.log").read_text())
+
+    def test_incomplete_benchmark(self):
+        text = (RESULTS / "gemv_sweep/benchmark_run.log").read_text()
+        for bad in (text.split("SAMPLE_4_BASELINE_COMPUTE_INSTRET")[0],
+                    text.replace("SAMPLE_4_", "SAMPLE_3_"),
+                    text.replace("SAMPLE_1_BASELINE_E2E_CYCLES=2545", "SAMPLE_1_BASELINE_E2E_CYCLES=0"),
+                    text.replace("HIT GOOD TRAP", "")):
+            with self.assertRaises(ValueError):
+                check("benchmark", bad)
+
+    def test_guest_failures_override_good_trap(self):
+        text = (RESULTS / "gemv_sweep/gemv_run.log").read_text()
+        for bad in (text + "HIT BAD TRAP", text + "ABORT at pc", text + "different at pc",
+                    text.replace("GEMV_MISMATCH_VDOTACC=0", "GEMV_MISMATCH_VDOTACC=1"),
+                    text.replace("GEMV_ALL_PASS", "")):
+            with self.assertRaises(ValueError):
+                check("gemv", bad)
+
+    def test_missing_projection(self):
+        with self.assertRaises(ValueError):
+            check("projection", "PROJ 32 64 803 641\nPROJ_PASS\nHIT GOOD TRAP")
+
+
+if __name__ == "__main__":
+    unittest.main()
