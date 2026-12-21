@@ -1,0 +1,53 @@
+"""Check the guest verdict, sample completeness and DiffTest termination."""
+from pathlib import Path
+import re
+import sys
+
+MARKERS = {
+    "vdot_boundary": "VDOT_OFFICIAL_8TERM_ALL_PASS",
+    "illegal_e16": "VDOT_NON_E8_ILLEGAL_PASS",
+    "exceptions_and_spec": "EXCEPTIONS_AND_SPEC_ALL_PASS",
+    "rvv_baseline": "RVV_BASELINE_ALL_PASS",
+    "benchmark": "VDOT_PERF_FUNCTIONAL_RESULT_PASS",
+    "gemv": "GEMV_ALL_PASS",
+}
+SERIES = {
+    "benchmark": (5, ["CUSTOM_COMPUTE", "BASELINE_COMPUTE", "CUSTOM_E2E", "BASELINE_E2E"]),
+    "gemv": (3, ["GEMV_NAIVE", "GEMV_BASELINE", "GEMV_VDOT", "GEMV_VDOTACC"]),
+}
+
+
+def check(name, text):
+    if "HIT GOOD TRAP" not in text or re.search(r"HIT BAD TRAP|ABORT|different at pc|_FAIL\b", text):
+        raise ValueError("missing good trap or DiffTest failure")
+    if MARKERS[name] not in text:
+        raise ValueError(f"missing {MARKERS[name]}")
+    if name == "exceptions_and_spec":
+        for key in ("TOTAL_CASES", "PASSED_CASES"):
+            if re.findall(key + r"=(\d+)", text) != ["62"]:
+                raise ValueError(key)
+    if name == "gemv":
+        for key in ("NAIVE", "BASE", "VDOT", "VDOTACC"):
+            if re.findall(f"GEMV_MISMATCH_{key}=" + r"(\d+)", text) != ["0"]:
+                raise ValueError(key)
+    if name in SERIES:
+        count, kernels = SERIES[name]
+        for kernel in kernels:
+            for metric in ("CYCLES", "INSTRET"):
+                key = f"{kernel}_{metric}"
+                pairs = re.findall(r"SAMPLE_(\d+)_" + key + r"=(\d+)", text)
+                if [int(i) for i, _ in pairs] != list(range(count)) or any(int(n) <= 0 for _, n in pairs):
+                    raise ValueError(f"incomplete or invalid {key}")
+
+
+if __name__ == "__main__":
+    failed = False
+    for path in map(Path, sys.argv[1:]):
+        suite = path.name.split("_run.log")[0]
+        try:
+            check(suite, path.read_text(errors="replace"))
+            print(suite, "PASS")
+        except (KeyError, ValueError, OSError) as exc:
+            print(suite, "FAIL", exc)
+            failed = True
+    sys.exit(failed or len(sys.argv) == 1)
