@@ -19,10 +19,16 @@ def read_samples(log):
     return rows
 
 
-def report(root):
+VARIANTS = {
+    "loads": ("l0s0", "l0s1", "l1s0", "l1s1", "l2s0", "l2s1", "eight"),
+    "timing": ("p0s0", "p1s0", "p2s0", "p0s1", "p1s1", "p0s2", "p1s2"),
+}
+
+
+def report(root, mode="loads"):
     failed = False
     print("variant old_cycles new_cycles old_instret new_instret speedup wins")
-    for name in ("l0s0", "l0s1", "l1s0", "l1s1", "l2s0", "l2s1", "eight"):
+    for name in VARIANTS[mode]:
         try:
             rows = read_samples(root / name / "run.log")
         except (ValueError, OSError) as exc:
@@ -37,4 +43,4 @@ def report(root):
 
 
 if __name__ == "__main__":
-    sys.exit(report(Path(sys.argv[1])))
+    sys.exit(report(Path(sys.argv[1]), *sys.argv[2:]))
