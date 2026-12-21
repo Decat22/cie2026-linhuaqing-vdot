@@ -1,0 +1,3 @@
+NAME = cie2026-scores
+SRCS = scores_test.c scores.S
+include $(AM_HOME)/Makefile.app
