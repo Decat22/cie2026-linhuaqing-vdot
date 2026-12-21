@@ -76,6 +76,7 @@ cp -f tests/gemv/STEP9_GEMV_SUMMARY.txt "$OUT_DIR/"
 if [ "${RUN_KERNEL_TESTS:-0}" = "1" ]; then
     run_am_test "tails" "tests/tails"
     run_am_test "projection" "tests/tiny_llm" Makefile.projection
+    run_am_test "scores" "tests/tiny_llm" Makefile.scores
 fi
 
 if [ "${RUN_TINY_LLM:-0}" = "1" ]; then

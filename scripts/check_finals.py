@@ -11,6 +11,7 @@ MARKERS = {
     "benchmark": "VDOT_PERF_FUNCTIONAL_RESULT_PASS",
     "gemv": "GEMV_ALL_PASS",
     "projection": "PROJ_PASS",
+    "scores": "SCORES_PASS",
     "tails": "TAIL_PASS dots=198 gemv=88",
     "tiny_llm": "TINY_LLM_ALL_PASS",
     "edge": "EDGE_PASS cases=19",
@@ -26,6 +27,12 @@ def check(name, text):
         raise ValueError("missing good trap or DiffTest failure")
     if MARKERS[name] not in text:
         raise ValueError(f"missing {MARKERS[name]}")
+    if name == "scores":
+        rows = re.findall(r"QK (\d+) (\d+) (\d+)", text)
+        if [int(n) for n, _, _ in rows] != list(range(1, 9)):
+            raise ValueError("missing or unexpected key-cache prefix")
+        if any(min(int(a), int(b)) <= 0 for _, a, b in rows):
+            raise ValueError("invalid attention cycles")
     if name == "projection":
         rows = re.findall(r"PROJ (\d+) (\d+) (\d+) (\d+)", text)
         shapes = [(int(m), int(k)) for m, k, _, _ in rows]

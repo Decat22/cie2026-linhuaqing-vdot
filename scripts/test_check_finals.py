@@ -31,6 +31,14 @@ class VerdictTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check("gemv", bad)
 
+    def test_score_prefixes(self):
+        text = "".join(f"QK {i} 30 20\n" for i in range(1, 9)) + "SCORES_PASS\nHIT GOOD TRAP"
+        check("scores", text)
+        for bad in (text.replace("QK 7", "QK 8"), text.replace("30 20", "30 0"),
+                    text.replace("SCORES_PASS", "")):
+            with self.assertRaises(ValueError):
+                check("scores", bad)
+
     def test_missing_projection(self):
         with self.assertRaises(ValueError):
             check("projection", "PROJ 32 64 803 641\nPROJ_PASS\nHIT GOOD TRAP")
