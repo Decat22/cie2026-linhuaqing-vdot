@@ -1,3 +1,24 @@
+diff --git a/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala b/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala
+index 5b1419eaa..1af55d90a 100644
+--- a/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala
++++ b/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala
+@@ -965,6 +965,7 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
+   private val vmaInsts = Seq(
+     VMACC_VV, VMACC_VX, VNMSAC_VV, VNMSAC_VX, VMADD_VV, VMADD_VX, VNMSUB_VV, VNMSUB_VX,
+     VWMACCU_VV, VWMACCU_VX, VWMACC_VV, VWMACC_VX, VWMACCSU_VV, VWMACCSU_VX, VWMACCUS_VX,
++    VecDecoder.VDOTACC_VV,
+   )
+   private val wfflagsInsts = Seq(
+     // opfff
+@@ -1071,7 +1072,7 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
+   decodedInst.srcType(4) := SrcType.vp // vconfig
+ 
+   val uopInfoGen = Module(new UopInfoGen)
+-  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith
++  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith || (VecDecoder.VDOT_VV === inst.ALL) || (VecDecoder.VDOTACC_VV === inst.ALL)
+   uopInfoGen.io.in.preInfo.isVecMem := inst.isVecStore || inst.isVecLoad
+   uopInfoGen.io.in.preInfo.isAmoCAS := inst.isAMOCAS
+ 
 diff --git a/src/main/scala/xiangshan/backend/decode/VDotType.scala b/src/main/scala/xiangshan/backend/decode/VDotType.scala
 new file mode 100644
 index 000000000..e2f1e62fe
