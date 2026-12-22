@@ -25,15 +25,18 @@
 
 - **功能与边界测试**：[基础边界测试](sw/vdot/) 覆盖正数、负数、极值（`8 × (-128) × (-128) = 131072`）、混合符号和高半区干扰；[软件内联头文件](sw/include/xs_vdot.h) 提供 `vdot.vv` / `vdotacc.vv` 封装与向量点积内核。
 - **异常与投机冲刷测试**：[62 组异常与乱序恢复测试](tests/exceptions_and_spec/)（含 `SEW`/`LMUL`/寄存器组未对齐/`vl < 8`/`vstart ≠ 0`/`vill = 1`/`vm = 0`、异常后恢复、$2^{32}$ 回绕及分支误预测投机冲刷）与 [非法 e16 用例](tests/illegal_e16/)。
-- **协同仿真与端到端负载**：NEMU 独立计算参考结果并通过 DiffTest 对照 RTL 提交状态；[4 档边缘 LLM GEMV](tests/gemv/) 与 [2 层 INT8 Llama Mini-LLM 自回归推理基准](tests/tiny_llm/)（94,720 个 INT8 权重、46,592 次 `dot8` 运算、4 后端比特级一致校验）已集成。
+- **协同仿真与端到端负载**：NEMU 独立计算参考结果并通过 DiffTest 对照 RTL 提交状态；[4 档边缘 LLM GEMV](tests/gemv/) 与 [2 层 INT8 Llama Mini-LLM 自回归推理基准](tests/tiny_llm/)（固定种子生成 86,848 个 INT8 权重，四步生成包含 41,104 次 `dot8` 等价运算，四后端逐项核对 logits）已集成。
 
 | 实测维度 | 标准 RVV 基线 | 自定义指令 | 加速比 / 收益 |
 | --- | ---: | ---: | --- |
 | [依赖链延迟](tests/results/STEP8A_LATENCY_RUN.log)（`vdot.vv`，周期/次） | 21.69 | 6.03 | **3.60×** |
 | [独立运算稳态开销](tests/results/STEP7D_PERFORMANCE_SAMPLES.csv)（`vdot.vv`，周期/次） | 5.0117 | 1.0508 | **4.77×** |
 | [16×64 INT8 GEMV](tests/results/gemv_direct/gemv_run.log)（朴素 / 分块 RVV 与融合累加，周期） | 1349.00 / 638.33 | 275.33 | **4.90× / 2.32×** |
+| [Tiny-LLM 四步生成](tests/results/model/variants/scalar_tile4_pair.txt)（标准 RVV / 融合累加，周期） | 226,409 | 136,772 | **1.66×** |
 | [45nm PPA（纯 `vdot.vv`：`vdot_unit_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（104 FFs，NanGate45 NLDM） | 4,173.54 µm² / 1,829.62 ps | 3,892.91 µm² / 963.69 ps | **估算延迟 −47.3%，面积 −6.7%** |
 | [45nm PPA（`vdot+vdotacc`：`vdot_acc_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（133 FFs，3,437 单元 / 18 级） | 4,173.54 µm² / 1,829.62 ps | 4,271.96 µm² / 1,195.66 ps | **估算延迟 −34.6%，面积 +2.4%** |
+
+[整模型配对实验](docs/model_optimization.md)中，两组构建均生成 14、31、6、29，四个后端均通过 DiffTest。上表取自第一组。第二组开启标量四行展开后，标准 RVV 和融合累加分别为 262,839 和 139,589 周期（1.88×）。重新链接会影响代码布局，两组分别比较。计时涵盖四步前向传播、KV 缓存更新和贪心选择，不含初始化和结果检查。固定种子模型用于验证整数运算一致性，未测量预训练模型精度。
 
 [调度实验与复现方法](docs/gemv_optimization.md)记录了两轮各七组方案。三个输入种子下，原双行和最终四行融合内核的 18 次配对测量均从 405 降至 276 周期。四档基准和配对测量的输入及调用顺序不同。
 
