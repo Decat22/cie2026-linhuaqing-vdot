@@ -31,6 +31,17 @@ class VerdictTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check("gemv", bad)
 
+    def test_projection_schedules(self):
+        for name in ("wide", "tree"):
+            tag = name.upper()
+            text = "".join(f"{tag} {k} {i} 35 25\n" for k in (64, 128) for i in range(1, 5))
+            text += f"{tag}_PASS\nHIT GOOD TRAP"
+            check(name, text)
+            for bad in (text.replace("128 2", "128 1"), text.replace("35 25", "35 0"),
+                        text.replace("64 1", "16 1"), text.replace(tag + "_PASS", "")):
+                with self.assertRaises(ValueError):
+                    check(name, bad)
+
     def test_scale(self):
         text = "SCALE 32 20\nSCALE_PASS\nHIT GOOD TRAP"
         check("scale", text)
