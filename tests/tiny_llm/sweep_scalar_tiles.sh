@@ -31,70 +31,48 @@ mkdir -p "$root"
 root="$(cd "$root" && pwd)"
 baseline="$root/tile0"
 
-run_scalar() {
-    local tile="$1"
-    local out="$root/tile$tile"
-    if [[ -e "$out" ]]; then
-        echo "refusing to reuse existing output: $out" >&2
-        exit 2
-    fi
-    RUN_BACKENDS=scalar SCALAR_TILE="$tile" bash "$here/parallel.sh" "$out"
-}
-
-run_scalar_screen() {
-    local tile="$1"
-    local out="$root/tile$tile-screen"
-    if [[ -e "$out" ]]; then
-        echo "refusing to reuse existing output: $out" >&2
-        exit 2
-    fi
-    RUN_BACKENDS=scalar NO_DIFF=1 SCALAR_TILE="$tile" bash "$here/parallel.sh" "$out"
-}
-
+# On the high-memory CPU runtime each model can use a separate core.
+jobs=("${tiles[@]}")
 if [[ -d "$baseline" ]]; then
-    python3 "$here/check_model.py" --backends scalar "$baseline"
+    python3 "$here/check_model.py" "$baseline" --backends scalar
 else
-    run_scalar 0
+    jobs=(0 "${tiles[@]}")
 fi
-
-pids=()
-for tile in "${tiles[@]}"; do
-    run_scalar_screen "$tile" > "$root/tile$tile.runner.log" 2>&1 &
-    pids+=("$!")
+for tile in "${jobs[@]}"; do
+    if [[ -e "$root/tile$tile" ]]; then
+        echo "refusing to reuse existing output: $root/tile$tile" >&2
+        exit 2
+    fi
 done
 
+pids=()
+for tile in "${jobs[@]}"; do
+    RUN_BACKENDS=scalar SCALAR_TILE="$tile" NO_DIFF=0 STANDALONE_ONLY=0 \
+        bash "$here/parallel.sh" "$root/tile$tile" > "$root/tile$tile.runner.log" 2>&1 &
+    pids+=("$!")
+done
 status=0
 for i in "${!pids[@]}"; do
     if ! wait "${pids[$i]}"; then
-        echo "scalar tile ${tiles[$i]} failed; see $root/tile${tiles[$i]}.runner.log" >&2
+        echo "scalar tile ${jobs[$i]} failed; see $root/tile${jobs[$i]}.runner.log" >&2
         status=1
     fi
 done
 if [[ "$status" -ne 0 ]]; then exit "$status"; fi
 
-for tile in "${tiles[@]}"; do
-    python3 "$here/check_scalar_pair.py" --tile "$tile" --candidate-no-diff \
-        "$baseline" "$root/tile$tile-screen"
-done
-
-winner="$(python3 - "$root" "${tiles[@]}" <<'PY'
+cd "$here"
+python3 - "$root" "${tiles[@]}" <<'RANK'
 from pathlib import Path
-import re
 import sys
+from check_scalar_pair import check_pair
+
 root = Path(sys.argv[1])
 rows = []
 for tile in sys.argv[2:]:
-    text = (root / f"tile{tile}-screen" / "scalar.log").read_text(errors="replace")
-    match = re.search(r"^MODEL_PASS 0 (\d+) (\d+)$", text, re.M)
-    if not match:
-        raise SystemExit(f"missing scalar measurement for tile {tile}")
-    rows.append((int(match.group(1)), int(tile)))
-cycles, tile = min(rows)
-print(tile)
-print(f"screen winner tile={tile} cycles={cycles} (DiffTest disabled)", file=sys.stderr)
-PY
-)"
-echo "Running full DiffTest for selected tile $winner"
-run_scalar "$winner"
-python3 "$here/check_scalar_pair.py" --tile "$winner" \
-    "$baseline" "$root/tile$winner"
+    bh, ch, base, cand = check_pair(root / "tile0", root / f"tile{tile}", tile)
+    print(f"SCALAR_PAIR_PASS tile={tile} cycles={cand[0]} instret={cand[1]} "
+          f"delta={cand[0]-base[0]} baseline_sha256={bh} candidate_sha256={ch}")
+    rows.append((cand[0], int(tile)))
+cycles, tile = min(rows + [(base[0], 0)])
+print(f"DiffTest winner tile={tile} cycles={cycles}")
+RANK
