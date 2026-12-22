@@ -188,3 +188,16 @@ python3 tests/tiny_llm/bench_emu.py \
 ```bash
 python3 tests/tiny_llm/bench_emu.py "$EMU" "$EMU" "$IMAGE" "$REF" /content/diff-ab --compare-diff
 ```
+
+### 复用已生成的 SimTop
+
+在已应用仓库补丁的香山目录成功执行 `make sim-verilog` 后，回到本仓库根目录打包。保存归档及命令打印的 SHA-256 值。下次使用相同版本的香山及 DiffTest，在新的解包目录中恢复。
+
+```bash
+bash scripts/pack_simtop.sh /tmp/simtop.tar.zst
+mkdir /tmp/simtop-restored
+tar --zstd -xf /tmp/simtop.tar.zst -C /tmp/simtop-restored
+PREBUILT_SIMTOP=/tmp/simtop-restored bash scripts/build_emu_threads.sh 1 2
+```
+
+恢复路径校验香山与 DiffTest 的提交、仓库 RTL 补丁及归档文件哈希，跳过 Scala、Chisel 和 firtool，直接调用 DiffTest 的 Verilator 构建。产物写入解包目录的 `threads-1/emu` 和 `threads-2/emu`。归档只用于复现生成时的设计。修改硬件、生成参数或子模块后需重新生成并打包。依赖前端源码以外的 Verilator、C++ 工具链及参考库仍由运行环境提供。
