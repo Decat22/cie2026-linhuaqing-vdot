@@ -59,3 +59,38 @@ class ProbeTests(unittest.TestCase):
                              (0, "DCIE_EXIT=137\n"))
             path.write_text("unknown")
             self.assertEqual(watcher.run(["sh", "-c", watcher.job_probe(1, path)], 2)[0], 6)
+
+    def test_parallel_jobs(self):
+        def feed(*frames):
+            monitor = watcher.JobMonitor(("1", "2"), 2)
+            with contextlib.redirect_stderr(io.StringIO()):
+                for frame in frames:
+                    for i, value in enumerate(frame, 1):
+                        monitor.receive(f"DCIE_PID={i}")
+                        monitor.receive("DCIE_" + value)
+                    status = monitor.receive("DCIE_HEARTBEAT")
+                    if status is not None:
+                        return status
+
+        a, b, c = "CPU=11 4", "CPU=22 5", "CPU=22 6"
+        ok = "EXIT=0"
+        self.assertIsNone(feed((a, b), (ok, c)))
+        self.assertEqual(feed((a, b), (ok, c), (ok, ok)), 0)
+        self.assertEqual(feed((a, b), (ok, "EXIT=137")), 2)
+        self.assertEqual(feed((a, b), (ok,)), 3)
+        self.assertEqual(feed((a, b), (a, c), (a, ok)), 3)
+        self.assertEqual(feed((a, b), (ok, c), (a, ok)), 3)
+        self.assertEqual(feed((a, b), (a, "CPU=33 6")), 3)
+
+    def test_parallel_command(self):
+        args = argparse.Namespace(session="active", root="/content", identity="key.pub",
+                                  interval=1, timeout=20, once=False,
+                                  job=[("12", "one/run.exit"), ("24", "two/run.exit")])
+        with patch.object(watcher, "stream", return_value=0) as stream:
+            self.assertEqual(watcher.watch(args), 0)
+            self.assertEqual(stream.call_count, 1)
+            self.assertEqual(stream.call_args.kwargs["pids"], ["12", "24"])
+            script = stream.call_args.args[0][-1]
+            self.assertIn("DCIE_PID=12", script)
+            self.assertIn("DCIE_PID=24", script)
+            self.assertEqual(script.count("DCIE_HEARTBEAT"), 1)
