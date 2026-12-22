@@ -89,3 +89,11 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 | 单独 vdot | 128 | 9475 | 7501 | 1.26× |
 
 [融合内核的滑移实验](../tests/results/gemv_grouped/)把多个物理寄存器视为连续的向量组，滑移后每个寄存器只读取低八字节。LMUL 2、4、8 的平均周期为 332.67、409、654，同镜像对照为 276、276、276.67。三组都减少了指令数，18 次计时没有一次快于默认内核。保留 m1 调度。可用 `bash tests/gemv/sweep.sh /tmp/grouped grouped` 复测。
+
+### 128 列下投影面板复用
+
+`cie_reuse128` 把连续的 16 行分成两个八行块，交替计算上下半段，使第二块复用仍驻留在向量寄存器中的激活高半部分。它只接管 `rows % 16 == 0 && cols == 128` 的融合投影；其余形状仍走原调度。六次交替顺序的配对测试中，旧调度周期和为 13,141，新调度为 12,869（减少 2.07%）。完整模型的一次独立运行从融合基准的 140,208 降到 136,772 周期（减少 2.45%），四个 token、DiffTest 和 GOOD TRAP 均通过。结果见[配对投影测试](../tests/results/model/reuse_run.log)和[完整模型记录](../tests/results/model/panel/vdotacc.log)。其他后端的面板构建记录也已保存，但该调度仅由融合后端调用，不用它们作性能归因。
+
+### 标量四行展开候选
+
+可选的 `SCALAR_TILE4` 让四行共享一次激活加载，并把列循环按四项展开。候选完整模型输出正确的四个 token，DiffTest 和 GOOD TRAP 通过，记录在[候选结果](../tests/results/model/variants/unroll4.log)。其 660,134 周期来自不同构建，不能与旧的 694,018 周期基线直接作归因比较；启用决策等待同一份当前源码下未展开与展开镜像的冷启动对照。
