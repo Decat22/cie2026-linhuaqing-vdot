@@ -11,11 +11,20 @@ root="$1"
 shift
 here="$(cd "$(dirname "$0")" && pwd)"
 if [[ $# -eq 0 ]]; then set -- 2 4 8; fi
+tiles=("$@")
 for tile in "$@"; do
     case "$tile" in
         2|4|8) ;;
         *) echo "unsupported scalar tile: $tile (choose 2, 4, or 8)" >&2; exit 2 ;;
     esac
+done
+for ((i = 0; i < ${#tiles[@]}; i++)); do
+    for ((j = i + 1; j < ${#tiles[@]}; j++)); do
+        if [[ "${tiles[$i]}" == "${tiles[$j]}" ]]; then
+            echo "repeated scalar tile: ${tiles[$i]}" >&2
+            exit 2
+        fi
+    done
 done
 
 mkdir -p "$root"
@@ -38,8 +47,22 @@ else
     run_scalar 0
 fi
 
-for tile in "$@"; do
-    run_scalar "$tile"
+pids=()
+for tile in "${tiles[@]}"; do
+    run_scalar "$tile" > "$root/tile$tile.runner.log" 2>&1 &
+    pids+=("$!")
+done
+
+status=0
+for i in "${!pids[@]}"; do
+    if ! wait "${pids[$i]}"; then
+        echo "scalar tile ${tiles[$i]} failed; see $root/tile${tiles[$i]}.runner.log" >&2
+        status=1
+    fi
+done
+if [[ "$status" -ne 0 ]]; then exit "$status"; fi
+
+for tile in "${tiles[@]}"; do
     python3 "$here/check_scalar_pair.py" --tile "$tile" \
         "$baseline" "$root/tile$tile"
 done
