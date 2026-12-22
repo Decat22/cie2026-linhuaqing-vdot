@@ -1,0 +1,15 @@
+The image is mix1/images/vdotacc.bin
+The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+MODEL_BEGIN 3
+TOKENS 14 31 6 29
+MODEL_PASS 3 141960 103273
+[PERF ][time=              157771] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x8000194c
+Core-0 instrCnt = 107,558, cycleCnt = 157,768, IPC = 0.681748
+Host time spent: 1,906,598ms
+ROB commitInstrLoad 8077
+ROB commitInstrStore 6203
+ROB commitInstrBranch 4012
+ROB vimac_instr_cnt 42368
+ROB div_instr_cnt 274
+ROB vsetiwi_instr_cnt 2580
