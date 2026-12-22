@@ -3,6 +3,7 @@
 #include <klib.h>
 #include "projection.h"
 #include "scores.h"
+#include "fixed_point.h"
 
 /*
  * CIE2026 Finals — 2-Layer INT8 Quantized Llama-Architecture Mini-LLM
@@ -216,15 +217,15 @@ static inline int32_t dispatch_dot16(BackendKind kind, const int8_t *a, const in
 
 /* Integer RMSNorm -> quantized INT8 activations */
 static void rmsnorm_quant_i8(const int16_t *x, const int8_t *weight, int8_t *out) {
-    uint32_t sum_sq = 0;
+    uint64_t sum_sq = 0;
     for (int i = 0; i < D_MODEL; i++) {
         int32_t xi = x[i];
         sum_sq += (uint32_t)(xi * xi);
     }
     uint32_t mean_sq = (sum_sq >> 6) + 1u;
-    uint32_t rms = isqrt_u32(mean_sq);
+    int64_t inv_rms = row_reciprocal(isqrt_u32(mean_sq));
     for (int i = 0; i < D_MODEL; i++) {
-        int32_t scaled = ((int32_t)x[i] * (int32_t)weight[i]) / (int32_t)rms;
+        int32_t scaled = row_quotient((int32_t)x[i] * weight[i], inv_rms);
         out[i] = clamp_i8(scaled);
     }
 }
@@ -291,12 +292,13 @@ static int forward_llama_step(
                 weights[t] = exp_approx_q8(scores[t] - max_s);
                 w_sum += weights[t];
             }
+            int64_t inv_sum = row_reciprocal(w_sum);
             for (int d = 0; d < HEAD_DIM; d++) {
                 int32_t acc_v = 0;
                 for (int t = 0; t <= pos; t++) {
                     acc_v += (int32_t)weights[t] * (int32_t)v_cache[l][t][h * HEAD_DIM + d];
                 }
-                ctx_vec[h * HEAD_DIM + d] = clamp_i8(acc_v / (int32_t)w_sum);
+                ctx_vec[h * HEAD_DIM + d] = clamp_i8(row_quotient(acc_v, inv_sum));
             }
         }
 
