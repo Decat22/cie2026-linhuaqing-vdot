@@ -1,4 +1,4 @@
 NAME = cie2026-projection
-SRCS = projection_test.c project64.S
+SRCS = projection_test.c project64.S reuse128.S
 
 include $(AM_HOME)/Makefile.app
