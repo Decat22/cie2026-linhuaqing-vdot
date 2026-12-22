@@ -16,9 +16,17 @@ class PrefixTimingTests(unittest.TestCase):
            "Core-0 instrCnt = 35,001, cycleCnt = 22,000, IPC = 1.591\n")
 
     def test_matching_prefix(self):
-        self.assertEqual(progress(self.log, 22000), ("0", 35001))
+        self.assertEqual(progress(self.log, 22000), ("0", 35001, 0x80000000))
         plain = self.log.replace("35,001", "37535").replace("22,000", "22000")
-        self.assertEqual(progress(plain, 22000), ("0", 37535))
+        self.assertEqual(progress(plain, 22000), ("0", 37535, 0x80000000))
+
+    def test_diff_and_stop_pc(self):
+        off = self.log.replace("Difftest enabled.", "")
+        self.assertEqual(progress(self.log, 22000), progress(off, 22000, diff=False))
+        with self.assertRaises(ValueError):
+            progress(self.log, 22000, diff=False)
+        other = self.log.replace("0x80000000", "0x80001a36")
+        self.assertNotEqual(progress(self.log, 22000), progress(other, 22000))
 
     def test_reject_incomparable_runs(self):
         for bad in (self.log.replace("MODEL_BEGIN", "BOOT"),
