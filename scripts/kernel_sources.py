@@ -5,7 +5,8 @@ import re
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PAIR = ("tests/tiny_llm/Makefile.sum_pair", "tests/tiny_llm/Makefile.backend_pair")
+KERNELS = ("tests/tiny_llm/Makefile.sum_pair", "tests/tiny_llm/Makefile.backend_pair",
+           "tests/tiny_llm/Makefile.scores_rvv", "tests/latency/Makefile.acc")
 STORIES = "tests/stories/Makefile"
 STEP = Path("tests/stories/step.inc")
 
@@ -35,10 +36,11 @@ def sources(root, step=None):
         for dep in deps:
             collect(src.parent / dep)
 
-    for makefile in PAIR:
+    for makefile in KERNELS:
         collect(root / makefile)
     if step is not None:
         collect(root / STORIES)
+        collect(root / "tests/stories/check_replay.py")
     files[Path("tests/tiny_llm/check_kernel_pair.py")] = root / "tests/tiny_llm/check_kernel_pair.py"
     return files
 
