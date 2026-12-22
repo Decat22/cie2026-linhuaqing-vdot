@@ -13,6 +13,7 @@ emu-compile/
 
 # Non-code local materials (keep repo code-only)
 archive/
+milestone/
 presentation/
 reference/*.pdf
 reference/*.url

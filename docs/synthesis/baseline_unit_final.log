@@ -331,6 +331,6 @@ Longest topological path in baseline_unit (length=62):
    61: $techmap$baseline_unit.v:25$add$7.$auto$alumacc.cc:578:replace_alu$72.CO [17] (via $auto$simplemap.cc:106:simplemap_bitop$3199)
    62: \vd [18] (via $auto$simplemap.cc:106:simplemap_bitop$887)
 
-End of script. Logfile hash: e59d62ba57, time: 0.10s, user: 0.12s, system: 0.01s, MEM: 38.80 MB peak
+End of script. Logfile hash: e59d62ba57, time: 0.09s, user: 0.10s, system: 0.01s, MEM: 38.39 MB peak
 Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
-Time spent: 32% 1x techmap (0 sec), 22% 7x opt_expr (0 sec), ...
+Time spent: 31% 1x techmap (0 sec), 21% 7x opt_expr (0 sec), ...

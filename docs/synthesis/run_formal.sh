@@ -26,7 +26,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/FORMAL_EQUIV_RESULT.txt"
 WORK="/tmp/cie2026_yosys_formal"
-rm -rf "$WORK"
+/bin/rm -rf "$WORK"
 mkdir -p "$WORK"
 
 : > "$OUT"
@@ -781,4 +781,4 @@ for pid in "${pids[@]}"; do wait "$pid"; done
 log_line "[PASS] Proof 5: Sequential 2-Stage Pipeline Retiming, Gating & Hold: vdot_acc_csa_pipe2 === vdot_acc_csa_comb (2^770 + 2^770 = 2^771 ABC CEC)"
 
 log_line "FORMAL_VERDICT=ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT"
-rm -rf "$WORK"
+/bin/rm -rf "$WORK"

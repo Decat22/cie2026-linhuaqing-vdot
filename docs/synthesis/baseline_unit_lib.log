@@ -1,0 +1,574 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Executing script file `-' --
+
+1. Executing Verilog-2005 frontend: /Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/我的资料库/Downloads/DCIE2026/docs/synthesis/baseline_unit.v
+Parsing Verilog input from `/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/我的资料库/Downloads/DCIE2026/docs/synthesis/baseline_unit.v' to AST representation.
+Generating RTLIL representation for module `\baseline_unit'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \baseline_unit
+
+2.2. Analyzing design hierarchy..
+Top module:  \baseline_unit
+Removed 0 unused modules.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 24 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$38'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$37'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$36'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$34'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$33'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$32'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$30'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$29'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$28'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$26'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$25'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$24'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$22'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$21'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$20'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$18'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$17'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$16'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$14'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$13'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$12'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$10'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$9'.
+Creating decoders for process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$8'.
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `\baseline_unit.\p[7]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$38'.
+No latch inferred for signal `\baseline_unit.\b[7]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$37'.
+No latch inferred for signal `\baseline_unit.\a[7]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$36'.
+No latch inferred for signal `\baseline_unit.\p[6]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$34'.
+No latch inferred for signal `\baseline_unit.\b[6]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$33'.
+No latch inferred for signal `\baseline_unit.\a[6]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$32'.
+No latch inferred for signal `\baseline_unit.\p[5]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$30'.
+No latch inferred for signal `\baseline_unit.\b[5]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$29'.
+No latch inferred for signal `\baseline_unit.\a[5]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$28'.
+No latch inferred for signal `\baseline_unit.\p[4]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$26'.
+No latch inferred for signal `\baseline_unit.\b[4]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$25'.
+No latch inferred for signal `\baseline_unit.\a[4]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$24'.
+No latch inferred for signal `\baseline_unit.\p[3]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$22'.
+No latch inferred for signal `\baseline_unit.\b[3]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$21'.
+No latch inferred for signal `\baseline_unit.\a[3]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$20'.
+No latch inferred for signal `\baseline_unit.\p[2]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$18'.
+No latch inferred for signal `\baseline_unit.\b[2]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$17'.
+No latch inferred for signal `\baseline_unit.\a[2]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$16'.
+No latch inferred for signal `\baseline_unit.\p[1]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$14'.
+No latch inferred for signal `\baseline_unit.\b[1]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$13'.
+No latch inferred for signal `\baseline_unit.\a[1]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$12'.
+No latch inferred for signal `\baseline_unit.\p[0]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$10'.
+No latch inferred for signal `\baseline_unit.\b[0]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$9'.
+No latch inferred for signal `\baseline_unit.\a[0]' from process `\baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$8'.
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$38'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$37'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$36'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$34'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$33'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$32'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$30'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$29'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$28'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$26'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$25'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$24'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$22'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$21'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$20'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$18'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$17'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$16'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$14'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$13'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$12'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:15$proc$10'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:14$proc$9'.
+Removing empty process `baseline_unit.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/baseline_unit.v:13$proc$8'.
+Cleaned up 0 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+
+4. Executing OPT pass (performing simple optimizations).
+
+4.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+
+4.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\baseline_unit'.
+Computing hashes of 15 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Removed a total of 0 cells.
+
+4.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \baseline_unit..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+4.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \baseline_unit.
+Performed a total of 0 changes.
+
+4.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\baseline_unit'.
+Computing hashes of 15 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Removed a total of 0 cells.
+
+4.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+4.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \baseline_unit..
+Removed 0 unused cells and 39 unused wires.
+<suppressed ~1 debug messages>
+
+4.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+
+4.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+4.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \baseline_unit..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+4.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \baseline_unit.
+Performed a total of 0 changes.
+
+4.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\baseline_unit'.
+Computing hashes of 15 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Removed a total of 0 cells.
+
+4.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+4.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \baseline_unit..
+
+4.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+
+4.16. Finished fast OPT passes. (There is nothing left to do.)
+
+5. Executing TECHMAP pass (map to technology primitives).
+
+5.1. Executing Verilog-2005 frontend: /opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+5.2. Continuing TECHMAP pass.
+Running "alumacc" on wrapper $extern:wrap:$add:Y_WIDTH=19:B_WIDTH=16:A_WIDTH=19:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$add:Y_WIDTH=19:B_WIDTH=16:A_WIDTH=19:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$add:Y_WIDTH=19:B_WIDTH=16:A_WIDTH=19:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Running "alumacc" on wrapper $extern:wrap:$mul:Y_WIDTH=16:B_WIDTH=8:A_WIDTH=8:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$mul:Y_WIDTH=16:B_WIDTH=8:A_WIDTH=8:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$mul:Y_WIDTH=16:B_WIDTH=8:A_WIDTH=8:B_SIGNED=1:A_SIGNED=1:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $paramod$511ba398506c420fc296922350e8f8767bfe5b6c\_90_alu for cells of type $alu.
+Using extmapper maccmap for cells of type $macc_v2.
+  add \vs1 [7:0] * \vs2 [7:0] (8x8 bits, signed)
+  add \vs1 [15:8] * \vs2 [15:8] (8x8 bits, signed)
+  add \vs1 [23:16] * \vs2 [23:16] (8x8 bits, signed)
+  add \vs1 [31:24] * \vs2 [31:24] (8x8 bits, signed)
+  add \vs1 [39:32] * \vs2 [39:32] (8x8 bits, signed)
+  add \vs1 [47:40] * \vs2 [47:40] (8x8 bits, signed)
+  add \vs1 [55:48] * \vs2 [55:48] (8x8 bits, signed)
+  add \vs1 [63:56] * \vs2 [63:56] (8x8 bits, signed)
+Using extmapper simplemap for cells of type $xor.
+Using extmapper simplemap for cells of type $not.
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000010011 for cells of type $fa.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000010011 for cells of type $lcu.
+Using extmapper simplemap for cells of type $pos.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $and.
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000010000 for cells of type $fa.
+Using template $paramod$6df0329addda9228fcc2546de2aaf14ad26c98e1\_90_alu for cells of type $alu.
+Using extmapper simplemap for cells of type $or.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000010000 for cells of type $lcu.
+No more expansions possible.
+<suppressed ~2021 debug messages>
+
+6. Executing OPT pass (performing simple optimizations).
+
+6.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+<suppressed ~3128 debug messages>
+
+6.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\baseline_unit'.
+Computing hashes of 5589 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 5292 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 5108 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 4948 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 4876 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 4780 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 4732 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 4708 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 4676 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+<suppressed ~2739 debug messages>
+Removed a total of 913 cells.
+
+6.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \baseline_unit..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+6.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \baseline_unit.
+Performed a total of 0 changes.
+
+6.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\baseline_unit'.
+Computing hashes of 4676 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Removed a total of 0 cells.
+
+6.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \baseline_unit..
+Removed 414 unused cells and 1389 unused wires.
+<suppressed ~415 debug messages>
+
+6.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+<suppressed ~1 debug messages>
+
+6.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+6.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \baseline_unit..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+6.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \baseline_unit.
+Performed a total of 0 changes.
+
+6.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\baseline_unit'.
+Computing hashes of 4261 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Computing hashes of 4260 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+<suppressed ~3 debug messages>
+Removed a total of 1 cells.
+
+6.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \baseline_unit..
+Removed 0 unused cells and 2 unused wires.
+<suppressed ~1 debug messages>
+
+6.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+
+6.16. Rerunning OPT passes. (Maybe there is more to do..)
+
+6.17. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \baseline_unit..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+6.18. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \baseline_unit.
+Performed a total of 0 changes.
+
+6.19. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\baseline_unit'.
+Computing hashes of 4260 cells of `\baseline_unit'.
+Finding duplicate cells in `\baseline_unit'.
+Removed a total of 0 cells.
+
+6.20. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.21. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \baseline_unit..
+
+6.22. Executing OPT_EXPR pass (perform const folding).
+Optimizing module baseline_unit.
+
+6.23. Finished fast OPT passes. (There is nothing left to do.)
+
+7. Executing DFFLIBMAP pass (mapping DFF/DLATCH cells to sequential cells from liberty file).
+  cell DFF_X1 (noninv, pins=4, area=4.52) is a direct match for cell type $_DFF_P_.
+  cell DFFR_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN0_.
+  cell DFFS_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN1_.
+  cell DFFRS_X1 (noninv, pins=6, area=6.38) is a direct match for cell type $_DFFSR_PNN_.
+  cell DLL_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_N_.
+  cell DLH_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_P_.
+  final dff/dlatch cell mappings:
+    unmapped dff/dlatch cell: $_DFF_N_
+    \DFF_X1 _DFF_P_ (.CK( C), .D( D), .Q( Q), .QN(~Q));
+    unmapped dff/dlatch cell: $_DFF_NN0_
+    unmapped dff/dlatch cell: $_DFF_NN1_
+    unmapped dff/dlatch cell: $_DFF_NP0_
+    unmapped dff/dlatch cell: $_DFF_NP1_
+    \DFFR_X1 _DFF_PN0_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R));
+    \DFFS_X1 _DFF_PN1_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .SN( R));
+    unmapped dff/dlatch cell: $_DFF_PP0_
+    unmapped dff/dlatch cell: $_DFF_PP1_
+    unmapped dff/dlatch cell: $_DFFE_NN_
+    unmapped dff/dlatch cell: $_DFFE_NP_
+    unmapped dff/dlatch cell: $_DFFE_PN_
+    unmapped dff/dlatch cell: $_DFFE_PP_
+    unmapped dff/dlatch cell: $_DFFSR_NNN_
+    unmapped dff/dlatch cell: $_DFFSR_NNP_
+    unmapped dff/dlatch cell: $_DFFSR_NPN_
+    unmapped dff/dlatch cell: $_DFFSR_NPP_
+    \DFFRS_X1 _DFFSR_PNN_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R), .SN( S));
+    unmapped dff/dlatch cell: $_DFFSR_PNP_
+    unmapped dff/dlatch cell: $_DFFSR_PPN_
+    unmapped dff/dlatch cell: $_DFFSR_PPP_
+    \DLL_X1 _DLATCH_N_ (.D( D), .GN( E), .Q( Q));
+    \DLH_X1 _DLATCH_P_ (.D( D), .G( E), .Q( Q));
+    unmapped dff/dlatch cell: $_DLATCH_NN0_
+    unmapped dff/dlatch cell: $_DLATCH_NN1_
+    unmapped dff/dlatch cell: $_DLATCH_NP0_
+    unmapped dff/dlatch cell: $_DLATCH_NP1_
+    unmapped dff/dlatch cell: $_DLATCH_PN0_
+    unmapped dff/dlatch cell: $_DLATCH_PN1_
+    unmapped dff/dlatch cell: $_DLATCH_PP0_
+    unmapped dff/dlatch cell: $_DLATCH_PP1_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPP_
+
+7.1. Executing DFFLEGALIZE pass (convert FFs and LATCHes to types supported by the target).
+<suppressed ~8 debug messages>
+Mapping DFF/DLATCH cells in module `\baseline_unit':
+
+8. Executing ABC pass (technology mapping using ABC).
+
+8.1. Summary of detected clock domains:
+  4260 cells in clk={ }, en={ }, arst={ }, srst={ }
+
+8.2. Extracting gate netlist of module `\baseline_unit' to `<abc-temp-dir>/input.blif'..
+No matching clock domain found. Not extracting any FF cells.
+
+8.2.1. Executed ABC.
+Extracted 4260 gates and 4388 wires to a netlist network with 128 inputs and 19 outputs.
+Running ABC script: <abc-temp-dir>/abc.script
+ABC: ======== ABC command line "source <abc-temp-dir>/abc.script"
+ABC: + read_blif <abc-temp-dir>/input.blif 
+ABC: + read_scl /var/folders/mj/72mx_s4952q95n44c4dxm8h40000gn/T/yosys-liberty-scl-cache-501/yosys_merged_f6764ebe.scl 
+ABC: Warning: Detected 2 multi-output cells (for example, "FA_X1").
+ABC: + strash 
+ABC: + &get -n 
+ABC: + &fraig -x 
+ABC: + &put 
+ABC: + scorr 
+ABC: Warning: The network is combinational (run "fraig" or "fraig_sweep").
+ABC: + dc2 
+ABC: + dretime 
+ABC: + strash 
+ABC: + &get -n 
+ABC: + &dch -f 
+ABC: + &nf 
+ABC: + &put 
+ABC: + stime -p 
+ABC: WireLoad = "none"  Gates =   3630 (  5.5 %)   Cap =  3.7 ff (  0.0 %)   Area =     4173.54 ( 99.9 %)   Delay =  1829.62 ps  (  3.4 %)               
+ABC: Path  0 --      16 : 0    8 pi        A =   0.00  Df =   0.0   -0.0 ps  S =   0.0 ps  Cin =  0.0 ff  Cout =  11.7 ff  Cmax =   0.0 ff  G =    0  
+ABC: Path  1 --     152 : 1    8 INV_X1    A =   0.53  Df =  34.7  -18.3 ps  S =  31.0 ps  Cin =  1.6 ff  Cout =  12.5 ff  Cmax =  60.7 ff  G =  737  
+ABC: Path  2 --    2251 : 4    3 OR4_X1    A =   1.60  Df = 140.8  -64.0 ps  S =  20.2 ps  Cin =  0.9 ff  Cout =   4.1 ff  Cmax =  60.6 ff  G =  451  
+ABC: Path  3 --    2253 : 2    2 AND2_X1   A =   1.06  Df = 176.2  -65.0 ps  S =  10.5 ps  Cin =  0.9 ff  Cout =   2.6 ff  Cmax =  60.6 ff  G =  273  
+ABC: Path  4 --    2255 : 3    1 OR3_X1    A =   1.33  Df = 252.9 -101.2 ps  S =  12.1 ps  Cin =  0.9 ff  Cout =   1.0 ff  Cmax =  60.6 ff  G =  104  
+ABC: Path  5 --    2256 : 2    2 AND2_X1   A =   1.06  Df = 289.6  -44.4 ps  S =  13.6 ps  Cin =  0.9 ff  Cout =   4.0 ff  Cmax =  60.6 ff  G =  433  
+ABC: Path  6 --    2258 : 2    2 XOR2_X1   A =   1.60  Df = 348.5  -45.8 ps  S =  32.5 ps  Cin =  2.3 ff  Cout =   4.0 ff  Cmax =  25.3 ff  G =  172  
+ABC: Path  7 --    2260 : 2    2 XOR2_X1   A =   1.60  Df = 409.7  -34.3 ps  S =  33.2 ps  Cin =  2.3 ff  Cout =   4.0 ff  Cmax =  25.3 ff  G =  173  
+ABC: Path  8 --    2263 : 2    2 XOR2_X1   A =   1.60  Df = 468.1  -37.5 ps  S =  27.1 ps  Cin =  2.3 ff  Cout =   2.6 ff  Cmax =  25.3 ff  G =  109  
+ABC: Path  9 --    2264 : 3    2 AOI21_X1  A =   1.06  Df = 517.2  -67.2 ps  S =  29.3 ps  Cin =  1.6 ff  Cout =   3.4 ff  Cmax =  25.3 ff  G =  203  
+ABC: Path 10 --    2266 : 2    3 NOR2_X1   A =   0.80  Df = 552.7  -16.4 ps  S =  34.8 ps  Cin =  1.6 ff  Cout =   5.9 ff  Cmax =  26.7 ff  G =  357  
+ABC: Path 11 --    2680 : 5    2 AOI221_X1 A =   1.60  Df = 627.4  -41.9 ps  S =  52.8 ps  Cin =  1.6 ff  Cout =   3.3 ff  Cmax =  13.8 ff  G =  204  
+ABC: Path 12 --    2682 : 3    2 NOR3_X1   A =   1.06  Df = 651.0   -2.7 ps  S =  37.5 ps  Cin =  1.6 ff  Cout =   3.2 ff  Cmax =  16.0 ff  G =  200  
+ABC: Path 13 --    3218 : 6    2 OAI33_X1  A =   1.86  Df = 752.6  -61.2 ps  S =  76.5 ps  Cin =  1.5 ff  Cout =   4.2 ff  Cmax =  11.5 ff  G =  263  
+ABC: Path 14 --    3220 : 2    2 XNOR2_X1  A =   1.60  Df = 824.9  -84.2 ps  S =  29.5 ps  Cin =  2.3 ff  Cout =   4.0 ff  Cmax =  26.0 ff  G =  171  
+ABC: Path 15 --    3222 : 2    2 XOR2_X1   A =   1.60  Df = 890.7  -71.0 ps  S =  33.9 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  25.3 ff  G =  174  
+ABC: Path 16 --    3413 : 3    2 AOI21_X1  A =   1.06  Df = 929.4  -52.3 ps  S =  31.4 ps  Cin =  1.6 ff  Cout =   3.8 ff  Cmax =  25.3 ff  G =  240  
+ABC: Path 17 --    3599 : 3    2 OAI21_X1  A =   1.06  Df = 956.6  -19.0 ps  S =  28.6 ps  Cin =  1.6 ff  Cout =   3.9 ff  Cmax =  26.1 ff  G =  236  
+ABC: Path 18 --    3702 : 3    2 AOI21_X1  A =   1.06  Df =1001.5  -34.9 ps  S =  31.9 ps  Cin =  1.6 ff  Cout =   3.9 ff  Cmax =  25.3 ff  G =  239  
+ABC: Path 19 --    3717 : 2    2 XNOR2_X1  A =   1.60  Df =1054.7  -41.5 ps  S =  30.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  175  
+ABC: Path 20 --    3719 : 2    2 XNOR2_X1  A =   1.60  Df =1103.9  -36.7 ps  S =  30.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  175  
+ABC: Path 21 --    3720 : 2    1 NOR2_X1   A =   0.80  Df =1120.3   -3.3 ps  S =  15.1 ps  Cin =  1.6 ff  Cout =   1.6 ff  Cmax =  26.7 ff  G =   98  
+ABC: Path 22 --    3746 : 6    2 OAI33_X1  A =   1.86  Df =1218.4  -65.2 ps  S =  76.5 ps  Cin =  1.5 ff  Cout =   4.2 ff  Cmax =  11.5 ff  G =  259  
+ABC: Path 23 --    3747 : 2    2 XNOR2_X1  A =   1.60  Df =1290.7  -88.2 ps  S =  29.5 ps  Cin =  2.3 ff  Cout =   4.0 ff  Cmax =  26.0 ff  G =  171  
+ABC: Path 24 --    3749 : 2    2 XOR2_X1   A =   1.60  Df =1356.5  -54.5 ps  S =  33.9 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  25.3 ff  G =  175  
+ABC: Path 25 --    3750 : 2    2 XNOR2_X1  A =   1.60  Df =1404.7  -47.1 ps  S =  30.9 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  174  
+ABC: Path 26 --    3752 : 2    2 XNOR2_X1  A =   1.60  Df =1458.9  -44.6 ps  S =  29.9 ps  Cin =  2.3 ff  Cout =   4.0 ff  Cmax =  26.0 ff  G =  169  
+ABC: Path 27 --    3753 : 2    2 XOR2_X1   A =   1.60  Df =1521.0  -43.9 ps  S =  36.5 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  25.3 ff  G =  176  
+ABC: Path 28 --    3755 : 2    2 XNOR2_X1  A =   1.60  Df =1570.0  -35.9 ps  S =  30.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  175  
+ABC: Path 29 --    3757 : 2    2 XNOR2_X1  A =   1.60  Df =1623.8  -40.3 ps  S =  30.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  172  
+ABC: Path 30 --    3758 : 2    2 XNOR2_X1  A =   1.60  Df =1672.7  -35.2 ps  S =  30.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  175  
+ABC: Path 31 --    3760 : 2    3 XNOR2_X1  A =   1.60  Df =1728.5  -38.5 ps  S =  33.9 ps  Cin =  2.3 ff  Cout =   5.0 ff  Cmax =  26.0 ff  G =  209  
+ABC: Path 32 --    3761 : 2    1 AND2_X1   A =   1.06  Df =1765.4   -2.1 ps  S =   8.8 ps  Cin =  0.9 ff  Cout =   1.6 ff  Cmax =  60.6 ff  G =  171  
+ABC: Path 33 --    3776 : 6    1 OAI33_X1  A =   1.86  Df =1829.6  -43.1 ps  S =  44.4 ps  Cin =  1.5 ff  Cout =   0.0 ff  Cmax =  11.5 ff  G =    0  
+ABC: Start-point = pi15 (\vs2 [7]).  End-point = po17 (\vd [18]).
+ABC: + write_blif <abc-temp-dir>/output.blif 
+
+8.2.2. Re-integrating ABC results.
+ABC RESULTS:           AND2_X1 cells:      211
+ABC RESULTS:           AND3_X1 cells:      152
+ABC RESULTS:           AND4_X1 cells:       55
+ABC RESULTS:         AOI211_X1 cells:        2
+ABC RESULTS:          AOI21_X1 cells:      339
+ABC RESULTS:         AOI221_X1 cells:        2
+ABC RESULTS:          AOI22_X1 cells:      104
+ABC RESULTS:            INV_X1 cells:      200
+ABC RESULTS:           MUX2_X1 cells:        4
+ABC RESULTS:          NAND2_X1 cells:      441
+ABC RESULTS:          NAND3_X1 cells:      114
+ABC RESULTS:          NAND4_X1 cells:       30
+ABC RESULTS:           NOR2_X1 cells:      351
+ABC RESULTS:           NOR3_X1 cells:       71
+ABC RESULTS:           NOR4_X1 cells:        4
+ABC RESULTS:         OAI211_X1 cells:        7
+ABC RESULTS:          OAI21_X1 cells:      353
+ABC RESULTS:         OAI221_X1 cells:        7
+ABC RESULTS:          OAI22_X1 cells:       30
+ABC RESULTS:          OAI33_X1 cells:        5
+ABC RESULTS:            OR2_X1 cells:      122
+ABC RESULTS:            OR3_X1 cells:      174
+ABC RESULTS:            OR4_X1 cells:       15
+ABC RESULTS:          XNOR2_X1 cells:      447
+ABC RESULTS:           XOR2_X1 cells:      390
+ABC RESULTS:        internal signals:     4241
+ABC RESULTS:           input signals:      128
+ABC RESULTS:          output signals:       19
+Removing temp directory.
+Removing global temp directory.
+
+9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \baseline_unit..
+Removed 0 unused cells and 1126 unused wires.
+<suppressed ~14 debug messages>
+
+10. Executing FLATTEN pass (flatten design).
+
+11. Printing statistics.
+
+=== baseline_unit ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     3634        - wires
+     4209        - wire bits
+       23        - public wires
+      598        - public wire bits
+        3        - ports
+      384        - port bits
+     3630  4173.54 cells
+      211  224.504   AND2_X1
+      152   202.16   AND3_X1
+       55    87.78   AND4_X1
+        2     2.66   AOI211_X1
+      339  360.696   AOI21_X1
+        2    3.192   AOI221_X1
+      104   138.32   AOI22_X1
+      200    106.4   INV_X1
+        4    7.448   MUX2_X1
+      441  351.918   NAND2_X1
+      114  121.296   NAND3_X1
+       30     39.9   NAND4_X1
+      351  280.098   NOR2_X1
+       71   75.544   NOR3_X1
+        4     5.32   NOR4_X1
+        7     9.31   OAI211_X1
+      353  375.592   OAI21_X1
+        7   11.172   OAI221_X1
+       30     39.9   OAI22_X1
+        5     9.31   OAI33_X1
+      122  129.808   OR2_X1
+      174   231.42   OR3_X1
+       15    23.94   OR4_X1
+      447  713.412   XNOR2_X1
+      390   622.44   XOR2_X1
+
+   Chip area for module '\baseline_unit': 4173.540000
+     of which used for sequential elements: 0.000000 (0.00%)
+
+End of script. Logfile hash: 4f99d7c96e, time: 0.89s, user: 0.34s, system: 0.02s, MEM: 49.50 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 66% 1x abc (0 sec), 9% 12x opt_expr (0 sec), ...

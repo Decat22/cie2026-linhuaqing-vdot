@@ -188,6 +188,6 @@ Longest topological path in vdot_unit_csa_comb (length=31):
    30: \n_3059 (via $auto$simplemap.cc:106:simplemap_bitop$6347)
    31: \n_3078 (via $auto$simplemap.cc:106:simplemap_bitop$6364)
 
-End of script. Logfile hash: ec0b186303, time: 0.13s, user: 0.13s, system: 0.01s, MEM: 41.19 MB peak
+End of script. Logfile hash: ec0b186303, time: 0.13s, user: 0.13s, system: 0.00s, MEM: 41.11 MB peak
 Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
-Time spent: 69% 3x read_verilog (0 sec), 12% 3x opt_expr (0 sec), ...
+Time spent: 68% 3x read_verilog (0 sec), 13% 3x opt_expr (0 sec), ...

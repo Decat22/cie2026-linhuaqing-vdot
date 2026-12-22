@@ -15,7 +15,7 @@ export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="/tmp/cie2026_verilator_sim"
-rm -rf "$BUILD_DIR"
+/bin/rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
 cat << 'EOF' > "$BUILD_DIR/sim_main.cpp"
@@ -211,4 +211,4 @@ verilator --cc --exe --build -O3 -Wall \
     -o Vvdot_sim >/dev/null
 
 "$BUILD_DIR/obj_dir/Vvdot_sim"
-rm -rf "$BUILD_DIR"
+/bin/rm -rf "$BUILD_DIR"

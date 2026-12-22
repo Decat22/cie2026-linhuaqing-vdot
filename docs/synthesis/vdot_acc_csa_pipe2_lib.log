@@ -1,0 +1,492 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Executing script file `-' --
+
+1. Executing Verilog-2005 frontend: /Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/我的资料库/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v
+Parsing Verilog input from `/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/我的资料库/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v' to AST representation.
+Generating RTLIL representation for module `\vdot_acc_csa_pipe2'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_pipe2
+
+2.2. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_pipe2
+Removed 0 unused modules.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 1 switch rules as full_case in process $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2802$proc$2890 in module vdot_acc_csa_pipe2.
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 1 redundant assignment.
+Promoted 0 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~3 debug messages>
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3382$proc$3459'.
+     1/1: $0\sum32_s2[31:0]
+Creating decoders for process `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2802$proc$2890'.
+     1/3: $0\s1_is_vdot[0:0]
+     2/3: $0\s1_acc_hi[12:0]
+     3/3: $0\s1_bus[86:0]
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\vdot_acc_csa_pipe2.\sum32_s2' using process `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3382$proc$3459'.
+  created $dff cell `$procdff$3475' with positive edge clock.
+Creating register for signal `\vdot_acc_csa_pipe2.\s1_bus' using process `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2802$proc$2890'.
+  created $dff cell `$procdff$3476' with positive edge clock.
+Creating register for signal `\vdot_acc_csa_pipe2.\s1_acc_hi' using process `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2802$proc$2890'.
+  created $dff cell `$procdff$3477' with positive edge clock.
+Creating register for signal `\vdot_acc_csa_pipe2.\s1_is_vdot' using process `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2802$proc$2890'.
+  created $dff cell `$procdff$3478' with positive edge clock.
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 1 empty switch in `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3382$proc$3459'.
+Removing empty process `vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3382$proc$3459'.
+Found and cleaned up 2 empty switches in `\vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2802$proc$2890'.
+Removing empty process `vdot_acc_csa_pipe2.$/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2802$proc$2890'.
+Cleaned up 3 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+<suppressed ~32 debug messages>
+
+4. Executing OPT pass (performing simple optimizations).
+
+4.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+4.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3453 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+4.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~28 debug messages>
+
+4.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+4.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3453 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+4.6. Executing OPT_DFF pass (perform DFF optimizations).
+Adding SRST signal on $procdff$3478 ($dff) from module vdot_acc_csa_pipe2 (D = \in_is_vdot, Q = \s1_is_vdot, rval = 1'0).
+Adding EN signal on $procdff$3477 ($dff) from module vdot_acc_csa_pipe2 (D = $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:13$ternary$2_Y [31:19], Q = \s1_acc_hi).
+Adding SRST signal on $auto$ff.cc:337:slice$3510 ($dffe) from module vdot_acc_csa_pipe2 (D = \old_vd [31:19], Q = \s1_acc_hi, rval = 13'0000000000000).
+Adding EN signal on $procdff$3476 ($dff) from module vdot_acc_csa_pipe2 (D = { $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:13$ternary$2_Y [18:16] $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2796$or$2889_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2791$or$2884_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2786$or$2879_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2793$xor$2886_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2788$xor$2881_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2783$xor$2876_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2781$or$2874_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2776$or$2869_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2771$or$2864_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2778$xor$2871_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2773$xor$2866_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2768$xor$2861_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2766$or$2859_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2761$or$2854_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2756$or$2849_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2763$xor$2856_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2758$xor$2851_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2753$xor$2846_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2751$or$2844_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2746$or$2839_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2741$or$2834_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2748$xor$2841_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2743$xor$2836_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2738$xor$2831_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2736$or$2829_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2731$or$2824_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2726$or$2819_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2733$xor$2826_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2728$xor$2821_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2723$xor$2816_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2721$or$2814_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2716$or$2809_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2711$or$2804_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2718$xor$2811_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2713$xor$2806_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2708$xor$2801_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2706$or$2799_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2701$or$2794_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2696$or$2789_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2703$xor$2796_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2698$xor$2791_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2693$xor$2786_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2691$or$2784_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2686$or$2779_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2681$or$2774_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2688$xor$2781_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2683$xor$2776_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2678$xor$2771_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2676$or$2769_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2671$or$2764_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2666$or$2759_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2673$xor$2766_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2668$xor$2761_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2663$xor$2756_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2661$or$2754_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2656$or$2749_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2651$or$2744_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2658$xor$2751_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2653$xor$2746_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2648$xor$2741_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2646$or$2739_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2641$or$2734_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2636$or$2729_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2643$xor$2736_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2638$xor$2731_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2633$xor$2726_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2631$and$2724_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2629$or$2722_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2624$or$2717_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2390$or$2483_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2630$xor$2723_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2626$xor$2719_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2621$xor$2714_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2619$or$2712_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2614$or$2707_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2375$or$2468_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2023$or$2116_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2018$or$2111_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2616$xor$2709_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2611$xor$2704_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2609$and$2702_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2608$xor$2701_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:2000$xor$2093_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:868$xor$961_Y }, Q = \s1_bus).
+Adding SRST signal on $auto$ff.cc:337:slice$3514 ($dffe) from module vdot_acc_csa_pipe2 (D = \old_vd [18:16], Q = \s1_bus [86:84], rval = 3'000).
+Adding EN signal on $procdff$3475 ($dff) from module vdot_acc_csa_pipe2 (D = { $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3379$xor$3458_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3378$xor$3457_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3377$xor$3456_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3376$xor$3455_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3375$xor$3454_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3374$xor$3453_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3373$xor$3452_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3372$xor$3451_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3371$xor$3450_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3370$xor$3449_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3369$xor$3448_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3368$xor$3447_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3367$xor$3446_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3366$xor$3445_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3365$xor$3444_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3364$xor$3443_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3363$xor$3442_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3362$xor$3441_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3361$xor$3440_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3360$xor$3439_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3359$xor$3438_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3358$xor$3437_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3357$xor$3436_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3356$xor$3435_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3355$xor$3434_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3354$xor$3433_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3353$xor$3432_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3352$xor$3431_Y $/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/$e6$88$91$e7$9a$84$e8$b5$84$e6$96$99$e5$ba$93/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_pipe2.v:3106$xor$3185_Y \s1_bus [2:0] }, Q = \sum32_s2).
+
+4.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+Removed 31 unused cells and 3399 unused wires.
+<suppressed ~56 debug messages>
+
+4.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+4.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+4.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~18 debug messages>
+
+4.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+4.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3425 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Computing hashes of 3424 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+<suppressed ~3 debug messages>
+Removed a total of 1 cells.
+
+4.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+4.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+Removed 0 unused cells and 1 unused wires.
+<suppressed ~1 debug messages>
+
+4.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+4.16. Rerunning OPT passes. (Maybe there is more to do..)
+
+4.17. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~18 debug messages>
+
+4.18. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+4.19. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3424 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+4.20. Executing OPT_DFF pass (perform DFF optimizations).
+
+4.21. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+
+4.22. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+4.23. Finished fast OPT passes. (There is nothing left to do.)
+
+5. Executing TECHMAP pass (map to technology primitives).
+
+5.1. Executing Verilog-2005 frontend: /opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+5.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $not.
+Using extmapper simplemap for cells of type $xor.
+Using extmapper simplemap for cells of type $or.
+Using extmapper simplemap for cells of type $sdff.
+Using extmapper simplemap for cells of type $reduce_and.
+Using extmapper simplemap for cells of type $sdffce.
+Using extmapper simplemap for cells of type $dffe.
+No more expansions possible.
+<suppressed ~3501 debug messages>
+
+6. Executing OPT pass (performing simple optimizations).
+
+6.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+6.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3639 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+6.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+6.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+6.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3639 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+6.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+Removed 16 unused cells and 1 unused wires.
+<suppressed ~17 debug messages>
+
+6.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+6.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+6.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+6.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+6.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_pipe2'.
+Computing hashes of 3623 cells of `\vdot_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+6.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+
+6.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_pipe2.
+
+6.16. Finished fast OPT passes. (There is nothing left to do.)
+
+7. Executing DFFLIBMAP pass (mapping DFF/DLATCH cells to sequential cells from liberty file).
+  cell DFF_X1 (noninv, pins=4, area=4.52) is a direct match for cell type $_DFF_P_.
+  cell DFFR_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN0_.
+  cell DFFS_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN1_.
+  cell DFFRS_X1 (noninv, pins=6, area=6.38) is a direct match for cell type $_DFFSR_PNN_.
+  cell DLL_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_N_.
+  cell DLH_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_P_.
+  final dff/dlatch cell mappings:
+    unmapped dff/dlatch cell: $_DFF_N_
+    \DFF_X1 _DFF_P_ (.CK( C), .D( D), .Q( Q), .QN(~Q));
+    unmapped dff/dlatch cell: $_DFF_NN0_
+    unmapped dff/dlatch cell: $_DFF_NN1_
+    unmapped dff/dlatch cell: $_DFF_NP0_
+    unmapped dff/dlatch cell: $_DFF_NP1_
+    \DFFR_X1 _DFF_PN0_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R));
+    \DFFS_X1 _DFF_PN1_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .SN( R));
+    unmapped dff/dlatch cell: $_DFF_PP0_
+    unmapped dff/dlatch cell: $_DFF_PP1_
+    unmapped dff/dlatch cell: $_DFFE_NN_
+    unmapped dff/dlatch cell: $_DFFE_NP_
+    unmapped dff/dlatch cell: $_DFFE_PN_
+    unmapped dff/dlatch cell: $_DFFE_PP_
+    unmapped dff/dlatch cell: $_DFFSR_NNN_
+    unmapped dff/dlatch cell: $_DFFSR_NNP_
+    unmapped dff/dlatch cell: $_DFFSR_NPN_
+    unmapped dff/dlatch cell: $_DFFSR_NPP_
+    \DFFRS_X1 _DFFSR_PNN_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R), .SN( S));
+    unmapped dff/dlatch cell: $_DFFSR_PNP_
+    unmapped dff/dlatch cell: $_DFFSR_PPN_
+    unmapped dff/dlatch cell: $_DFFSR_PPP_
+    \DLL_X1 _DLATCH_N_ (.D( D), .GN( E), .Q( Q));
+    \DLH_X1 _DLATCH_P_ (.D( D), .G( E), .Q( Q));
+    unmapped dff/dlatch cell: $_DLATCH_NN0_
+    unmapped dff/dlatch cell: $_DLATCH_NN1_
+    unmapped dff/dlatch cell: $_DLATCH_NP0_
+    unmapped dff/dlatch cell: $_DLATCH_NP1_
+    unmapped dff/dlatch cell: $_DLATCH_PN0_
+    unmapped dff/dlatch cell: $_DLATCH_PN1_
+    unmapped dff/dlatch cell: $_DLATCH_PP0_
+    unmapped dff/dlatch cell: $_DLATCH_PP1_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPP_
+
+7.1. Executing DFFLEGALIZE pass (convert FFs and LATCHes to types supported by the target).
+<suppressed ~8 debug messages>
+Mapping DFF/DLATCH cells in module `\vdot_acc_csa_pipe2':
+  mapped 133 $_DFF_P_ cells to \DFF_X1 cells.
+
+8. Executing ABC pass (technology mapping using ABC).
+
+8.1. Summary of detected clock domains:
+  3772 cells in clk={ }, en={ }, arst={ }, srst={ }
+
+8.2. Extracting gate netlist of module `\vdot_acc_csa_pipe2' to `<abc-temp-dir>/input.blif'..
+ABC: using cached merged SCL: /var/folders/mj/72mx_s4952q95n44c4dxm8h40000gn/T/yosys-liberty-scl-cache-501/yosys_merged_f6764ebe.scl (1 files)
+No matching clock domain found. Not extracting any FF cells.
+
+8.2.1. Executed ABC.
+Extracted 3639 gates and 3950 wires to a netlist network with 310 inputs and 133 outputs.
+Running ABC script: <abc-temp-dir>/abc.script
+ABC: ======== ABC command line "source <abc-temp-dir>/abc.script"
+ABC: + read_blif <abc-temp-dir>/input.blif 
+ABC: + read_scl /var/folders/mj/72mx_s4952q95n44c4dxm8h40000gn/T/yosys-liberty-scl-cache-501/yosys_merged_f6764ebe.scl 
+ABC: Warning: Detected 2 multi-output cells (for example, "FA_X1").
+ABC: + strash 
+ABC: + &get -n 
+ABC: + &fraig -x 
+ABC: + &put 
+ABC: + scorr 
+ABC: Warning: The network is combinational (run "fraig" or "fraig_sweep").
+ABC: + dc2 
+ABC: + dretime 
+ABC: + strash 
+ABC: + &get -n 
+ABC: + &dch -f 
+ABC: + &nf 
+ABC: + &put 
+ABC: + stime -p 
+ABC: WireLoad = "none"  Gates =   3304 (  7.7 %)   Cap =  3.4 ff (  0.0 %)   Area =     3670.53 (100.0 %)   Delay =  1195.66 ps  (  1.8 %)               
+ABC: Path  0 --      94 : 0    3 pi        A =   0.00  Df =   0.0   -0.0 ps  S =   0.0 ps  Cin =  0.0 ff  Cout =   5.1 ff  Cmax =   0.0 ff  G =    0  
+ABC: Path  1 --     652 : 2    2 XOR2_X1   A =   1.60  Df =  55.4   -0.1 ps  S =  33.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  25.3 ff  G =  174  
+ABC: Path  2 --     669 : 2    2 XNOR2_X1  A =   1.60  Df = 110.1   -8.0 ps  S =  29.1 ps  Cin =  2.3 ff  Cout =   3.9 ff  Cmax =  26.0 ff  G =  162  
+ABC: Path  3 --     675 : 2    2 XOR2_X1   A =   1.60  Df = 173.5   -7.6 ps  S =  34.1 ps  Cin =  2.3 ff  Cout =   4.3 ff  Cmax =  25.3 ff  G =  178  
+ABC: Path  4 --     688 : 2    2 XNOR2_X1  A =   1.60  Df = 221.7   -0.0 ps  S =  30.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  174  
+ABC: Path  5 --     697 : 2    2 XNOR2_X1  A =   1.60  Df = 275.7   -4.6 ps  S =  30.6 ps  Cin =  2.3 ff  Cout =   4.3 ff  Cmax =  26.0 ff  G =  176  
+ABC: Path  6 --     718 : 2    3 XNOR2_X1  A =   1.60  Df = 328.8   -1.6 ps  S =  34.5 ps  Cin =  2.3 ff  Cout =   5.1 ff  Cmax =  26.0 ff  G =  213  
+ABC: Path  7 --     719 : 2    1 AND2_X1   A =   1.06  Df = 366.5   -4.8 ps  S =   8.8 ps  Cin =  0.9 ff  Cout =   1.7 ff  Cmax =  60.6 ff  G =  164  
+ABC: Path  8 --     744 : 6    2 OAI33_X1  A =   1.86  Df = 446.1  -30.4 ps  S =  75.9 ps  Cin =  1.5 ff  Cout =   4.1 ff  Cmax =  11.5 ff  G =  261  
+ABC: Path  9 --     745 : 3    2 OAI21_X1  A =   1.06  Df = 481.5  -16.6 ps  S =  30.3 ps  Cin =  1.6 ff  Cout =   4.3 ff  Cmax =  26.1 ff  G =  255  
+ABC: Path 10 --     746 : 3    2 AOI21_X1  A =   1.06  Df = 532.3  -42.6 ps  S =  33.3 ps  Cin =  1.6 ff  Cout =   4.1 ff  Cmax =  25.3 ff  G =  259  
+ABC: Path 11 --     747 : 3    2 OAI21_X1  A =   1.06  Df = 560.7  -23.8 ps  S =  30.2 ps  Cin =  1.6 ff  Cout =   4.3 ff  Cmax =  26.1 ff  G =  255  
+ABC: Path 12 --     748 : 3    3 AOI21_X1  A =   1.06  Df = 614.9  -49.5 ps  S =  40.1 ps  Cin =  1.6 ff  Cout =   5.7 ff  Cmax =  25.3 ff  G =  358  
+ABC: Path 13 --     750 : 4    2 OAI211_X1 A =   1.33  Df = 649.0  -42.1 ps  S =  24.9 ps  Cin =  1.6 ff  Cout =   2.6 ff  Cmax =  25.6 ff  G =  158  
+ABC: Path 14 --     751 : 3    3 AND3_X1   A =   1.33  Df = 695.1  -32.0 ps  S =  17.2 ps  Cin =  0.9 ff  Cout =   4.9 ff  Cmax =  60.4 ff  G =  526  
+ABC: Path 15 --     753 : 6    2 OAI33_X1  A =   1.86  Df = 796.0  -98.9 ps  S =  75.9 ps  Cin =  1.5 ff  Cout =   4.1 ff  Cmax =  11.5 ff  G =  261  
+ABC: Path 16 --     980 : 3    2 OAI21_X1  A =   1.06  Df = 831.4  -85.2 ps  S =  30.3 ps  Cin =  1.6 ff  Cout =   4.3 ff  Cmax =  26.1 ff  G =  255  
+ABC: Path 17 --     981 : 3    3 AOI21_X1  A =   1.06  Df = 888.4 -114.3 ps  S =  38.9 ps  Cin =  1.6 ff  Cout =   5.4 ff  Cmax =  25.3 ff  G =  341  
+ABC: Path 18 --     995 : 5    4 OAI221_X1 A =   1.60  Df = 939.5 -103.0 ps  S =  57.9 ps  Cin =  1.6 ff  Cout =   6.4 ff  Cmax =  22.2 ff  G =  403  
+ABC: Path 19 --    1000 : 4    1 AND4_X1   A =   1.60  Df = 986.1  -83.1 ps  S =  12.3 ps  Cin =  0.9 ff  Cout =   1.6 ff  Cmax =  60.3 ff  G =  174  
+ABC: Path 20 --    1012 : 3    2 AOI21_X1  A =   1.06  Df =1023.9 -101.2 ps  S =  33.0 ps  Cin =  1.6 ff  Cout =   4.1 ff  Cmax =  25.3 ff  G =  259  
+ABC: Path 21 --    1013 : 3    3 OAI21_X1  A =   1.06  Df =1055.4  -80.7 ps  S =  35.9 ps  Cin =  1.6 ff  Cout =   5.5 ff  Cmax =  26.1 ff  G =  334  
+ABC: Path 22 --    1014 : 3    2 OAI21_X1  A =   1.06  Df =1096.6  -96.4 ps  S =  28.2 ps  Cin =  1.6 ff  Cout =   3.8 ff  Cmax =  26.1 ff  G =  237  
+ABC: Path 23 --    1028 : 2    1 XNOR2_X1  A =   1.60  Df =1141.3 -103.1 ps  S =  15.3 ps  Cin =  2.3 ff  Cout =   0.9 ff  Cmax =  26.0 ff  G =   39  
+ABC: Path 24 --    1029 : 3    1 MUX2_X1   A =   1.86  Df =1195.7 -125.8 ps  S =   8.0 ps  Cin =  1.2 ff  Cout =   0.0 ff  Cmax =  60.5 ff  G =    0  
+ABC: Start-point = pi93 (\s1_bus [22]).  End-point = po7 ($auto$rtlil.cc:3444:MuxGate$7439).
+ABC: + write_blif <abc-temp-dir>/output.blif 
+
+8.2.2. Re-integrating ABC results.
+ABC RESULTS:           AND2_X1 cells:      201
+ABC RESULTS:           AND3_X1 cells:       36
+ABC RESULTS:           AND4_X1 cells:       50
+ABC RESULTS:         AOI211_X1 cells:        5
+ABC RESULTS:          AOI21_X1 cells:      277
+ABC RESULTS:         AOI221_X1 cells:        1
+ABC RESULTS:          AOI22_X1 cells:      126
+ABC RESULTS:            INV_X1 cells:      254
+ABC RESULTS:           MUX2_X1 cells:       23
+ABC RESULTS:          NAND2_X1 cells:      587
+ABC RESULTS:          NAND3_X1 cells:       45
+ABC RESULTS:          NAND4_X1 cells:        2
+ABC RESULTS:           NOR2_X1 cells:      432
+ABC RESULTS:           NOR3_X1 cells:       36
+ABC RESULTS:         OAI211_X1 cells:        6
+ABC RESULTS:          OAI21_X1 cells:      234
+ABC RESULTS:         OAI221_X1 cells:        1
+ABC RESULTS:          OAI22_X1 cells:       11
+ABC RESULTS:          OAI33_X1 cells:        2
+ABC RESULTS:            OR2_X1 cells:       87
+ABC RESULTS:            OR3_X1 cells:       31
+ABC RESULTS:            OR4_X1 cells:        5
+ABC RESULTS:          XNOR2_X1 cells:      504
+ABC RESULTS:           XOR2_X1 cells:      348
+ABC RESULTS:        internal signals:     3507
+ABC RESULTS:           input signals:      310
+ABC RESULTS:          output signals:      133
+Removing temp directory.
+Removing global temp directory.
+
+9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_pipe2..
+Removed 0 unused cells and 3894 unused wires.
+<suppressed ~3294 debug messages>
+
+10. Executing FLATTEN pass (flatten design).
+
+11. Printing statistics.
+
+=== vdot_acc_csa_pipe2 ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     3471        - wires
+     4195        - wire bits
+       48        - public wires
+      772        - public wire bits
+        8        - ports
+      516        - port bits
+     3437  4271.96 cells
+      201  213.864   AND2_X1
+       36    47.88   AND3_X1
+       50     79.8   AND4_X1
+        5     6.65   AOI211_X1
+      277  294.728   AOI21_X1
+        1    1.596   AOI221_X1
+      126   167.58   AOI22_X1
+      133  601.426   DFF_X1
+      254  135.128   INV_X1
+       23   42.826   MUX2_X1
+      587  468.426   NAND2_X1
+       45    47.88   NAND3_X1
+        2     2.66   NAND4_X1
+      432  344.736   NOR2_X1
+       36   38.304   NOR3_X1
+        6     7.98   OAI211_X1
+      234  248.976   OAI21_X1
+        1    1.596   OAI221_X1
+       11    14.63   OAI22_X1
+        2    3.724   OAI33_X1
+       87   92.568   OR2_X1
+       31    41.23   OR3_X1
+        5     7.98   OR4_X1
+      504  804.384   XNOR2_X1
+      348  555.408   XOR2_X1
+
+   Chip area for module '\vdot_acc_csa_pipe2': 4271.960000
+     of which used for sequential elements: 601.426000 (14.08%)
+
+End of script. Logfile hash: 3dc2cbd29a, time: 0.43s, user: 0.29s, system: 0.01s, MEM: 51.61 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 40% 1x abc (0 sec), 24% 3x read_verilog (0 sec), ...

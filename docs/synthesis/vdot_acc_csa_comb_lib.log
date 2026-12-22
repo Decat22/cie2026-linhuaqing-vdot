@@ -1,0 +1,404 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Executing script file `-' --
+
+1. Executing Verilog-2005 frontend: /Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/我的资料库/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_comb.v
+Parsing Verilog input from `/Users/cody/Library/CloudStorage/SeaDrive-admin(100.125.1.48)/我的资料库/Downloads/DCIE2026/docs/synthesis/vdot_acc_csa_comb.v' to AST representation.
+Generating RTLIL representation for module `\vdot_acc_csa_comb'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_comb
+
+2.2. Analyzing design hierarchy..
+Top module:  \vdot_acc_csa_comb
+Removed 0 unused modules.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 0 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+<suppressed ~29 debug messages>
+
+4. Executing OPT pass (performing simple optimizations).
+
+4.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+
+4.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_comb'.
+Computing hashes of 3433 cells of `\vdot_acc_csa_comb'.
+Finding duplicate cells in `\vdot_acc_csa_comb'.
+Removed a total of 0 cells.
+
+4.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_comb..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~2 debug messages>
+
+4.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_comb.
+Performed a total of 0 changes.
+
+4.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_comb'.
+Computing hashes of 3433 cells of `\vdot_acc_csa_comb'.
+Finding duplicate cells in `\vdot_acc_csa_comb'.
+Removed a total of 0 cells.
+
+4.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+4.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_comb..
+Removed 24 unused cells and 3374 unused wires.
+<suppressed ~49 debug messages>
+
+4.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+
+4.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+4.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_comb..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~2 debug messages>
+
+4.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_comb.
+Performed a total of 0 changes.
+
+4.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_comb'.
+Computing hashes of 3409 cells of `\vdot_acc_csa_comb'.
+Finding duplicate cells in `\vdot_acc_csa_comb'.
+Removed a total of 0 cells.
+
+4.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+4.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_comb..
+
+4.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+
+4.16. Finished fast OPT passes. (There is nothing left to do.)
+
+5. Executing TECHMAP pass (map to technology primitives).
+
+5.1. Executing Verilog-2005 frontend: /opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+5.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $not.
+Using extmapper simplemap for cells of type $xor.
+Using extmapper simplemap for cells of type $or.
+No more expansions possible.
+<suppressed ~3486 debug messages>
+
+6. Executing OPT pass (performing simple optimizations).
+
+6.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+
+6.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_comb'.
+Computing hashes of 3440 cells of `\vdot_acc_csa_comb'.
+Finding duplicate cells in `\vdot_acc_csa_comb'.
+Removed a total of 0 cells.
+
+6.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot_acc_csa_comb..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+6.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot_acc_csa_comb.
+Performed a total of 0 changes.
+
+6.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot_acc_csa_comb'.
+Computing hashes of 3440 cells of `\vdot_acc_csa_comb'.
+Finding duplicate cells in `\vdot_acc_csa_comb'.
+Removed a total of 0 cells.
+
+6.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+6.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_comb..
+
+6.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot_acc_csa_comb.
+
+6.9. Finished fast OPT passes. (There is nothing left to do.)
+
+7. Executing DFFLIBMAP pass (mapping DFF/DLATCH cells to sequential cells from liberty file).
+  cell DFF_X1 (noninv, pins=4, area=4.52) is a direct match for cell type $_DFF_P_.
+  cell DFFR_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN0_.
+  cell DFFS_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN1_.
+  cell DFFRS_X1 (noninv, pins=6, area=6.38) is a direct match for cell type $_DFFSR_PNN_.
+  cell DLL_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_N_.
+  cell DLH_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_P_.
+  final dff/dlatch cell mappings:
+    unmapped dff/dlatch cell: $_DFF_N_
+    \DFF_X1 _DFF_P_ (.CK( C), .D( D), .Q( Q), .QN(~Q));
+    unmapped dff/dlatch cell: $_DFF_NN0_
+    unmapped dff/dlatch cell: $_DFF_NN1_
+    unmapped dff/dlatch cell: $_DFF_NP0_
+    unmapped dff/dlatch cell: $_DFF_NP1_
+    \DFFR_X1 _DFF_PN0_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R));
+    \DFFS_X1 _DFF_PN1_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .SN( R));
+    unmapped dff/dlatch cell: $_DFF_PP0_
+    unmapped dff/dlatch cell: $_DFF_PP1_
+    unmapped dff/dlatch cell: $_DFFE_NN_
+    unmapped dff/dlatch cell: $_DFFE_NP_
+    unmapped dff/dlatch cell: $_DFFE_PN_
+    unmapped dff/dlatch cell: $_DFFE_PP_
+    unmapped dff/dlatch cell: $_DFFSR_NNN_
+    unmapped dff/dlatch cell: $_DFFSR_NNP_
+    unmapped dff/dlatch cell: $_DFFSR_NPN_
+    unmapped dff/dlatch cell: $_DFFSR_NPP_
+    \DFFRS_X1 _DFFSR_PNN_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R), .SN( S));
+    unmapped dff/dlatch cell: $_DFFSR_PNP_
+    unmapped dff/dlatch cell: $_DFFSR_PPN_
+    unmapped dff/dlatch cell: $_DFFSR_PPP_
+    \DLL_X1 _DLATCH_N_ (.D( D), .GN( E), .Q( Q));
+    \DLH_X1 _DLATCH_P_ (.D( D), .G( E), .Q( Q));
+    unmapped dff/dlatch cell: $_DLATCH_NN0_
+    unmapped dff/dlatch cell: $_DLATCH_NN1_
+    unmapped dff/dlatch cell: $_DLATCH_NP0_
+    unmapped dff/dlatch cell: $_DLATCH_NP1_
+    unmapped dff/dlatch cell: $_DLATCH_PN0_
+    unmapped dff/dlatch cell: $_DLATCH_PN1_
+    unmapped dff/dlatch cell: $_DLATCH_PP0_
+    unmapped dff/dlatch cell: $_DLATCH_PP1_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPP_
+
+7.1. Executing DFFLEGALIZE pass (convert FFs and LATCHes to types supported by the target).
+<suppressed ~8 debug messages>
+Mapping DFF/DLATCH cells in module `\vdot_acc_csa_comb':
+
+8. Executing ABC pass (technology mapping using ABC).
+
+8.1. Summary of detected clock domains:
+  3440 cells in clk={ }, en={ }, arst={ }, srst={ }
+
+8.2. Extracting gate netlist of module `\vdot_acc_csa_comb' to `<abc-temp-dir>/input.blif'..
+ABC: using cached merged SCL: /var/folders/mj/72mx_s4952q95n44c4dxm8h40000gn/T/yosys-liberty-scl-cache-501/yosys_merged_f6764ebe.scl (1 files)
+No matching clock domain found. Not extracting any FF cells.
+
+8.2.1. Executed ABC.
+Extracted 3440 gates and 3602 wires to a netlist network with 161 inputs and 32 outputs.
+Running ABC script: <abc-temp-dir>/abc.script
+ABC: ======== ABC command line "source <abc-temp-dir>/abc.script"
+ABC: + read_blif <abc-temp-dir>/input.blif 
+ABC: + read_scl /var/folders/mj/72mx_s4952q95n44c4dxm8h40000gn/T/yosys-liberty-scl-cache-501/yosys_merged_f6764ebe.scl 
+ABC: Warning: Detected 2 multi-output cells (for example, "FA_X1").
+ABC: + strash 
+ABC: + &get -n 
+ABC: + &fraig -x 
+ABC: + &put 
+ABC: + scorr 
+ABC: Warning: The network is combinational (run "fraig" or "fraig_sweep").
+ABC: + dc2 
+ABC: + dretime 
+ABC: + strash 
+ABC: + &get -n 
+ABC: + &dch -f 
+ABC: + &nf 
+ABC: + &put 
+ABC: + stime -p 
+ABC: WireLoad = "none"  Gates =   2976 (  5.5 %)   Cap =  3.6 ff (  0.0 %)   Area =     3465.18 (100.0 %)   Delay =  1686.46 ps  (  4.8 %)               
+ABC: Path  0 --      94 : 0   11 pi        A =   0.00  Df =   0.0   -0.0 ps  S =   0.0 ps  Cin =  0.0 ff  Cout =  15.8 ff  Cmax =   0.0 ff  G =    0  
+ABC: Path  1 --     931 : 4    3 AND4_X1   A =   1.60  Df =  63.5  -24.6 ps  S =  18.0 ps  Cin =  0.9 ff  Cout =   4.3 ff  Cmax =  60.3 ff  G =  453  
+ABC: Path  2 --     933 : 3    3 OR3_X1    A =   1.33  Df = 121.7  -22.1 ps  S =  15.9 ps  Cin =  0.9 ff  Cout =   4.3 ff  Cmax =  60.6 ff  G =  462  
+ABC: Path  3 --     973 : 4    5 AND4_X1   A =   1.60  Df = 173.9   -4.4 ps  S =  24.8 ps  Cin =  0.9 ff  Cout =   7.6 ff  Cmax =  60.3 ff  G =  805  
+ABC: Path  4 --     977 : 3    2 OR3_X1    A =   1.33  Df = 237.7  -27.6 ps  S =  14.1 ps  Cin =  0.9 ff  Cout =   2.5 ff  Cmax =  60.6 ff  G =  276  
+ABC: Path  5 --    1209 : 4    3 AND4_X1   A =   1.60  Df = 279.6   -4.9 ps  S =  17.8 ps  Cin =  0.9 ff  Cout =   4.2 ff  Cmax =  60.3 ff  G =  450  
+ABC: Path  6 --    1212 : 3    3 OR3_X1    A =   1.33  Df = 351.1  -21.9 ps  S =  16.0 ps  Cin =  0.9 ff  Cout =   4.2 ff  Cmax =  60.6 ff  G =  459  
+ABC: Path  7 --    1436 : 4    3 AND4_X1   A =   1.60  Df = 394.2   -0.9 ps  S =  17.8 ps  Cin =  0.9 ff  Cout =   4.2 ff  Cmax =  60.3 ff  G =  457  
+ABC: Path  8 --    1440 : 3    3 OR3_X1    A =   1.33  Df = 465.6  -21.2 ps  S =  15.9 ps  Cin =  0.9 ff  Cout =   4.2 ff  Cmax =  60.6 ff  G =  454  
+ABC: Path  9 --    1665 : 4    3 AND4_X1   A =   1.60  Df = 508.6   -0.1 ps  S =  17.8 ps  Cin =  0.9 ff  Cout =   4.2 ff  Cmax =  60.3 ff  G =  457  
+ABC: Path 10 --    1669 : 3    3 OR3_X1    A =   1.33  Df = 578.1  -21.8 ps  S =  15.0 ps  Cin =  0.9 ff  Cout =   3.5 ff  Cmax =  60.6 ff  G =  376  
+ABC: Path 11 --    1670 : 2    3 AND2_X1   A =   1.06  Df = 618.1  -19.5 ps  S =  16.6 ps  Cin =  0.9 ff  Cout =   5.5 ff  Cmax =  60.6 ff  G =  582  
+ABC: Path 12 --    1675 : 2    1 XOR2_X1   A =   1.60  Df = 669.1  -19.1 ps  S =  25.6 ps  Cin =  2.3 ff  Cout =   2.2 ff  Cmax =  25.3 ff  G =   94  
+ABC: Path 13 --    1989 : 2    2 XNOR2_X1  A =   1.60  Df = 714.5  -14.4 ps  S =  30.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  26.0 ff  G =  174  
+ABC: Path 14 --    2084 : 2    2 XNOR2_X1  A =   1.60  Df = 765.1   -5.4 ps  S =  22.8 ps  Cin =  2.3 ff  Cout =   2.6 ff  Cmax =  26.0 ff  G =  107  
+ABC: Path 15 --    2234 : 3    1 OR3_X1    A =   1.33  Df = 846.7  -55.4 ps  S =  13.0 ps  Cin =  0.9 ff  Cout =   1.7 ff  Cmax =  60.6 ff  G =  177  
+ABC: Path 16 --    2235 : 2    2 NAND2_X1  A =   0.80  Df = 871.1  -59.5 ps  S =  14.7 ps  Cin =  1.6 ff  Cout =   4.0 ff  Cmax =  59.4 ff  G =  250  
+ABC: Path 17 --    2236 : 2    2 XOR2_X1   A =   1.60  Df = 928.1  -56.2 ps  S =  31.5 ps  Cin =  2.3 ff  Cout =   3.8 ff  Cmax =  25.3 ff  G =  164  
+ABC: Path 18 --    2523 : 2    2 XOR2_X1   A =   1.60  Df = 991.1  -63.4 ps  S =  32.9 ps  Cin =  2.3 ff  Cout =   4.0 ff  Cmax =  25.3 ff  G =  171  
+ABC: Path 19 --    2689 : 2    2 XOR2_X1   A =   1.60  Df =1050.1  -44.6 ps  S =  30.1 ps  Cin =  2.3 ff  Cout =   3.3 ff  Cmax =  25.3 ff  G =  144  
+ABC: Path 20 --    2691 : 2    2 XOR2_X1   A =   1.60  Df =1111.2  -45.4 ps  S =  32.4 ps  Cin =  2.3 ff  Cout =   3.9 ff  Cmax =  25.3 ff  G =  163  
+ABC: Path 21 --    3090 : 3    2 AOI21_X1  A =   1.06  Df =1135.7  -30.9 ps  S =  31.8 ps  Cin =  1.6 ff  Cout =   3.9 ff  Cmax =  25.3 ff  G =  240  
+ABC: Path 22 --    3093 : 3    2 OAI21_X1  A =   1.06  Df =1175.9  -46.7 ps  S =  28.5 ps  Cin =  1.6 ff  Cout =   3.9 ff  Cmax =  26.1 ff  G =  238  
+ABC: Path 23 --    3095 : 3    2 AOI21_X1  A =   1.06  Df =1200.5  -31.5 ps  S =  32.0 ps  Cin =  1.6 ff  Cout =   4.0 ff  Cmax =  25.3 ff  G =  253  
+ABC: Path 24 --    3096 : 3    2 OAI21_X1  A =   1.06  Df =1246.3  -49.2 ps  S =  29.2 ps  Cin =  1.6 ff  Cout =   4.0 ff  Cmax =  26.1 ff  G =  249  
+ABC: Path 25 --    3097 : 3    2 AOI21_X1  A =   1.06  Df =1270.9  -28.5 ps  S =  32.0 ps  Cin =  1.6 ff  Cout =   4.0 ff  Cmax =  25.3 ff  G =  253  
+ABC: Path 26 --    3098 : 3    2 OAI21_X1  A =   1.06  Df =1317.1  -46.6 ps  S =  29.2 ps  Cin =  1.6 ff  Cout =   4.0 ff  Cmax =  26.1 ff  G =  249  
+ABC: Path 27 --    3099 : 3    3 AOI21_X1  A =   1.06  Df =1345.5  -21.5 ps  S =  39.5 ps  Cin =  1.6 ff  Cout =   5.5 ff  Cmax =  25.3 ff  G =  355  
+ABC: Path 28 --    3102 : 4    2 OAI211_X1 A =   1.33  Df =1387.2  -29.1 ps  S =  24.6 ps  Cin =  1.6 ff  Cout =   2.6 ff  Cmax =  25.6 ff  G =  159  
+ABC: Path 29 --    3105 : 4    3 AND4_X1   A =   1.60  Df =1458.1  -51.7 ps  S =  19.4 ps  Cin =  0.9 ff  Cout =   5.0 ff  Cmax =  60.3 ff  G =  537  
+ABC: Path 30 --    3109 : 4    1 NAND4_X1  A =   1.33  Df =1489.2  -59.3 ps  S =  19.0 ps  Cin =  1.6 ff  Cout =   1.7 ff  Cmax =  56.0 ff  G =  100  
+ABC: Path 31 --    3110 : 3    3 NAND3_X1  A =   1.06  Df =1523.4  -61.5 ps  S =  20.5 ps  Cin =  1.6 ff  Cout =   5.5 ff  Cmax =  58.4 ff  G =  338  
+ABC: Path 32 --    3113 : 3    3 NAND3_X1  A =   1.06  Df =1551.0  -62.1 ps  S =  17.4 ps  Cin =  1.6 ff  Cout =   4.2 ff  Cmax =  58.4 ff  G =  255  
+ABC: Path 33 --    3115 : 3    2 AOI21_X1  A =   1.06  Df =1589.9  -80.7 ps  S =  30.6 ps  Cin =  1.6 ff  Cout =   3.6 ff  Cmax =  25.3 ff  G =  220  
+ABC: Path 34 --    3118 : 3    1 MUX2_X1   A =   1.86  Df =1650.8  -79.9 ps  S =  10.9 ps  Cin =  1.2 ff  Cout =   2.4 ff  Cmax =  60.5 ff  G =  192  
+ABC: Path 35 --    3119 : 2    1 XOR2_X1   A =   1.60  Df =1686.5  -63.5 ps  S =  13.6 ps  Cin =  2.3 ff  Cout =   0.0 ff  Cmax =  25.3 ff  G =    0  
+ABC: Start-point = pi93 (\vs1 [44]).  End-point = po1 (\n_3333).
+ABC: + write_blif <abc-temp-dir>/output.blif 
+
+8.2.2. Re-integrating ABC results.
+ABC RESULTS:           AND2_X1 cells:      159
+ABC RESULTS:           AND3_X1 cells:       42
+ABC RESULTS:           AND4_X1 cells:      194
+ABC RESULTS:          AOI21_X1 cells:      239
+ABC RESULTS:          AOI22_X1 cells:      200
+ABC RESULTS:            INV_X1 cells:      163
+ABC RESULTS:           MUX2_X1 cells:        7
+ABC RESULTS:          NAND2_X1 cells:      348
+ABC RESULTS:          NAND3_X1 cells:       16
+ABC RESULTS:          NAND4_X1 cells:        9
+ABC RESULTS:           NOR2_X1 cells:      359
+ABC RESULTS:           NOR3_X1 cells:       71
+ABC RESULTS:         OAI211_X1 cells:        4
+ABC RESULTS:          OAI21_X1 cells:      267
+ABC RESULTS:          OAI22_X1 cells:       11
+ABC RESULTS:          OAI33_X1 cells:        1
+ABC RESULTS:            OR2_X1 cells:       87
+ABC RESULTS:            OR3_X1 cells:      120
+ABC RESULTS:            OR4_X1 cells:        2
+ABC RESULTS:          XNOR2_X1 cells:      384
+ABC RESULTS:           XOR2_X1 cells:      293
+ABC RESULTS:        internal signals:     3409
+ABC RESULTS:           input signals:      161
+ABC RESULTS:          output signals:       32
+Removing temp directory.
+Removing global temp directory.
+
+9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot_acc_csa_comb..
+Removed 0 unused cells and 3584 unused wires.
+<suppressed ~3280 debug messages>
+
+10. Executing FLATTEN pass (flatten design).
+
+11. Printing statistics.
+
+=== vdot_acc_csa_comb ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        | 
+     2998        - wires
+     3649        - wire bits
+       54        - public wires
+      705        - public wire bits
+        5        - ports
+      513        - port bits
+     2976 3.47E+03 cells
+      159  169.176   AND2_X1
+       42    55.86   AND3_X1
+      194  309.624   AND4_X1
+      239  254.296   AOI21_X1
+      200      266   AOI22_X1
+      163   86.716   INV_X1
+        7   13.034   MUX2_X1
+      348  277.704   NAND2_X1
+       16   17.024   NAND3_X1
+        9    11.97   NAND4_X1
+      359  286.482   NOR2_X1
+       71   75.544   NOR3_X1
+        4     5.32   OAI211_X1
+      267  284.088   OAI21_X1
+       11    14.63   OAI22_X1
+        1    1.862   OAI33_X1
+       87   92.568   OR2_X1
+      120    159.6   OR3_X1
+        2    3.192   OR4_X1
+      384  612.864   XNOR2_X1
+      293  467.628   XOR2_X1
+
+   Chip area for module '\vdot_acc_csa_comb': 3465.182000
+     of which used for sequential elements: 0.000000 (0.00%)
+
+End of script. Logfile hash: 8e71f70a09, time: 0.46s, user: 0.24s, system: 0.01s, MEM: 50.23 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 53% 1x abc (0 sec), 22% 3x read_verilog (0 sec), ...

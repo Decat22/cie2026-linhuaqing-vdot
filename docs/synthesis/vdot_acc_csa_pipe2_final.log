@@ -374,6 +374,6 @@ Longest topological path in vdot_acc_csa_pipe2 (length=18):
    18: \n_2706 (via $auto$simplemap.cc:106:simplemap_bitop$6422)
    ff: \s1_bus [59] (via $auto$ff.cc:337:slice$7720)
 
-End of script. Logfile hash: a6f56792e8, time: 0.16s, user: 0.17s, system: 0.01s, MEM: 44.17 MB peak
+End of script. Logfile hash: a6f56792e8, time: 0.16s, user: 0.16s, system: 0.00s, MEM: 43.55 MB peak
 Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
-Time spent: 61% 3x read_verilog (0 sec), 14% 4x opt_expr (0 sec), ...
+Time spent: 61% 3x read_verilog (0 sec), 15% 4x opt_expr (0 sec), ...

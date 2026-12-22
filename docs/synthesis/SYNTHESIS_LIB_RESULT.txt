@@ -1,7 +1,7 @@
-baseline_unit|lib=Nangate45_typ.lib|cells=|area_um2=4173.540000|path_levels=0
-vdot_unit|lib=Nangate45_typ.lib|cells=|area_um2=4248.286000|path_levels=0
-vdot_unit_pipe2|lib=Nangate45_typ.lib|cells=|area_um2=5023.942000|path_levels=0
-vdot_unit_csa_comb|lib=Nangate45_typ.lib|cells=|area_um2=3242.008000|path_levels=0
-vdot_unit_csa_pipe2|lib=Nangate45_typ.lib|cells=|area_um2=3892.910000|path_levels=0
-vdot_acc_csa_comb|lib=Nangate45_typ.lib|cells=|area_um2=3465.182000|path_levels=0
-vdot_acc_csa_pipe2|lib=Nangate45_typ.lib|cells=|area_um2=4271.960000|path_levels=0
+baseline_unit|lib=Nangate45_typ.lib|cells=3630|area_um2=4173.540000|delay_ps=1829.62|fmax_mhz=546.6
+vdot_unit|lib=Nangate45_typ.lib|cells=3632|area_um2=4248.286000|delay_ps=1300.11|fmax_mhz=769.2
+vdot_unit_pipe2|lib=Nangate45_typ.lib|cells=4018|area_um2=5023.942000|delay_ps=1016.66|fmax_mhz=983.6
+vdot_unit_csa_comb|lib=Nangate45_typ.lib|cells=2785|area_um2=3242.008000|delay_ps=1402.44|fmax_mhz=713.0
+vdot_unit_csa_pipe2|lib=Nangate45_typ.lib|cells=3195|area_um2=3892.910000|delay_ps=963.69|fmax_mhz=1037.7
+vdot_acc_csa_comb|lib=Nangate45_typ.lib|cells=2976|area_um2=3465.182000|delay_ps=1686.46|fmax_mhz=593.0
+vdot_acc_csa_pipe2|lib=Nangate45_typ.lib|cells=3437|area_um2=4271.960000|delay_ps=1195.66|fmax_mhz=836.4
