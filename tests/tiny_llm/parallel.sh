@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Each backend gets a fresh machine with the same data, code and entry point.
 set -euo pipefail
-: "${AM_HOME:?}" "${NOOP_HOME:?}" "${NEMU_HOME:?}"
+: "${AM_HOME:?}" "${NEMU_HOME:?}"
+if [[ "${STANDALONE_ONLY:-0}" != 1 ]]; then : "${NOOP_HOME:?}"; fi
 out="${1:?provide a fresh output directory}"
 mkdir "$out"
 out=$(cd "$out" && pwd)
@@ -25,6 +26,19 @@ for i, name in enumerate(("scalar", "rvv", "vdot", "vdotacc")):
     (Path(sys.argv[2]) / (name + ".bin")).write_bytes(
         image.replace(b'XSBENCH0', f'XSBENCH{i}'.encode()))
 PY
+# A functional preflight keeps NEMU's instruction-based counters out of RTL logs.
+runner="$NEMU_HOME/build/riscv64-nemu-interpreter"
+if [[ -x "$runner" || "${STANDALONE_ONLY:-0}" == 1 ]]; then
+    mkdir "$out/standalone"
+    for name in scalar rvv vdot vdotacc; do
+        rc=0
+        "$runner" -b "$out/$name.bin" > "$out/standalone/$name.log" 2>&1 || rc=$?
+        echo "$rc" > "$out/standalone/$name.exit"
+    done
+    python3 check_model.py --standalone "$out/standalone"
+    if [[ "${STANDALONE_ONLY:-0}" == 1 ]]; then exit 0; fi
+fi
+
 pids=()
 for name in scalar rvv vdot vdotacc; do
     (
