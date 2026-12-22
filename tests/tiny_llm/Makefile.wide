@@ -1,0 +1,3 @@
+NAME = cie2026-wide
+SRCS = wide_test.c rvv_wide.S
+include $(AM_HOME)/Makefile.app
