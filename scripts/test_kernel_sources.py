@@ -11,6 +11,7 @@ class KernelSources(unittest.TestCase):
         names = set(map(str, sources(ROOT)))
         for name in ("sw/include/xs_vdot.h", "tests/gemv/schedule.inc",
                      "tests/tiny_llm/rvv_wide.S", "tests/tiny_llm/post.h",
+                     "tests/tiny_llm/panel_test.c", "tests/tiny_llm/panel64.S",
                      "tests/tiny_llm/scores_rvv_test.c", "tests/tiny_llm/scores_test.c",
                      "tests/tiny_llm/scores_rvv.S", "tests/tiny_llm/scores.h",
                      "tests/latency/acc_test.c", "tests/latency/acc.S"):
