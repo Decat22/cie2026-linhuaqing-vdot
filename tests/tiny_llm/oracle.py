@@ -1,7 +1,6 @@
 """Independent integer model for the fixed Tiny-LLM benchmark (stdlib only)."""
 from math import isqrt
 from pathlib import Path
-import sys
 
 
 def weights():
@@ -98,5 +97,24 @@ def emit(path):
     print("Greedy tokens", *tokens)
 
 
+def emit_prompts(path):
+    w = weights()
+    tokens, logits = [], []
+    for prompt in range(len(w["tok_emb"])):
+        steps, scores = zip(*generate(w, prompt))
+        tokens.append(steps)
+        logits.append(scores)
+    with path.open("w") as f:
+        print("static const int expected_tokens[VOCAB_SIZE][GEN_STEPS] =",
+              initializer(tokens) + ";", file=f)
+        print("static const int32_t expected_logits[VOCAB_SIZE][GEN_STEPS][VOCAB_SIZE] =",
+              initializer(logits) + ";", file=f)
+
+
 if __name__ == "__main__":
-    emit(Path(sys.argv[1]))
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--prompts", action="store_true")
+    args = parser.parse_args()
+    (emit_prompts if args.prompts else emit)(args.output)

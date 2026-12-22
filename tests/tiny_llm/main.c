@@ -283,7 +283,9 @@ static int forward_llama_step(
     return best_tok;
 }
 
-#ifdef MODEL_IMAGE
+#ifdef MODEL_PROMPTS
+#include "prompts.inc"
+#elif defined(MODEL_IMAGE)
 /* The four images differ only in the final byte of this selector. */
 static volatile unsigned char selector[8] = "XSBENCH0";
 

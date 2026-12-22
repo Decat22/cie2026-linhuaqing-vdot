@@ -28,7 +28,7 @@ for i, name in enumerate(("scalar", "rvv", "vdot", "vdotacc")):
 PY
 # A functional preflight keeps NEMU's instruction-based counters out of RTL logs.
 runner="$NEMU_HOME/build/riscv64-nemu-interpreter"
-if [[ -x "$runner" || "${STANDALONE_ONLY:-0}" == 1 ]]; then
+if [[ -x "$runner" || "${CHECK_PROMPTS:-0}" == 1 || "${STANDALONE_ONLY:-0}" == 1 ]]; then
     mkdir "$out/standalone"
     for name in scalar rvv vdot vdotacc; do
         rc=0
@@ -36,6 +36,16 @@ if [[ -x "$runner" || "${STANDALONE_ONLY:-0}" == 1 ]]; then
         echo "$rc" > "$out/standalone/$name.exit"
     done
     python3 check_model.py --standalone "$out/standalone"
+    if [[ "${CHECK_PROMPTS:-0}" == 1 ]]; then
+        cp prompts.inc "$src/"
+        python3 oracle.py --prompts "$src/prompt_data.inc"
+        printf '#define MODEL_PROMPTS 1\n#include "main.c"\n' > "$src/prompts.c"
+        sed 's/^NAME = .*/NAME = cie2026-prompts/;s/main.c project64.S/prompts.c project64.S/' Makefile > "$src/Makefile.prompts"
+        make -C "$src" -f Makefile.prompts ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$out/prompts_build.log" 2>&1
+        "$runner" -b "$src/build/cie2026-prompts-riscv64-xs.bin" > "$out/standalone/prompts.log" 2>&1
+        grep -q "HIT GOOD TRAP" "$out/standalone/prompts.log"
+        grep "PROMPTS_PASS 32 16384" "$out/standalone/prompts.log"
+    fi
     if [[ "${STANDALONE_ONLY:-0}" == 1 ]]; then exit 0; fi
 fi
 
