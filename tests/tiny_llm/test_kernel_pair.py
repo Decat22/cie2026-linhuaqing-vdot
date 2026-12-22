@@ -1,0 +1,22 @@
+import unittest
+from check_kernel_pair import compare
+
+
+class PairTests(unittest.TestCase):
+    def test_compare(self):
+        for tag in ("SUM_PAIR", "PAIR"):
+            prefixes = ["PAIR 64", "PAIR 128"] if tag == "PAIR" else [tag]
+            rows = [f"{p} {i} {100+i} 50" for p in prefixes for i in range(8)]
+            log = "\r\n".join(["Difftest enabled.", *rows, tag+"_PASS", "HIT GOOD TRAP"])
+            expected = {64: (828, 400)}
+            if tag == "PAIR":
+                expected[128] = (828, 400)
+            self.assertEqual(compare(log, "0\n", tag), expected)
+            for bad in (log+log, log+" FAIL", log.replace(rows[0], rows[1]),
+                        log.replace(rows[-1], ""), log.replace(" 50", " 0"),
+                        log.replace("Difftest enabled", ""), log.replace("_PASS", ""),
+                        log.replace("HIT GOOD TRAP", ""), log.replace(" 100 ", " -1 ")):
+                with self.assertRaises(ValueError):
+                    compare(bad, "0", tag)
+            with self.assertRaises(ValueError):
+                compare(log, "1", tag)
