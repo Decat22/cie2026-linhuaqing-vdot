@@ -32,3 +32,27 @@ python3 tests/tiny_llm/check_kernel_pair.py PAIR tests/results/model/backend_pai
 python3 tests/tiny_llm/check_kernel_pair.py SUM_PAIR tests/results/model/sum_pair/run.{log,exit}
 python3 tests/stories/check_replay.py tests/results/stories/replay/run.{log,exit}
 ```
+
+## 四头注意力与累加链
+
+[RVV 四头评分](../../tests/results/model/scores_rvv/run.log)将查询常驻寄存器，按位置遍历四个头。零长度只验证边界，各非空长度预热一次，交替顺序计时四次。与逐头调用的 RVV 相比，八种长度均减少周期。
+
+| 前缀长度 | 原 RVV 平均周期 | 四头平均周期 | 加速比 |
+|---:|---:|---:|---:|
+| 1 | 143.25 | 49.50 | 2.89× |
+| 2 | 248.50 | 92.50 | 2.69× |
+| 3 | 308.75 | 147.50 | 2.09× |
+| 4 | 371.50 | 188.25 | 1.97× |
+| 5 | 426.50 | 242.50 | 1.76× |
+| 6 | 511.00 | 272.00 | 1.88× |
+| 7 | 568.00 | 330.50 | 1.72× |
+| 8 | 652.00 | 374.25 | 1.74× |
+
+四步模型在首个位置直接取 V，后续两层各调用长度 2、3、4 一次。按微测均值差估算，标准 RVV 对照可节省 1001 周期。设置 `RVV_QK=1` 可启用，默认保留原构建配置。该项只影响标准 RVV，对融合后端无直接收益。表首的整模型成绩沿用原构建。
+
+[累加依赖链](../../docs/latency_analysis.md)在 32 至 64 条区间测得每增加一条指令约 7 周期。[Booth 独立综合](../../docs/synthesis/BOOTH.md)显示八路面积减少约 8.36%，十六路时序和面积均未达到原预测。两种宽度均未替换香山现有单元。
+
+```bash
+python3 tests/tiny_llm/check_kernel_pair.py RVV_QK tests/results/model/scores_rvv/run.{log,exit}
+python3 tests/tiny_llm/check_kernel_pair.py ACC_CHAIN tests/results/model/acc_chain/run.{log,exit}
+```
