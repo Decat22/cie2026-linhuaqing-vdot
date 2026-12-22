@@ -1,0 +1,45 @@
+# Tiny-LLM 整数推理与测量方法
+
+模型采用两层解码器、四个注意力头、64 维隐藏状态、128 维前馈层和 32 项词表。权重共 86,848 字节。每次从 token 5 开始，连续生成四步，每一步都用上一步的输出索引词嵌入。固定种子为 0x20261219。
+
+## 正确性和比较范围
+
+[独立参考](../tests/tiny_llm/oracle.py)用 Python 整数除法、整数平方根和逐项点积生成权重及每一步的全部 logits。[主机测试](../tests/tiny_llm/test_oracle.py)将原始 C 初始化结果逐字节与参考比较。默认提示的输出为 14、31、6、29。独立镜像只改变选择后端的一个字节。每次都从新仿真进程起跑，计时覆盖四次前向传播、缓存写入和贪心选择，权重生成、结果核验和串口输出在计时之外。
+
+串行回归保留原 C 初始化，去掉了融合后端独有的预热。每次生成在读取 0 到当前位置之前都会写入当前层的位置，因此重复使用缓存不需要清零。全提示回归依次测试 32 个起始 token、四个后端、四个生成位置和 32 个输出分量，共比较 16,384 个 logits。Python 参考逐步计算完整 Q、K、V 和加权平均，独立于下述快捷路径。
+
+## 算法和内核
+
+- [RMSNorm 论文](https://arxiv.org/abs/1910.07467)以一行的均方根为公共尺度。本模型保留原来的整数定义，先对平方和除以 64，向下取整、加 1，再取整数平方根。平方和最大为 2^36，累加器为 64 位。用不小于平方根的二次幂作为牛顿迭代初值，首轮除法转成移位。
+- [Granlund 和 Montgomery 的不变除数研究](https://blol.org/wp-content/uploads/2008/01/divcnst-pldi94.pdf)提供了用乘法替代重复除法的思路。这里根据模型范围选取乘数。设分子绝对值至多 2^22，除数 d 为 1 到 32768。取 m = floor(2^s / d) + 1，标量使用 s = 38。向量在 d ≤ 128 时使用 s = 30，其余使用 38，保证 m 能放入有符号 32 位。非零分子的商绝对值增量严格大于零，且至多为 2^22 / 2^s，小于 1/d。因而不会跨越下一整数。负数算术右移后加一，恰好恢复向零截断，负数整除也成立。[主机检查](../tests/tiny_llm/test_fixed_point.c)覆盖所有除数、整除边界及随机输入。
+- [llama2.c 的加权求和](https://github.com/karpathy/llama2.c/blob/master/run.c#L284-L298)按历史位置遍历，内层遍历一个头的通道。[混合内核](../tests/tiny_llm/mix.S)一次读取 16 个通道，按 64 字节步长访问下一位置，通过 vwmacc.vx 累加。最大打分产生权重 1024，因此分母范围为 1024 到 8192。所有权重为正，均值落在 INT8 范围。第一个位置只有一个值，直接用它作为上下文，仍写入 K 和 V。四步点积从 42,144 降到 41,104 个 dot8 等价操作，四个后端共享这一变化。
+- [RVV 指令规范](https://github.com/riscvarchive/riscv-v-spec/blob/master/v-spec.adoc)规定了加宽乘法和加宽归约的元素宽度。标准 RVV 候选每组计算 64 个字节乘积，以 32 位归约，避免两个 16384 相加导致有符号 16 位溢出。单独 vdot 候选用平衡加法树合并八个部分和。融合路径沿用[四行投影](gemv_optimization.md)和[四头打分](attention_optimization.md)。
+
+## 香山后处理实测
+
+每行只比较同一内核的配对周期和。前四项来自[后处理日志](../tests/results/model/post_run.log)，最后一项来自[缩放日志](../tests/results/model/scale_run.log)。每项都通过 DiffTest，最终到达 GOOD TRAP。计时包含函数调用和向量配置。后处理测试将部分输出偏移一个元素以检查前后哨兵，和整模型的对齐布局存在差异。
+
+| 操作 | 样本数 | 标量周期和 | RVV 周期和 | 加速比 |
+| --- | ---: | ---: | ---: | ---: |
+| 64 项量化 | 4 | 1602 | 426 | 3.76× |
+| 128 项门控 | 4 | 2991 | 1341 | 2.23× |
+| 64 项残差 | 4 | 1441 | 436 | 3.31× |
+| 64 项平方和 | 4 | 644 | 384 | 1.68× |
+| 64 项 RMS 缩放 | 10 | 6008 | 2563 | 2.34× |
+
+## 复现
+
+在仓库根目录运行。Linux 仿真环境需要 AM_HOME、NEMU_HOME 和 NOOP_HOME，后者指向含 build/emu 的香山目录。每次指定新输出目录。
+
+```bash
+python3 -B -m unittest discover -s tests/tiny_llm
+for unit in fixed_point isqrt; do
+    cc -O2 -Wall -Werror -fsanitize=undefined tests/tiny_llm/test_$unit.c -o /tmp/test_$unit
+    /tmp/test_$unit
+done
+STANDALONE_ONLY=1 CHECK_PROMPTS=1 bash tests/tiny_llm/parallel.sh /tmp/model-functional
+bash tests/tiny_llm/parallel.sh /tmp/model-rtl
+python3 tests/tiny_llm/check_model.py /tmp/model-rtl
+```
+
+[OpenXiangShan/NEMU](https://github.com/OpenXiangShan/NEMU/tree/53bcb5686f8fd05248ae98546b7dc04bdca1bbb0) 在该版本应用 [NEMU 补丁](../sim/NEMU_PHASE3_VDOT_FINAL.patch)。独立执行使用 riscv64-xs_defconfig，共享库使用 riscv64-xs-ref_defconfig。两者可在独立工作树构建。独立执行的计数器不代表硬件周期，报告工具要求 RTL 日志包含 DiffTest 启动标记、唯一的模型记录、正确 token、成功退出和 GOOD TRAP。
