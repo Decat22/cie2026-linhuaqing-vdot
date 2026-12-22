@@ -15,6 +15,7 @@ MARKERS = {
     "tree4": "TREE_PASS",
     "wide": "WIDE_PASS",
     "tree": "TREE_PASS",
+    "reuse": "REUSE_PASS",
     "scale": "SCALE_PASS",
     "mix": "MIX_PASS",
     "post": "POST_PASS",
@@ -43,6 +44,12 @@ def check(name, text):
             raise ValueError("missing or unexpected projection sample")
         if any(min(int(a), int(b)) <= 0 for _, _, a, b in rows):
             raise ValueError("invalid projection cycles")
+    if name == "reuse":
+        rows = re.findall(r"^REUSE (\d+) (\d+) (\d+)\s*$", text, re.M)
+        if [int(i) for i, _, _ in rows] != list(range(6)):
+            raise ValueError("missing or duplicate panel reuse sample")
+        if any(min(int(a), int(b)) <= 0 for _, a, b in rows):
+            raise ValueError("invalid panel reuse timing")
     if name == "scale":
         rows = re.findall(r"^SCALE (\d+) (\d+)\s*$", text, re.M)
         if len(rows) != 1 or min(map(int, rows[0])) <= 0:

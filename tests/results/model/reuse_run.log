@@ -1,0 +1,13 @@
+The image is reuse/tests/tiny_llm/build/cie2026-reuse-riscv64-xs.bin
+The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+REUSE 0 2200 2180
+REUSE 1 2193 2141
+REUSE 2 2180 2139
+REUSE 3 2193 2131
+REUSE 4 2182 2139
+REUSE 5 2193 2139
+REUSE_PASS
+[PERF ][time=               88331] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80001122
+Core-0 instrCnt = 160,305, cycleCnt = 88,328, IPC = 1.814883
+Host time spent: 677,646ms

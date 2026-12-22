@@ -42,6 +42,14 @@ class VerdictTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     check(name, bad)
 
+    def test_reuse(self):
+        text = (RESULTS / "model/reuse_run.log").read_text()
+        check("reuse", text)
+        for bad in (text.replace("REUSE 0 ", "REUSE 1 "), text.replace("REUSE_PASS", ""),
+                    text.replace("REUSE 5 2193", "REUSE 5 0")):
+            with self.assertRaises(ValueError):
+                check("reuse", bad)
+
     def test_scale(self):
         text = "SCALE 32 20\nSCALE_PASS\nHIT GOOD TRAP"
         check("scale", text)
