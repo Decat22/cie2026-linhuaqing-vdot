@@ -118,3 +118,22 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 | `--no-diff` | 26.009 s | 23.716 s |
 
 短测只覆盖启动阶段，无法推断模型主体内的 DiffTest 开销。两轮都未显示关闭校验的收益。扫描时强制开启 DiffTest，缺少基线时将 tile0 和候选一起启动。完成后按通过校验的周期数排名，包含 tile0，平局取较小 tile。每个配置只仿真一次。独立调用 parallel.sh 时可设置 `NO_DIFF=1` 用于耗时对照。
+
+### 重复构建与计时
+
+在同一台机器、同一运行环境下重复迭代时，可以给 `parallel.sh` 或 `sweep_scalar_tiles.sh` 设置 `RTL_CACHE_DIR`。例如在仓库根目录执行以下命令，每次使用新的结果目录。
+
+```bash
+RTL_CACHE_DIR=/content/rtl-cache bash tests/tiny_llm/sweep_scalar_tiles.sh /content/tiles-a
+RTL_CACHE_DIR=/content/rtl-cache bash tests/tiny_llm/sweep_scalar_tiles.sh /content/tiles-b
+```
+
+每次都会重新构建镜像。缓存按后端、镜像内容、emu 和参考库的路径及内容、同目录的 constantin.txt 和固定仿真参数区分。同一键的并发请求共用文件锁。只有退出码为零，且通过 DiffTest 启动、token、计数和 GOOD TRAP 检查的日志才会写入缓存。读取时复核校验和与模型输出。命中后输出目录会有对应的 `<backend>.reused`，日志中的路径和主机时间属于原始运行。独立 NEMU 预检不使用缓存，`NO_DIFF=1` 也会绕过缓存。
+
+默认关闭缓存。更换系统库、运行环境或外部配置后应换用新缓存目录。测主机速度时不设置 `RTL_CACHE_DIR`，并使用全新输出目录。比较两个 emu 构建可运行以下命令。
+
+```bash
+python3 tests/tiny_llm/bench_emu.py "$EMU_A" "$EMU_B" "$IMAGE" "$REF" /content/emu-ab --cycles 22000
+```
+
+脚本按 A、B、B、A 顺序计时，要求相同后端和退休指令数。运行必须到达 MODEL_BEGIN 且还未完成生成。短测用于比较相同执行前缀的主机耗时，完整回归仍以 MODEL_PASS 和 GOOD TRAP 为准。
