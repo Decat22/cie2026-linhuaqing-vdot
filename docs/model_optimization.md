@@ -103,3 +103,5 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 实现遵循常见 GEMV 微内核的寄存器复用原则：一次读取激活元素，更新多个独立累加器。`[rvv-gemm](https://github.com/AlexanderGSC/rvv-gemm)` 的分块和展开经验及量化推理研究中的寄存器驻留输出块为这一方向提供参考，但 CPU/ISA、矩阵形状和数值路径不同，不能直接移植其性能结论。下一轮应分别测量其他行块大小，并采用哈希不同、构建选择明确、交错运行顺序的配对；每一配置都先做完整正确性检查，再比较周期。
 
 现在 `SCALAR_TILE=2|4|8` 可选择行块，0 保持标量基线。`test_scalar_tile.py` 对三种候选分别以 UBSan 编译，并对 64/128 列、多个行数和确定性随机输入与标量参考逐项比较。全量配对复现时，分别在干净输出目录运行 `SCALAR_TILE=0 bash tests/tiny_llm/parallel.sh <baseline>` 和 `SCALAR_TILE=2|4|8 bash tests/tiny_llm/parallel.sh <candidate>`；对每个候选运行 `python3 tests/tiny_llm/check_scalar_pair.py --tile 2|4|8 <baseline> <candidate>`。正式周期结论仍需完整 RTL 日志，并应交错运行基线和候选以降低机器状态偏差。
+
+标量 tile 扫描只影响 scalar GEMV。为了避免每个 tile 重复仿真 RVV、vdot 和 vdotacc，使用 `bash tests/tiny_llm/sweep_scalar_tiles.sh <fresh-output-dir> 2 4 8` 逐个构建并运行 scalar backend；脚本保留 NEMU DiffTest 和模型输出检查，并为每个候选验证 tile 配置、镜像哈希和完整模型结果。输出目录中的 `tile0` 可复用已完成的标量基线；候选目录必须是新的。该流程减少无关 backend 的 RTL 运行量，不改变单次 emu 的仿真速度。
