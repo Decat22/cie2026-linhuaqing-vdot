@@ -8,4 +8,6 @@
  * to the initialized prefix of the key cache. */
 void cie_attention_scores(const int8_t *q, const int8_t *keys,
                           int32_t *scores, size_t count);
+void cie_rvv_attention_scores(const int8_t *q, const int8_t *keys,
+                              int32_t *scores, size_t count);
 #endif
