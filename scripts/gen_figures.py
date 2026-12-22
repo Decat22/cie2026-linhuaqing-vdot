@@ -194,8 +194,47 @@ def write_ppa_pareto_svg():
     (OUT_DIR / "ppa_pareto_nangate45.svg").write_text("\n".join(elems))
 
 
+def write_perf_comparison_svg():
+    # Real measured cycles on Kunminghu V2 RTL + NEMU DiffTest
+    # Tiny-LLM 4-token (RVV_QK=1, RMS_SUM_PAIR=1, .balign 64):
+    #   scalar=1177282 (omitted or shown as badge), rvv=235056, vdot=208756, vdotacc_v1=96730
+    w, h = 920, 440
+    bars = [
+        ("标准 RVV 强基线 (RVV_QK=1)", 235056, "#64748b", "1.00×"),
+        ("单独 vdot.vv (8-term)", 208756, "#3b82f6", "1.13×"),
+        ("vdot16acc + 量化融合 (本轮实测)", 96730, "#16a34a", "2.43×"),
+    ]
+    max_v = 260000.0
+    pad_l, pad_r, pad_t, pad_b = 260, 110, 80, 60
+    pw = w - pad_l - pad_r
+
+    elems = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="PingFang SC, Helvetica Neue, Arial, sans-serif">',
+        f'<rect width="{w}" height="{h}" fill="#ffffff" rx="12"/>',
+        f'<text x="{w/2}" y="34" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">Tiny-LLM 四 Token 自回归推理实测周期对比（XiangShan × NEMU DiffTest）</text>',
+        f'<text x="{w/2}" y="55" text-anchor="middle" font-size="12" fill="#475569">同构建公平对比（RVV_QK=1 · RMS_SUM_PAIR=1 · 64B 对齐 · 标量基准 1,177,282 周期 = 12.17× 相对 vdot16acc）</text>',
+    ]
+    # Target 90,000 line
+    tx = pad_l + (90000.0 / max_v) * pw
+    elems.append(f'<line x1="{tx:.1f}" y1="{pad_t-10}" x2="{tx:.1f}" y2="{h-pad_b+10}" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6,4"/>')
+    elems.append(f'<text x="{tx:.1f}" y="{pad_t-15}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dc2626">目标线 90,000 周期</text>')
+
+    bar_h = 56
+    gap = 34
+    for i, (label, val, color, spd) in enumerate(bars):
+        y = pad_t + 20 + i * (bar_h + gap)
+        bw = (val / max_v) * pw
+        elems.append(f'<text x="{pad_l-14}" y="{y+bar_h/2+5:.1f}" text-anchor="end" font-size="13" font-weight="600" fill="#0f172a">{html.escape(label)}</text>')
+        elems.append(f'<rect x="{pad_l}" y="{y}" width="{bw:.1f}" height="{bar_h}" rx="6" fill="{color}"/>')
+        elems.append(f'<text x="{pad_l+bw+10:.1f}" y="{y+bar_h/2+5:.1f}" font-size="13" font-weight="700" fill="#0f172a">{val:,} 拍 ({spd})</text>')
+
+    elems.append("</svg>")
+    (OUT_DIR / "perf_comparison.svg").write_text("\n".join(elems))
+
+
 if __name__ == "__main__":
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     write_datapath_svg()
     write_ppa_pareto_svg()
+    write_perf_comparison_svg()
     print("Generated SVGs in", OUT_DIR)
