@@ -1,0 +1,14 @@
+The image is checks/tests/illegal_e16/build/cie2026-vdot-illegal-e16-riscv64-xs.bin
+The reference model is /content/shared/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+MCAUSE_AFTER=0x2
+MEPC_AFTER=0x8000014e
+EXPECTED_MEPC=0x8000014e
+MTVAL_AFTER=0x0
+ILLEGAL_TRAP_TAKEN_CHECK=PASS
+ILLEGAL_MCAUSE_CHECK=PASS
+ILLEGAL_MEPC_CHECK=PASS
+VDOT_NON_E8_ILLEGAL_PASS
+[PERF ][time=               42769] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80000310
+Core-0 instrCnt = 9,713, cycleCnt = 42,766, IPC = 0.227120
+Host time spent: 550,498ms
