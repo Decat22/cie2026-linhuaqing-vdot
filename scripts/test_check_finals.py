@@ -38,6 +38,14 @@ class VerdictTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check("scale", bad)
 
+    def test_mix(self):
+        text = "".join(f"MIX {i} 30 20\n" for i in range(1, 9)) + "MIX_PASS\nHIT GOOD TRAP"
+        check("mix", text)
+        for bad in (text.replace("MIX 2", "MIX 3"), text.replace("30 20", "0 20"),
+                    text.replace("MIX_PASS", "")):
+            with self.assertRaises(ValueError):
+                check("mix", bad)
+
     def test_post(self):
         text = (RESULTS / "model/post_run.log").read_text()
         check("post", text)
