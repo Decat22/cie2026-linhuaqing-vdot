@@ -1,7 +1,7 @@
 /* VLEN=128. Clip before narrowing, using signed min/max and arithmetic
  * shifts so the kernels neither depend on vxrm nor modify vxsat. */
     .text
-    .balign 16
+    .balign 64
 .macro CLIP_BYTES dst
     vmax.vx v8,v8,t0
     vmin.vx v8,v8,t1

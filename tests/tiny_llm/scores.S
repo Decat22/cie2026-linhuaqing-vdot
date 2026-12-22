@@ -3,7 +3,7 @@
  * v12..15 contain four independent signed INT32 sums.
  */
     .text
-    .balign 16
+    .balign 64
     .globl cie_attention_scores
     .type cie_attention_scores,@function
 cie_attention_scores:

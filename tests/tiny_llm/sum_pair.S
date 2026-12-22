@@ -1,7 +1,7 @@
 /* VLEN=128. Each lane accumulates exactly two signed halfword squares.
  * The largest pair is 2^31, so reduce the 32-bit lanes as unsigned. */
     .text
-    .balign 16
+    .balign 64
     .globl cie_sum_pair64
     .type cie_sum_pair64,@function
 cie_sum_pair64:

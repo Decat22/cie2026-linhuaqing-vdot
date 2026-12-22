@@ -1,7 +1,7 @@
 /* Iterate over time, keeping all channels of the head in v16..19.
  * 8 * 1024 * 128 fits int32. Division is exact for 1024 <= sum <= 8192. */
     .text
-    .balign 16
+    .balign 64
     .globl cie_mix16
     .type cie_mix16,@function
 cie_mix16:

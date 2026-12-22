@@ -5,17 +5,26 @@
  * CIE2026 XiangShan Kunminghu V2 Custom Vector INT8 Dot-Product Intrinsics
  *
  * Supported Custom-0 (opcode = 0x0b, funct3 = 0x0, vm = 1 unmasked) ISA:
- *   1. vdot.vv    vd, vs2, vs1  (funct7 = 0x01)
+ *   1. vdot.vv      vd, vs2, vs1  (funct7 = 0x01)
  *      vd[31:0]   = sum_{i=0..7} sext8(vs1.byte[i]) * sext8(vs2.byte[i])
  *      vd[127:32] = 0
  *
- *   2. vdotacc.vv vd, vs2, vs1  (funct7 = 0x03)
+ *   2. vdotacc.vv   vd, vs2, vs1  (funct7 = 0x03)
  *      vd[31:0]   = (old_vd[31:0] + sum_{i=0..7} sext8(vs1.byte[i]) * sext8(vs2.byte[i])) mod 2^32
+ *      vd[127:32] = 0
+ *
+ *   3. vdot16.vv    vd, vs2, vs1  (funct7 = 0x05)
+ *      vd[31:0]   = sum_{i=0..15} sext8(vs1.byte[i]) * sext8(vs2.byte[i])
+ *      vd[127:32] = 0
+ *
+ *   4. vdot16acc.vv vd, vs2, vs1  (funct7 = 0x07)
+ *      vd[31:0]   = (old_vd[31:0] + sum_{i=0..15} sext8(vs1.byte[i]) * sext8(vs2.byte[i])) mod 2^32
  *      vd[127:32] = 0
  *
  * Dynamic Legality Contract (enforced identically in XiangShan RTL & NEMU):
  *   - mstatus.VS != Off, vtype.vill == 0, vstart == 0, vm == 1
- *   - SEW == e8, LMUL in {m1, mf2}, vl >= 8
+ *   - 8-term  (vdot/vdotacc)    : SEW == e8, LMUL in {m1, mf2}, vl >= 8
+ *   - 16-term (vdot16/vdot16acc): SEW == e8, LMUL == m1,        vl >= 16
  *
  * Zero Toolchain Patch Requirement:
  *   Maps v0..v31 to their 5-bit architectural register indices via assembler
@@ -85,6 +94,12 @@ static inline void xs_enable_vector(void) {
 
 #define XS_ASM_VDOTACC_VV(vd, vs1, vs2) \
     ".insn r 0x0b, 0x0, 0x03, " _XS_STR(_XS_XREG_##vd) ", " _XS_STR(_XS_XREG_##vs1) ", " _XS_STR(_XS_XREG_##vs2) "\n\t"
+
+#define XS_ASM_VDOT16_VV(vd, vs1, vs2) \
+    ".insn r 0x0b, 0x0, 0x05, " _XS_STR(_XS_XREG_##vd) ", " _XS_STR(_XS_XREG_##vs1) ", " _XS_STR(_XS_XREG_##vs2) "\n\t"
+
+#define XS_ASM_VDOT16ACC_VV(vd, vs1, vs2) \
+    ".insn r 0x0b, 0x0, 0x07, " _XS_STR(_XS_XREG_##vd) ", " _XS_STR(_XS_XREG_##vs1) ", " _XS_STR(_XS_XREG_##vs2) "\n\t"
 
 /* Symbol table mapping compiler-allocated %0..%2 ("v0".."v31") to 0..31 at assembly time */
 #define _XS_EMIT_VREG_SYMS \

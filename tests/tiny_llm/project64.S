@@ -20,7 +20,7 @@ cie_project64:
  * 0, 512, 64, 576, then 1024 for the next eight-row block.
  * The second half starts with VDOTACC to preserve the first partial sum.
  */
-    .balign 16
+    .balign 64
     .globl cie_project128
     .type cie_project128,@function
 cie_project128:

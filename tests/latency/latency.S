@@ -194,3 +194,83 @@ cie_lat_baseline_warmup:
     vse32.v     v14, (a2)
     ret
     .size cie_lat_baseline_warmup, .-cie_lat_baseline_warmup
+
+
+/* ============================================================
+ * probe D — vdotacc.vv self-accumulation RAW chain (old_vd -> vd)
+ * ============================================================ */
+    .globl cie_lat_vdotacc_warmup
+    .type  cie_lat_vdotacc_warmup, @function
+cie_lat_vdotacc_warmup:
+    CIE_ENABLE_VS
+    vsetivli    zero, 8, e8, m1, ta, ma
+    vle8.v      v8, (a0)
+    vle8.v      v9, (a1)
+    .word       0x0294050b
+    .rept 16
+    .word       0x0694050b
+    .endr
+    vsetivli    zero, 1, e32, m1, ta, ma
+    vse32.v     v10, (a2)
+    ret
+    .size cie_lat_vdotacc_warmup, .-cie_lat_vdotacc_warmup
+
+    .globl cie_lat_vdotacc_chain_256
+    .type  cie_lat_vdotacc_chain_256, @function
+cie_lat_vdotacc_chain_256:
+    CIE_ENABLE_VS
+    vsetivli    zero, 8, e8, m1, ta, ma
+    vle8.v      v8, (a0)
+    vle8.v      v9, (a1)
+    .word       0x0294050b
+    rdcycle     t0
+    .rept 32
+    .word       0x0694050b
+    .endr
+    rdcycle     t3
+    sub         t3, t3, t0
+    sd          t3, 0(a2)
+    vsetivli    zero, 1, e32, m1, ta, ma
+    vse32.v     v10, (a3)
+    ret
+    .size cie_lat_vdotacc_chain_256, .-cie_lat_vdotacc_chain_256
+
+
+/* ============================================================
+ * probe E — vdot16acc.vv self-accumulation RAW chain (old_vd -> vd)
+ * ============================================================ */
+    .globl cie_lat_vdot16acc_warmup
+    .type  cie_lat_vdot16acc_warmup, @function
+cie_lat_vdot16acc_warmup:
+    CIE_ENABLE_VS
+    vsetivli    zero, 16, e8, m1, ta, ma
+    vle8.v      v8, (a0)
+    vle8.v      v9, (a1)
+    .word       0x0a94050b
+    .rept 16
+    .word       0x0e94050b
+    .endr
+    vsetivli    zero, 1, e32, m1, ta, ma
+    vse32.v     v10, (a2)
+    ret
+    .size cie_lat_vdot16acc_warmup, .-cie_lat_vdot16acc_warmup
+
+    .globl cie_lat_vdot16acc_chain_256
+    .type  cie_lat_vdot16acc_chain_256, @function
+cie_lat_vdot16acc_chain_256:
+    CIE_ENABLE_VS
+    vsetivli    zero, 16, e8, m1, ta, ma
+    vle8.v      v8, (a0)
+    vle8.v      v9, (a1)
+    .word       0x0a94050b
+    rdcycle     t0
+    .rept 32
+    .word       0x0e94050b
+    .endr
+    rdcycle     t3
+    sub         t3, t3, t0
+    sd          t3, 0(a2)
+    vsetivli    zero, 1, e32, m1, ta, ma
+    vse32.v     v10, (a3)
+    ret
+    .size cie_lat_vdot16acc_chain_256, .-cie_lat_vdot16acc_chain_256

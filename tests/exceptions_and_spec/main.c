@@ -45,7 +45,7 @@ static const uint32_t SENTINEL[4] = {
     0x11223344u, 0x55667788u, 0x99aabbccu, 0xddeeff00u
 };
 
-static const uint32_t OP_INSTR[8] = {
+static const uint32_t OP_INSTR[10] = {
     0x0294050bu,
     0x0694050bu,
     0x02a4048bu,
@@ -53,7 +53,9 @@ static const uint32_t OP_INSTR[8] = {
     0x0094050bu,
     0x0494050bu,
     0x0280080bu,
-    0x0680080bu
+    0x0680080bu,
+    0x0a94050bu,
+    0x0e94050bu
 };
 
 static int total_cases = 0;
@@ -171,6 +173,41 @@ static void check_post_trap_legal_recovery(void) {
     );
     if (dump[0] == 0x00000014u && dump[1] == 0u && dump[2] == 0u && dump[3] == 0u) passed_cases++;
     else printf("[FAIL] legal_vdotacc_wrap32: got 0x%x\n", dump[0]);
+
+    /* Legal vdot16.vv @ e8, m1, vl=16 (dot16 = 36 + (-49169) = -49133) */
+    total_cases++;
+    __asm__ volatile (
+        "vsetivli zero, 4, e32, m1, ta, ma\n\t"
+        "vmv.v.i  v10, -1\n\t"
+        "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+        "vle8.v   v8, (%[pa])\n\t"
+        "vle8.v   v9, (%[pb])\n\t"
+        XS_ASM_VDOT16_VV(v10, v8, v9)
+        "vsetivli zero, 4, e32, m1, ta, ma\n\t"
+        "vse32.v  v10, (%[pd])\n\t"
+        :: [pa] "r"(vec_a), [pb] "r"(vec_b), [pd] "r"(dump)
+        : "v8", "v9", "v10", "memory"
+    );
+    if (dump[0] == (uint32_t)(-49133) && dump[1] == 0u && dump[2] == 0u && dump[3] == 0u) passed_cases++;
+    else printf("[FAIL] legal_vdot16_m1: got 0x%x\n", dump[0]);
+
+    /* Legal vdot16acc.vv @ e8, m1, vl=16 with modular accumulation */
+    total_cases++;
+    uint32_t wrap16_acc[4] __attribute__((aligned(16))) = { 100000u, 0x11111111u, 0x22222222u, 0x33333333u };
+    __asm__ volatile (
+        "vsetivli zero, 4, e32, m1, ta, ma\n\t"
+        "vle32.v  v10, (%[pi])\n\t"
+        "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+        "vle8.v   v8, (%[pa])\n\t"
+        "vle8.v   v9, (%[pb])\n\t"
+        XS_ASM_VDOT16ACC_VV(v10, v8, v9)
+        "vsetivli zero, 4, e32, m1, ta, ma\n\t"
+        "vse32.v  v10, (%[pd])\n\t"
+        :: [pi] "r"(wrap16_acc), [pa] "r"(vec_a), [pb] "r"(vec_b), [pd] "r"(dump)
+        : "v8", "v9", "v10", "memory"
+    );
+    if (dump[0] == (uint32_t)(100000 - 49133) && dump[1] == 0u && dump[2] == 0u && dump[3] == 0u) passed_cases++;
+    else printf("[FAIL] legal_vdot16acc_m1: got %u\n", dump[0]);
 }
 
 int main(void) {
@@ -242,7 +279,13 @@ int main(void) {
     check_illegal_case("masked_vm0_vdot",    MK_VTYPE(SEW_E8, LMUL_M1), 8, 0, 4, 1);
     check_illegal_case("masked_vm0_vdotacc", MK_VTYPE(SEW_E8, LMUL_M1), 8, 0, 5, 1);
 
-    /* 8. Post-trap legal execution & 2^32 modular wraparound recovery = 4 cases */
+    /* 10. Illegal vdot16/vdot16acc cases: LMUL=mf2 & vl=8 < 16 -> Execution EX_II (mtval=0) */
+    check_illegal_case("lmul_mf2_vdot16",    MK_VTYPE(SEW_E8, LMUL_MF2), 8, 0, 8, 0);
+    check_illegal_case("lmul_mf2_vdot16acc", MK_VTYPE(SEW_E8, LMUL_MF2), 8, 0, 9, 0);
+    check_illegal_case("vl_lt16_vdot16",     MK_VTYPE(SEW_E8, LMUL_M1),  8, 0, 8, 0);
+    check_illegal_case("vl_lt16_vdot16acc",  MK_VTYPE(SEW_E8, LMUL_M1),  8, 0, 9, 0);
+
+    /* 8. Post-trap legal execution & 2^32 modular wraparound recovery */
     check_post_trap_legal_recovery();
 
     /* 9. OoO Branch-Misprediction Speculative Cancellation Stress = 2 cases */

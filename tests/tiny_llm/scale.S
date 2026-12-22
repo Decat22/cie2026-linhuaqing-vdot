@@ -1,7 +1,7 @@
 /* Exact signed division by a row invariant, followed by INT8 clipping.
  * VLEN=128. v24..31 hold 16 signed 64-bit products. */
     .text
-    .balign 16
+    .balign 64
     .globl cie_scale64
     .type cie_scale64,@function
 cie_scale64:

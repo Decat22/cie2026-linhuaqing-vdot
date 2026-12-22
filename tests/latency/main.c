@@ -12,6 +12,12 @@ extern void cie_lat_vdot_warmup(
 extern void cie_lat_baseline_warmup(
     const int8_t *, const int8_t *, int32_t *
 );
+extern void cie_lat_vdotacc_warmup(
+    const int8_t *, const int8_t *, int32_t *
+);
+extern void cie_lat_vdot16acc_warmup(
+    const int8_t *, const int8_t *, int32_t *
+);
 
 extern void cie_lat_vadd_chain_256(
     const int8_t *, const int8_t *, uint64_t *, int32_t *
@@ -20,6 +26,12 @@ extern void cie_lat_vdot_chain_256(
     const int8_t *, const int8_t *, uint64_t *, int32_t *
 );
 extern void cie_lat_baseline_chain_256(
+    const int8_t *, const int8_t *, uint64_t *, int32_t *
+);
+extern void cie_lat_vdotacc_chain_256(
+    const int8_t *, const int8_t *, uint64_t *, int32_t *
+);
+extern void cie_lat_vdot16acc_chain_256(
     const int8_t *, const int8_t *, uint64_t *, int32_t *
 );
 
@@ -49,13 +61,17 @@ __attribute__((aligned(16))) = {
      -99, -100, -101, -102
 };
 
-static int32_t out_vadd     __attribute__((aligned(16)));
-static int32_t out_vdot     __attribute__((aligned(16)));
-static int32_t out_baseline __attribute__((aligned(16)));
+static int32_t out_vadd      __attribute__((aligned(16)));
+static int32_t out_vdot      __attribute__((aligned(16)));
+static int32_t out_baseline  __attribute__((aligned(16)));
+static int32_t out_vdotacc   __attribute__((aligned(16)));
+static int32_t out_vdot16acc __attribute__((aligned(16)));
 
 static uint64_t cyc_vadd[SAMPLES];
 static uint64_t cyc_vdot[SAMPLES];
 static uint64_t cyc_baseline[SAMPLES];
+static uint64_t cyc_vdotacc[SAMPLES];
+static uint64_t cyc_vdot16acc[SAMPLES];
 
 int main(void)
 {
@@ -72,6 +88,12 @@ int main(void)
     );
     cie_lat_baseline_warmup(
         input_a, input_b, &out_baseline
+    );
+    cie_lat_vdotacc_warmup(
+        input_a, input_b, &out_vdotacc
+    );
+    cie_lat_vdot16acc_warmup(
+        input_a, input_b, &out_vdot16acc
     );
 
     /*
@@ -91,6 +113,14 @@ int main(void)
         cie_lat_baseline_chain_256(
             input_a, input_b, &cyc_baseline[i], &out_baseline
         );
+
+        cie_lat_vdotacc_chain_256(
+            input_a, input_b, &cyc_vdotacc[i], &out_vdotacc
+        );
+
+        cie_lat_vdot16acc_chain_256(
+            input_a, input_b, &cyc_vdot16acc[i], &out_vdot16acc
+        );
     }
 
     for (int i = 0; i < SAMPLES; i++) {
@@ -101,6 +131,10 @@ int main(void)
                i, (int)cyc_vdot[i]);
         printf("SAMPLE_%d_BASELINE_CHAIN_CYCLES=%d\n",
                i, (int)cyc_baseline[i]);
+        printf("SAMPLE_%d_VDOTACC_CHAIN_CYCLES=%d\n",
+               i, (int)cyc_vdotacc[i]);
+        printf("SAMPLE_%d_VDOT16ACC_CHAIN_CYCLES=%d\n",
+               i, (int)cyc_vdot16acc[i]);
 
         /*
          * 每迭代拍数，单位 cycles/iteration。

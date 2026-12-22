@@ -76,7 +76,11 @@ cie_exec_expect_trap:
     beq     a3, t3, .L_op5
     li      t3, 6
     beq     a3, t3, .L_op6
-    j       .L_op7
+    li      t3, 7
+    beq     a3, t3, .L_op7
+    li      t3, 8
+    beq     a3, t3, .L_op8
+    j       .L_op9
 
     .balign 4
 .L_op0:
@@ -140,6 +144,22 @@ cie_exec_expect_trap:
     sd      t4, 32(s1)
 .L_pc7:
     .word   0x0680080b          /* vdotacc.vv v16, v8, v0 (8-aligned) */
+    j       .L_after_op
+
+    .balign 4
+.L_op8:
+    la      t4, .L_pc8
+    sd      t4, 32(s1)
+.L_pc8:
+    .word   0x0a94050b          /* vdot16.vv v10, v9, v8 */
+    j       .L_after_op
+
+    .balign 4
+.L_op9:
+    la      t4, .L_pc9
+    sd      t4, 32(s1)
+.L_pc9:
+    .word   0x0e94050b          /* vdot16acc.vv v10, v9, v8 */
     j       .L_after_op
 
     .balign 4

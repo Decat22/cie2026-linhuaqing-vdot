@@ -1,7 +1,7 @@
 /* Update a 64-element INT16 residual from a Q7 INT32 projection and return
  * the squared norm of the clipped updated residual in a 64-bit scalar. */
     .text
-    .balign 16
+    .balign 64
     .globl cie_residual_sum_sq64
     .type cie_residual_sum_sq64,@function
 cie_residual_sum_sq64:

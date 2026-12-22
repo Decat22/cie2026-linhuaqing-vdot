@@ -35,7 +35,7 @@
 .endm
 
 .macro PROJECT name,padded
-    .balign 16
+    .balign 64
     .globl \name
     .type \name,@function
 \name:

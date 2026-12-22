@@ -199,16 +199,28 @@ static const int8_t *attention_context(BackendKind kind, int l, int pos,
                                        int8_t *ctx_vec) {
     if (pos == 0) return v_cache[l][0];
     int8_t q_vec[D_MODEL] __attribute__((aligned(16)));
-    dispatch_gemv(kind, &w_q[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
-    quantize(kind, proj_buf, q_vec);
+#if defined(USE_VDOT16) && USE_VDOT16
+    if (kind == BACKEND_VDOTACC) {
+        cie_project64_quant_v16(&w_q[l][0][0], x_norm, q_vec, D_MODEL);
+    } else
+#endif
+    {
+        dispatch_gemv(kind, &w_q[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
+        quantize(kind, proj_buf, q_vec);
+    }
 
     /* 3. Multi-Head Causal Attention with KV-Cache */
     /* The projection buffer is free until the attention output projection. */
     _Static_assert(N_HEADS == 4 && HEAD_DIM == 16 && D_MODEL == 64, "QK layout");
     _Static_assert(D_FF >= MAX_SEQ * N_HEADS, "QK scratch capacity");
     int batched = kind == BACKEND_VDOTACC;
-    if (batched)
+    if (batched) {
+#if defined(USE_VDOT16) && USE_VDOT16
+        cie_attention_scores_v16(q_vec, &k_cache[l][0][0], proj_buf, pos + 1);
+#else
         cie_attention_scores(q_vec, &k_cache[l][0][0], proj_buf, pos + 1);
+#endif
+    }
 #if defined(RVV_QK) && RVV_QK
     if (kind == BACKEND_RVV) {
         cie_rvv_attention_scores(q_vec, &k_cache[l][0][0], proj_buf, pos + 1);
@@ -271,11 +283,19 @@ static int forward_llama_step(
         rmsnorm_quant_i8(kind, x_res, rms_att_w[l], x_norm);
 
         /* 2. Populate the KV cache before reading the causal prefix. */
-        dispatch_gemv(kind, &w_k[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
-        quantize(kind, proj_buf, k_cache[l][pos]);
+#if defined(USE_VDOT16) && USE_VDOT16
+        if (kind == BACKEND_VDOTACC) {
+            cie_project64_quant_v16(&w_k[l][0][0], x_norm, k_cache[l][pos], D_MODEL);
+            cie_project64_quant_v16(&w_v[l][0][0], x_norm, v_cache[l][pos], D_MODEL);
+        } else
+#endif
+        {
+            dispatch_gemv(kind, &w_k[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
+            quantize(kind, proj_buf, k_cache[l][pos]);
 
-        dispatch_gemv(kind, &w_v[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
-        quantize(kind, proj_buf, v_cache[l][pos]);
+            dispatch_gemv(kind, &w_v[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
+            quantize(kind, proj_buf, v_cache[l][pos]);
+        }
 
         const int8_t *context = attention_context(kind, l, pos, x_norm, proj_buf, ctx_vec);
 

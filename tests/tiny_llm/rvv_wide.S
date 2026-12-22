@@ -2,7 +2,7 @@
  * signed bytes, then widen again before summing: two products of
  * (-128)*(-128) would overflow a signed halfword. */
     .text
-    .balign 16
+    .balign 64
 .macro PAIR x, seed0, seed1
     vsetvli t0,zero,e8,m4,ta,ma
     vl4re8.v v8,(a0)
