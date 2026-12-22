@@ -4,7 +4,8 @@ from pathlib import Path
 import re
 from statistics import median
 
-TAGS = ("SUM_PAIR", "PAIR", "ACC_CHAIN", "RVV_QK")
+TAGS = ("SUM_PAIR", "PAIR", "ACC_CHAIN", "RVV_QK", "PANEL")
+SHAPES = {"PAIR": (64, 128), "PANEL": (16, 8)}
 
 
 def samples(text, rc, tag):
@@ -16,7 +17,7 @@ def samples(text, rc, tag):
     if text.count(begin) != 1 or text.count(end) != 1:
         raise ValueError("invalid DiffTest or trap count")
     passed = "SCORES_PASS" if tag == "RVV_QK" else tag + "_PASS"
-    prefixes = ("PAIR 64", "PAIR 128") if tag == "PAIR" else (tag,)
+    prefixes = tuple(f"{tag} {n}" for n in SHAPES[tag]) if tag in SHAPES else (tag,)
     lines = [s for s in text.splitlines() if s.startswith(TAGS + ("SCORES", "QK "))
              or begin in s or end in s]
     if (len(lines) != 8 * len(prefixes) + 3 or begin not in lines[0]
@@ -35,9 +36,9 @@ def samples(text, rc, tag):
 
 
 def compare(text, rc, tag):
-    if tag not in ("SUM_PAIR", "PAIR"):
+    if tag not in ("SUM_PAIR", *SHAPES):
         raise ValueError("expected a fixed-size kernel")
-    return {int(prefix.split()[1]) if tag == "PAIR" else 64:
+    return {int(prefix.split()[1]) if tag in SHAPES else 64:
             tuple(map(sum, zip(*pairs)))
             for prefix, pairs in samples(text, rc, tag).items()}
 
@@ -62,5 +63,6 @@ if __name__ == "__main__":
         raise SystemExit
     rows = compare(log, rc, args.tag)
     for k, (a, b) in rows.items():
-        print(f"{args.tag} K={k} n=8 base_mean={a/8:.3f} candidate_mean={b/8:.3f} "
+        axis = "bytes_per_row_chunk" if args.tag == "PANEL" else "K"
+        print(f"{args.tag} {axis}={k} n=8 base_mean={a/8:.3f} candidate_mean={b/8:.3f} "
               f"speedup={a/b:.4f}x cycle_reduction={1-b/a:.2%}")
