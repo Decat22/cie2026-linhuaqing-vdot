@@ -27,7 +27,12 @@ case "$sum_pair" in
     0|1) export RMS_SUM_PAIR="$sum_pair" ;;
     *) echo 'RMS_SUM_PAIR must be 0 or 1' >&2; exit 2 ;;
 esac
-printf 'SCALAR_TILE=%s\nRMS_SUM_PAIR=%s\n' "$scalar_tile" "$sum_pair" > "$out/build-config.txt"
+rvv_qk=${RVV_QK:-0}
+case "$rvv_qk" in
+    0|1) export RVV_QK="$rvv_qk" ;;
+    *) echo 'RVV_QK must be 0 or 1' >&2; exit 2 ;;
+esac
+printf 'SCALAR_TILE=%s\nRMS_SUM_PAIR=%s\nRVV_QK=%s\n' "$scalar_tile" "$sum_pair" "$rvv_qk" > "$out/build-config.txt"
 backend_names=(scalar rvv vdot vdotacc)
 if [[ -n "${RUN_BACKENDS:-}" ]]; then
     IFS=, read -r -a selected_backends <<< "$RUN_BACKENDS"
