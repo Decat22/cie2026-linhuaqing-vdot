@@ -10,19 +10,19 @@ from oracle import generate, weights
 def read_config(root):
     fields = dict(line.split("=", 1) for line in
                   (root / "build-config.txt").read_text().splitlines())
-    if fields.get("SCALAR_TILE4") not in ("0", "1"):
-        raise ValueError(f"{root}: invalid SCALAR_TILE4 build config")
-    return fields["SCALAR_TILE4"]
+    if fields.get("SCALAR_TILE") not in ("0", "2", "4", "8"):
+        raise ValueError(f"{root}: invalid SCALAR_TILE build config")
+    return fields["SCALAR_TILE"]
 
 
 def scalar_image(root):
     return hashlib.sha256((root / "scalar.bin").read_bytes()).hexdigest()
 
 
-def check_pair(baseline, candidate):
+def check_pair(baseline, candidate, expected_tile="4"):
     base_cfg, cand_cfg = read_config(baseline), read_config(candidate)
-    if (base_cfg, cand_cfg) != ("0", "1"):
-        raise ValueError("expected baseline SCALAR_TILE4=0 and candidate SCALAR_TILE4=1")
+    if (base_cfg, cand_cfg) != ("0", str(expected_tile)) or expected_tile == "0":
+        raise ValueError(f"expected baseline SCALAR_TILE=0 and candidate SCALAR_TILE={expected_tile}")
     base_hash, cand_hash = scalar_image(baseline), scalar_image(candidate)
     if base_hash == cand_hash:
         raise ValueError("scalar images are byte-identical; comparison is invalid")
@@ -40,8 +40,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("baseline", type=Path)
     parser.add_argument("candidate", type=Path)
+    parser.add_argument("--tile", choices=("2", "4", "8"), default="4")
     args = parser.parse_args()
-    bh, ch, base, cand = check_pair(args.baseline, args.candidate)
+    bh, ch, base, cand = check_pair(args.baseline, args.candidate, args.tile)
     print("baseline_sha256", bh)
     print("candidate_sha256", ch)
     print("cycles baseline={} candidate={} delta={}".format(base[0], cand[0], cand[0] - base[0]))
