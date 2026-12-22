@@ -2,58 +2,9 @@
     .align 2
 
 /*
- * CIE2026 Phase3.4 — single-instruction LATENCY measurement
- *
- * ============================================================
- * 为什么需要这一组实验
- * ============================================================
- *
- * Phase3.3 的 compute benchmark 测的是【吞吐】：
- *
- *   custom   : 269 cycles / 256 次 = 1.051 cycles/op
- *   baseline : 1283 cycles / 256 次 = 5.012 cycles/op
- *
- * 那 256 次迭代之间【没有真依赖】——每次写的都是 v10 / v14，
- * 是 WAW，乱序核心用寄存器重命名直接消掉，不需要等上一次算完。
- * 所以 5.012 是"功能单元被占用多少拍"，不是"一次点积要多少拍"。
- *
- * 评分表第 6 项要求的是【延迟】对比。要测延迟，必须构造真 RAW
- * 依赖链：让每一次计算读到自己上一次的结果。
- *
- * ============================================================
- * 差分法：how to isolate the latency of one instruction
- * ============================================================
- *
- * 直接测"链"会把 vadd 的延迟也加进去，所以做三次实验再相减：
- *
- *   probe A : 只链 vadd.vv
- *             每迭代 = L(vadd)
- *
- *   probe B : 链 vdot + vadd
- *             每迭代 = L(vdot) + L(vadd)
- *
- *   probe C : 链 (vwmul + vwredsum) + vadd
- *             每迭代 = L(vwmul) + L(vwredsum) + L(vadd)
- *
- * 于是：
- *
- *   L(vdot)                  = B - A
- *   L(vwmul) + L(vwredsum)   = C - A
- *
- * 两者相除就是【单指令延迟加速比】。
- *
- * 注意：probe C 里的 vsetivli / vmv.v.i 不在算术关键路径上
- * （它们不产生 v14），它们占用的是发射槽，属于吞吐成本。
- * 所以 C - A 是纯粹的算术延迟，这正是要报的数。
- *
- * ============================================================
- * 与 Phase3.3 的关系（不要混）
- * ============================================================
- *
- *   Phase3.3  5.01 vs 1.05 cycles/op  -> 吞吐，来自指令数 5 压到 1
- *   Phase3.4  C-A   vs B-A            -> 延迟，来自数据通路本身
- *
- * 两个数是两个维度，可以同时报，不能互相替代。
+ * Three 32-iteration RAW chains. Compare (C-A)/(B-A) using whole
+ * rdcycle intervals. Equal boundary costs cancel in each difference.
+ * Configuration, issue and scheduling effects may remain.
  */
 
 .macro CIE_ENABLE_VS
@@ -88,7 +39,6 @@ cie_lat_vadd_chain_256:
      * v10 = v10 + v9
      *
      * 真 RAW：每次读的 v10 就是上一次写的 v10。
-     * 乱序核心无法重叠，每迭代正好等于 vadd 的延迟。
      */
     .rept 32
     vadd.vv     v10, v10, v9
@@ -114,7 +64,6 @@ cie_lat_vadd_chain_256:
  *
  *   v8 --vdot--> v10 --vadd--> v8 --vdot--> v10 --> ...
  *
- * 每迭代 = L(vdot) + L(vadd)
  */
     .globl cie_lat_vdot_chain_256
     .type  cie_lat_vdot_chain_256, @function
@@ -154,7 +103,6 @@ cie_lat_vdot_chain_256:
  *
  *   v8 --vwmul--> v10 --vwredsum--> v14 --vadd--> v8 --> ...
  *
- * 每迭代 = L(vwmul) + L(vwredsum) + L(vadd)
  */
     .globl cie_lat_baseline_chain_256
     .type  cie_lat_baseline_chain_256, @function
