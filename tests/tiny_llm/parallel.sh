@@ -20,6 +20,36 @@ if [[ "$scalar_tile" == 0 ]]; then : > "$src/selection.inc"; else
     printf '#define SCALAR_TILE %s\n' "$scalar_tile" > "$src/selection.inc"
 fi
 printf 'SCALAR_TILE=%s\n' "$scalar_tile" > "$out/build-config.txt"
+backend_names=(scalar rvv vdot vdotacc)
+if [[ -n "${RUN_BACKENDS:-}" ]]; then
+    IFS=, read -r -a selected_backends <<< "$RUN_BACKENDS"
+else
+    selected_backends=("${backend_names[@]}")
+fi
+if [[ ${#selected_backends[@]} -eq 0 ]]; then
+    echo "RUN_BACKENDS must select one or more of: ${backend_names[*]}" >&2
+    exit 2
+fi
+declare -A seen_backends=()
+for name in "${selected_backends[@]}"; do
+    valid=0
+    for known in "${backend_names[@]}"; do [[ "$name" == "$known" ]] && valid=1; done
+    if [[ $valid -eq 0 || -n "${seen_backends[$name]:-}" ]]; then
+        echo "invalid or repeated RUN_BACKENDS entry: $name" >&2
+        exit 2
+    fi
+    seen_backends[$name]=1
+done
+check_selected() {
+    local mode="${1:-}"
+    local args=()
+    for name in "${selected_backends[@]}"; do args+=("$name"); done
+    if [[ "$mode" == standalone ]]; then
+        python3 check_model.py --standalone --backends "${args[@]}" "$out"
+    else
+        python3 check_model.py --backends "${args[@]}" "$out"
+    fi
+}
 build_model() {
     make -C "$src" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv MODEL_MAIN="$1"
 }
@@ -42,12 +72,16 @@ PY
 runner="$NEMU_HOME/build/riscv64-nemu-interpreter"
 if [[ -x "$runner" || "${CHECK_PROMPTS:-0}" == 1 || "${STANDALONE_ONLY:-0}" == 1 ]]; then
     mkdir "$out/standalone"
-    for name in scalar rvv vdot vdotacc; do
+    for name in "${selected_backends[@]}"; do
         rc=0
         "$runner" -b "$out/$name.bin" > "$out/standalone/$name.log" 2>&1 || rc=$?
         echo "$rc" > "$out/standalone/$name.exit"
     done
-    python3 check_model.py --standalone "$out/standalone"
+    # Standalone logs live in their own directory.
+    out_standalone="$out"
+    out="$out/standalone"
+    check_selected standalone
+    out="$out_standalone"
     if [[ "${CHECK_PROMPTS:-0}" == 1 ]]; then
         cp prompts.inc "$src/"
         python3 oracle.py --prompts "$src/prompt_data.inc"
@@ -61,7 +95,7 @@ if [[ -x "$runner" || "${CHECK_PROMPTS:-0}" == 1 || "${STANDALONE_ONLY:-0}" == 1
 fi
 
 pids=()
-for name in scalar rvv vdot vdotacc; do
+for name in "${selected_backends[@]}"; do
     (
         rc=0
         "$NOOP_HOME/build/emu" -i "$out/$name.bin" --ram-size=256MB --no-snapshot \
@@ -73,5 +107,5 @@ for name in scalar rvv vdot vdotacc; do
 done
 status=0
 for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-python3 check_model.py "$out" || status=1
+check_selected || status=1
 exit "$status"

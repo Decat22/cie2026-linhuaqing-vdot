@@ -1,5 +1,7 @@
 import unittest
-from check_model import validate
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from check_model import report, validate
 
 
 class ModelLogTests(unittest.TestCase):
@@ -23,6 +25,17 @@ class ModelLogTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             validate(text, "0", 3, self.tokens)
         self.assertEqual(validate(text, "0", 3, self.tokens, rtl=False), (523, 417))
+
+    def test_report_accepts_selected_backend_subset(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scalar.log").write_text(self.good.replace("BEGIN 3", "BEGIN 0").replace("PASS 3", "PASS 0"))
+            (root / "scalar.exit").write_text("0\n")
+            report(root, backends=("scalar",))
+            with self.assertRaises(ValueError):
+                report(root, backends=())
+            with self.assertRaises(ValueError):
+                report(root, backends=("scalar", "scalar"))
 
 
 if __name__ == "__main__":
