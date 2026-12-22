@@ -22,7 +22,12 @@ fi
 if [[ "$scalar_tile" == 0 ]]; then : > "$src/selection.inc"; else
     printf '#define SCALAR_TILE %s\n' "$scalar_tile" > "$src/selection.inc"
 fi
-printf 'SCALAR_TILE=%s\n' "$scalar_tile" > "$out/build-config.txt"
+sum_pair=${RMS_SUM_PAIR:-0}
+case "$sum_pair" in
+    0|1) export RMS_SUM_PAIR="$sum_pair" ;;
+    *) echo 'RMS_SUM_PAIR must be 0 or 1' >&2; exit 2 ;;
+esac
+printf 'SCALAR_TILE=%s\nRMS_SUM_PAIR=%s\n' "$scalar_tile" "$sum_pair" > "$out/build-config.txt"
 backend_names=(scalar rvv vdot vdotacc)
 if [[ -n "${RUN_BACKENDS:-}" ]]; then
     IFS=, read -r -a selected_backends <<< "$RUN_BACKENDS"

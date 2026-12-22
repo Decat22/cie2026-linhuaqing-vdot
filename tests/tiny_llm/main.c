@@ -140,7 +140,16 @@ static uint64_t scalar_sum_sq(const int16_t *x) {
 }
 
 static void rmsnorm_quant_i8(BackendKind kind, const int16_t *x, const int8_t *weight, int8_t *out) {
-    uint64_t sum_sq = kind == BACKEND_SCALAR ? scalar_sum_sq(x) : cie_sum_sq64(x);
+    uint64_t sum_sq;
+    if (kind == BACKEND_SCALAR) {
+        sum_sq = scalar_sum_sq(x);
+    } else {
+#if defined(RMS_SUM_PAIR) && RMS_SUM_PAIR
+        sum_sq = cie_sum_pair64(x);
+#else
+        sum_sq = cie_sum_sq64(x);
+#endif
+    }
     uint32_t mean_sq = (sum_sq >> 6) + 1u;
     uint32_t rms = isqrt_u32(mean_sq);
     if (kind != BACKEND_SCALAR) {

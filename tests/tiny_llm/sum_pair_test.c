@@ -2,7 +2,6 @@
 #include "../../sw/include/xs_vdot.h"
 #include "post.h"
 
-extern uint64_t cie_sum_pair64(const int16_t *);
 static int16_t x[64] __attribute__((aligned(64)));
 static uint32_t cycles[8][2];
 
