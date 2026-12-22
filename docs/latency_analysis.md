@@ -4,8 +4,8 @@
 
 | 层次 | 数值 | 来源 | 性质 |
 |---|---|---|---|
-| 功能单元内部延迟 | **2 拍** | FST 波形，23844→23848 ps | 实测 |
-| 单次点积的依赖链延迟（vdot） | **6.03 拍** | 依赖链实验 | 实测 |
+| 功能单元内部延迟（`vdot.vv` / `vdotacc.vv`） | **2 拍** | FST 波形，23844→23848 ps（`CertainLatency(2)`） | 实测 |
+| 单次点积的依赖链延迟（`vdot.vv`） | **6.03 拍** | 依赖链实验 | 实测 |
 | 单次点积的依赖链延迟（RVV 基线） | **21.69 拍** | 依赖链实验 | 实测 |
 | **延迟加速比** | **3.60×** | 上两行相除 | 实测 |
 
@@ -60,10 +60,13 @@ vsetivli    zero, 8, e8, mf2, ta, ma
            Vimac.io_out_bits_res_data = 0x...00020000
 ```
 
-（fuOpType 与结果值另见 `vdot_official8_signal_scan.txt` 23844/23846/23848，
-该扫描不含 valid 位，故 valid 序列以 `wave_evidence.txt` 为准。）
+（fuOpType 与结果值另见 `vdot_official8_wave_evidence.txt` 记录的 FST 波形采样。）
 
 FST 时间戳步长恒为 2 ps，即时钟周期 2 ps。23844 → 23848 = **2 拍**，与 `VimacCfg` 的 `CertainLatency(2)` 一致。
+
+### 2.2 与 `vdotacc.vv`（`fuOpType = 0x0e1`）的关系
+
+在终版 `VIMacU.scala`（`vdot_acc_csa_pipe2`）中，`vdotacc.vv` 将 32 位 `old_vd[31:0]` 直接注入同一棵两级融合 CSA 压缩树，因此其**功能单元内部延迟同样为 `CertainLatency(2)`（2 拍）**。在连续多块归约场景（如 `tests/gemv/` 第 4 档与 `tests/tiny_llm/` 的 4 行分块点积内核）中，它消除了循环内的 `vadd.vv` 归约指令与 `vsetivli` 切换开销，使多块点积的真实数据依赖链进一步缩短为纯 `vdotacc.vv` 链。
 
 ---
 
@@ -109,8 +112,8 @@ SAMPLE_0_BASELINE_CHAIN_CYCLES=743
 仿真器是**确定性**的：同一份二进制跑三个独立样本，三条链的周期数完全一致 ——
 `VADD` = `49 / 49 / 49`，`VDOT` = `242 / 242 / 242`，`BASELINE` = `743 / 743 / 743`。
 原始日志见 `tests/results/STEP8A_LATENCY_RUN.log`（27482 行），
-摘要见 `STEP8A_LATENCY_SUMMARY.txt`。三个样本给的是同一个数，所以这里报单值而非区间；
-但仍然只覆盖 32 次迭代的规模，见 `LIMITATIONS.md` §3。
+可通过 `bash scripts/run.sh report` 复算，或在运行 `bash tests/latency/run_latency.sh` 时生成 `tests/latency/STEP8A_LATENCY_SUMMARY.txt`。三个样本给的是同一个数，所以这里报单值而非区间；
+本实验覆盖 32 次迭代 × 3 样本的规模。
 
 （仿真速度约 250 周期/秒，完整 5 样本 × 256 迭代的单次运行要一个多小时；本实验把迭代数降到 32、
 样本数降到 3 以适配这个速度，三个样本结果完全一致。降低迭代数只影响除法精度，不影响比值。）

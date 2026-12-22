@@ -1,79 +1,50 @@
-# vdot.vv 设计取舍与扩展路径分析
+# `vdot.vv` / `vdotacc.vv` 设计取舍与扩展路径分析
 
-本文补充说明 `vdot.vv` 实现中的微架构取舍，并给出向其他向量指令与更高 SEW/VLEN 扩展的可行路径。本文不复述功能语义（见《设计文档》），只讨论**为什么这样设计**与**还能怎么扩**。
+本文说明香山昆明湖 V2 中 `vdot.vv` 与 `vdotacc.vv` 实现的微架构取舍、合法性约束、物理综合表现，以及向其他向量指令与更高 SEW/VLEN 扩展的可行路径。
 
 ---
 
-## 1. 为什么采用平衡归约树，而不是串行累加链
+## 1. 为什么采用两级融合 Baugh-Wooley + TDM Dadda CSA，而不是独立乘法器与平衡树/串行链
 
-### 1.1 两种结构
+### 1.1 三代数据通路演进
 
-8 项 int8 乘积求和，最直观的写法是串行累加：
+8 项 INT8 乘积求和（以及 `vdotacc.vv` 的 32 位 `old_vd[31:0]` 累加）在硬件上有三种典型组织方式：
 
-```scala
-// 串行链（未采用）
-var acc = 0
-for (i <- 0 until 8) acc = acc + products(i)
-```
+1. **串行累加链（`baseline_unit`，未采用）**：8 个独立 8×8 乘法器（含 8 条局部进位传播加法器 CPA）后接 7 级串联加法器（7 条 CPA），共 **15 条 CPA**，通用门级最长路径达 **62 级**。
+2. **两级/单拍平衡归约树（`vdot_unit` / `vdot_unit_pipe2`，早期原型）**：将 7 个加法器重排为 3 级二叉树，通用门级路径降至 **45 级**（单拍）或 **31 级**（朴素两级流水），但仍保留 **15 条独立 CPA**，且未融合 `old_vd[31:0]` 累加。
+3. **两级融合 Baugh-Wooley + 延时平衡（TDM）Dadda CSA + 单 29 位 Sklansky CPA（`vdot_acc_csa_pipe2`，终版 `VIMacU.scala:68-235`）**：
+   - 将 8 个有符号 INT8×INT8 乘法器展开为统一 Baugh-Wooley 部分积阵列，并把 `vdotacc.vv` 的 32 位 `old_vd[31:0]` 与全局符号修正偏置 `0xFFFC0800`（$= 2^{32} - 2^{18} + 2^{11}$）直接注入同一棵 CSA 进位保留树。
+   - 配合 `VimacCfg` 的 `CertainLatency(2)` 流水线划分：
+     - **Stage 0**：将第 0–19 列（8×8 Baugh-Wooley 部分积 + $2^{11}$ + `old_vd[18:0]`）从最大列高 65 压缩至 6（其中第 0–2 列直接压成单比特最终和），寄存器边界仅需 133 个触发器（含 CSA 压缩总线、高 13 位 `old_vd[31:19]` 与结果寄存器）。
+     - **Stage 1**：注入全局偏置高段 `0xFFFC0000` 与 `old_vd[31:19]`，继续压缩至列高 2，最后由**唯一一条 29 位 Sklansky 并行前缀 CPA**（作用于第 3–31 列）完成最终求和。
 
-本项目采用三级平衡归约树（`VIMacU.scala:85-99`）：
+### 1.2 关键差异：消除 14/15 条 CPA 进位链
 
-```scala
-private val vdotProducts = (0 until 8).map { i =>
-  val a = vs1(8 * i + 7, 8 * i).asSInt
-  val b = vs2(8 * i + 7, 8 * i).asSInt
-  a * b
-}
+| 结构 | 独立 CPA 链数 | 通用门级单元数 | 通用门级路径级数 | NanGate45 面积导向 (`µm²`) | NanGate45 NLDM 关键路径 (`ps`) |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `baseline_unit`（串行链） | 15 | 4,262 | 62 | 4,173.54 | 1,883.15（`&nf`） |
+| `vdot_unit`（单拍平衡树） | 15 | 4,192 | 45 | 4,248.29 | 1,343.98（`&nf`） |
+| `vdot_unit_pipe2`（朴素两级流水） | 15 | 4,469 | 31 | 5,023.94 | 1,023.01（`&nf`） |
+| `vdot_unit_csa_pipe2`（纯 `vdot.vv` 两级融合 CSA，104 FFs） | **1** | **3,340** | **18** | **3,892.91** | **963.69**（1.04 GHz） |
+| **`vdot_acc_csa_pipe2`（`VIMacU.scala` 终版 `vdot+vdotacc`，133 FFs）** | **1** | **3,623** | **18** | **4,271.96** | **1,195.66**（836 MHz） |
 
-private val vdotSumL1 = (0 until 4).map { i =>
-  vdotProducts(2 * i) +& vdotProducts(2 * i + 1)
-}
-private val vdotSumL2 = (0 until 2).map { i =>
-  vdotSumL1(2 * i) +& vdotSumL1(2 * i + 1)
-}
-private val vdotSum = vdotSumL2(0) +& vdotSumL2(1)
-```
-
-### 1.2 关键差异：加法器级数
-
-| 结构 | 加法器级数 | 单级最大扇入 |
-|---|---|---|
-| 串行链 | 7 级 | 2（但有 7 级串行依赖） |
-| 平衡树 | **3 级** | 2 |
-
-这才是 `vdot` 相对软件实现能拿到加速的结构性原因：**组合逻辑深度从 7 级降到 3 级**。串行链虽然加法器数量相同（都是 7 个），但关键路径长了一倍多，会直接压低功能单元的高频能力。
-
-需要说明的是：本项目的 `VimacCfg` 采用 `CertainLatency(2)`，功能单元整体延迟由流水线配置决定（见 `VIMacU.scala:109` 的注释），因此**树形结构带来的组合深度收益在 2 级流水下部分被吸收**。这解释了为什么阶段三实测的"compute speedup 4.77x"主要来自**指令数压缩**（5 条 RVV 指令 → 1 条 vdot），而不是功能单元延迟本身。这个区分在阶段三的 `STEP7E_PHASE3_PERFORMANCE_FINAL_INTERPRETATION.txt` 中已明确标注。
-
-### 1.3 位宽增长设计
-
-树的每一级用 `+&`（扩展加法），位宽逐级增长：
-
-```
-乘积：int8 × int8 → 16 位（有符号）
-L1：  16 + 16      → 17 位
-L2：  17 + 17      → 18 位
-L3：  18 + 18      → 19 位
-```
-
-19 位足以容纳极值：`8 × (-128) × (-128) = 131072`，需要 **19 位**有符号（18 位有符号上限只有 131071，装不下 +131072），设计正好取 19 位。最终收窄到 32 位（`VIMacU.scala:101-102`）以满足架构定义。
-
-**这个位宽推演是设计文档必须写清楚的部分**：如果直接在 16 位上累加，`8 × 127 × 127 = 129032` 会溢出成 `-2040`（129032 − 131072），边界测试会失败。项目选 `+&` 而非 `+`，正是为了避免这个静默溢出。
+结构收益清晰：**把 15 条进位传播链压成 1 条**，同时通过 TDM（按信号到达深度排序的 Dadda 压缩）对齐到达时间，使通用门级路径深度从 62 级降至 **18 级（−71.0%）**。统一复跑流程下，纯 `vdot` 与融合累加版本的 NanGate45 NLDM 估算延迟分别为 **963.69 ps** 和 **1,195.66 ps**；后者面积为 **4,271.96 µm²**，比纯点积两级 CSA 高 **9.7%**。该估算不包含布线寄生与时钟不确定度。`VIMacU.scala` 实施双向操作数门控：非点积周期冻结 `vdot` CSA 输入，点积周期门控 `VIMac64b` 的 `fire` 信号。
 
 ---
 
 ## 2. 为什么旁路 MGU，而不是修改 MGU
 
-### 2.1 两种接入方式
+### 2.1 接入方式对比
 
-`VIMacU` 原有写回路径是 `mgu.io.out.vd`（逐元素写回）。接入 `vdot` 有两条路：
+`VIMacU` 原有写回路径是 `mgu.io.out.vd`（逐元素写回）。接入 `vdot.vv` 与 `vdotacc.vv` 有两条路：
 
-**方案 A：改 MGU 内部逻辑**，让它在遇到 `vdot` 时输出归约结果。
-**方案 B（本项目采用）：在 `VIMacU` 外壳用 Mux 旁路。**
+- **方案 A：改 MGU 内部逻辑**，让它在遇到 `vdot` 类指令时输出归约结果。
+- **方案 B（本项目采用）：在 `VIMacU` 外壳用 Mux 旁路**（`rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala:318-342`）：
 
 ```scala
 private val outIsVDot = VDotType.isVDot(outCtrl.fuOpType)
-private val outVDotIllegal = outVecCtrl.vsew =/= VSew.e8
+private val outVDotLmulLegal = (outVecCtrl.vlmul === VLmul.m1) || (outVecCtrl.vlmul === VLmul.mf2)
+private val outVDotIllegal = (outVecCtrl.vsew =/= VSew.e8) || !outVDotLmulLegal || (outVl < 8.U)
 
 io.out.bits.res.data := Mux(outIsVDot, vdotResult, mgu.io.out.vd)
 
@@ -84,114 +55,77 @@ io.out.bits.ctrl.exceptionVec.get(ExceptionNO.illegalInstr) := Mux(
   outIsVDot, outVDotIllegal, mgu.io.out.illegal)
 ```
 
-（`VIMacU.scala:194-213`）
-
-### 2.2 取舍理由
+### 2.2 取舍理由与完整性保障
 
 | 维度 | 方案 A（改 MGU） | 方案 B（外壳旁路） |
-|---|---|---|
-| 对上游代码的侵入 | 大，需改 MGU 内部状态机 | 小，仅新增 Mux 与常量 |
-| 回归风险 | 高，MGU 是 `vmul` 等指令的公共路径 | 低，`outIsVDot=false` 时原路径完全不变 |
-| 可回退性 | 差 | 好，删除新增代码即恢复 |
-| 面积开销 | 复用 MGU 的部分逻辑 | 新增 8 乘法器 + 7 加法器 |
+| --- | --- | --- |
+| 对上游代码的侵入 | 大，需改 MGU 内部状态机 | 小，仅新增 Mux 与旁路检查 |
+| 回归风险 | 高，MGU 是 `vmul`/`vmacc` 等指令公共路径 | 低，`outIsVDot=false` 时原路径零行为变化 |
+| 可回退性 | 差 | 好，删除旁路逻辑即恢复 |
+| 面积与验证代价 | 复用部分 MGU 逻辑，但验证耦合深 | 独立 CSA 数据通路（45nm 面积仅 4,271.96 µm²），可单独做形式化证明 |
 
-**方案 B 的核心理由是隔离性**：`MGU` 服务所有向量乘法类指令，改动它会波及 `vmul.vv`、`vmacc` 等一大批指令的验证。旁路方案保证 `outIsVDot` 为假时**零行为变化**，这在工程上是更稳妥的取舍。
+### 2.3 `FuOpType` 编码与译码源操作数控制
 
-代价是面积：8 个 int8 乘法器 + 7 个加法器独立于 MGU 存在。这部分开销可以用 Yosys 通用门级综合量化：整条 vdot 数据通路（含乘法器与三级加法树）为 **3,736 个等效门**，作为对照的串行累加链实现为 3,806 个。也就是说，采用平衡树不仅没有付出面积代价，反而比串行链略省 1.8%。相对香山整核的规模，这部分属于可接受范围。
+`rtl/src/main/scala/xiangshan/backend/decode/VDotType.scala` 定义了两个编码：
 
-**注意**：这一取舍与设计文档原有表述存在措辞冲突。原表述为「VDOT 被送入现有 VIMac 执行通路」，实际是**在不修改 MGU 的前提下于 `VIMacU` 外壳新增独立数据通路**。准确的说法是"复用了 `VIMacU` 这个功能单元外壳与它的译码/发射链路，但数据通路是新增的"。
+- `VDotType.vdot = BitPat("b011100000")`（`funct7=0x01`）
+- `VDotType.vdotacc = BitPat("b011100001")`（`funct7=0x03`）
 
-### 2.3 FuOpType 编码的不新增功能单元
+`VimacType` 的字段布局为 `[8:7] pad`、`[6] vs2 signed`、`[5] vs1 signed`、`[4] old vd signed`、`[3] widen`、`[2:0] opcode`。高位 `pad = 01` 与所有标准 `VimacType` 完全正交，`VDotType.isVDot(fuOpType)` 通过 `fuOpType(8, 1) === "b01110000".U(8.W)` 统一识别两条指令，无需改动 `FuConfig` 分派表。
 
-`VDotType.vdot = BitPat("b011100000")`，注释说明：
+在 `VecDecoder.scala:195-198` 中：
+- `VDOT_VV` 配置 `src3 = SrcType.X`（不读旧目的寄存器，避免虚假写后读依赖）；
+- `VDOTACC_VV` 配置 `src3 = SrcType.vp`（强制读取 `old_vd` 参与乱序重命名与唤醒，保证 `vdotacc.vv` 累加链的 RAW 依赖正确性）。
 
-> `01_110_0_000` keeps the low 7 bits identical to signed vmul, while using the otherwise-unused upper pad bits to distinguish VDOT.
-
-`VimacType` 的字段布局是 `[8:7] pad`、`[6] vs2 signed`、`[5] vs1 signed`、`[4] old vd signed`、`[3] widen`、`[2:0] opcode`。低 7 位 `110_0_000` 与 signed `vmul` 完全一致，因此**不需要在功能单元分派表中新增条目**——`VIMacU` 本来就会接收这类 FuOp，只是在内部按高位的 `01` 分流。
-
-这是一个实现上的小技巧：**用寄存器位的冗余空间做特征位**，避免动 `FuConfig` 的分派逻辑。
+同时，合法性检查在**译码阶段**（`VecDecoder` 捕获 `VS == Off`、`vill == 1`、`vm == 0`、`vstart != 0` 与 `LMUL > m1` 寄存器组未对齐，上报 `mtval = instr`）与**执行写回阶段**（`VIMacU` 捕获 `SEW != e8`、`LMUL ∉ {m1, mf2}`、`vl < 8`，上报 `mtval = 0`）严格分层，与 `sim/NEMU_PHASE3_VDOT_FINAL.patch` 逐项对齐，并通过 `tests/exceptions_and_spec/` 的 62 组异常与乱序分支投机冲刷测试验证。
 
 ---
 
 ## 3. 扩展路径
 
-### 3.1 扩展到 SEW=16（vdot 的 16 位版本）
+### 3.1 扩展到 SEW=16
 
-当前实现固定按 `8*i+7, 8*i` 切片，SEW=16 时需改为 `16*i+15, 16*i`，且项数从 8 变为 4（VLEN=128 时每寄存器只有 8 个 16 位元素，取低 4 个或全部 8 个取决于规格）。
+当前实现固定按 `8*m+7, 8*m` 切片（`vdotTerms = 8`）。若扩展至 `SEW=16`：
 
-**改动点**：
+| 位置 | 当前（`SEW=8`） | `SEW=16` 扩展 |
+| --- | --- | --- |
+| 源切片 | `8*m+7, 8*m` | `16*m+15, 16*m` |
+| 乘积项数 | 8 | 8（`VLEN=128` 全用）或 4 |
+| Baugh-Wooley 阵列 | 8 个 8×8 阵列 | 8 个 16×16 阵列 |
+| 最终位宽 | 19 位累加 → 32 位输出 | 35 位求和 → 需决定饱和/截断到 32 位或扩至 64 位 |
+| `outVDotIllegal` | `vsew =/= VSew.e8` | `vsew =/= VSew.e8 && vsew =/= VSew.e16` |
 
-| 位置 | 当前 | SEW=16 版本 |
-|---|---|---|
-| `vdotProducts` 切片 | `8*i+7, 8*i` | `16*i+15, 16*i` |
-| 项数 | 8 | 8（VLEN=128 全用）或 4 |
-| 乘积位宽 | 16 | 32 |
-| 树级数 | 3（8 项） | 3（8 项） |
-| 最终位宽 | 19 | 35 → 需收窄到 32 或扩展架构定义 |
-| `outVDotIllegal` | `vsew =/= e8` | `vsew =/= e8 && vsew =/= e16` |
+**核心难点在规格定义**：`int16 × int16` 的 8 项求和需要 35 位才能无溢出容纳极值，超出了 32 位结果槽位。这属于架构语义取舍而非硬件难点。
 
-**关键难点是位宽**：int16×int16 的乘积是 32 位，8 项求和需 35 位，超出 32 位架构结果宽度。这需要规格层面决定：是允许溢出（saturate / wrap），还是把结果宽度扩到 64 位并占用 `vd[63:0]`。**这不是实现问题，是规格问题**，也是本项目当前只做 SEW=8 的合理理由。
+### 3.2 项数参数化（当前 `vdotTerms = 8`）
 
-### 3.2 项数参数化（当前硬编码 8）
-
-当前 `(0 until 8)`、`0.U(96.W)`、`8*i+7` 三处字面量硬编码。参数化的改法：
-
-```scala
-// 引入配置参数
-class VDotConfig(terms: Int = 8) extends ...
-private val vdotProducts = (0 until terms).map { i => ... }
-private val clearWidth = 128 - 32   // 96，与项数无关
-private val treeLevels = log2Ceil(terms)
-```
-
-**收益**：可复用于项数不同的变体（如 4 项、16 项）。
-**成本**：位宽推导需从常量变成函数（`terms × 127 × 127` 的位宽随 terms 变），Chisel 的 `+&` 会自动扩位，但最终收窄到 32 位时需要显式检查是否溢出。
-
-**这一项是低风险改动**，不涉及功能单元结构，只影响参数化程度。
+当前 `VIMacU.scala:91-92` 已抽出 `vdotTerms = 8` 与 `vdotClearWidth = dataWidth - 32`，但 Stage 0/1 的 Dadda 列高序列 `Seq(63, 42, 28, 19, 13, 9, 6)` 与偏置常量 `0xFFFC0800` 针对 8 项 8×8 乘法定制。若需支持 4 项或 16 项变体，可由 Scala 生成器按 `terms` 自动计算各列初始高度、Dadda 目标序列与全局符号偏置常量。
 
 ### 3.3 VLEN=256 / 512
 
-VLEN 扩展对本实现**影响很小**，因为语义规定只取**低 8 个元素**，与 VLEN 无关。改动点：
+由于语义固定取低 8 个元素，更高 `VLEN` 对计算阵列零影响：`VIMacU.scala:92` 已使用 `private val vdotClearWidth = dataWidth - 32`（`VLEN=128` 时清零 96 位，`VLEN=256` 时自动变为 224 位），Baugh-Wooley + CSA + 29 位 Sklansky CPA 无需任何结构修改。
 
-| 位置 | 改动 |
-|---|---|
-| `Cat(0.U(96.W), vdotSum32)` | `96` 改为 `VLEN - 32`（VLEN=256 时 224） |
-| 源切片 | 不变（仍取低 8 字节） |
-| 乘法器/加法树 | **不变** |
+### 3.4 扩展到其他向量归约/融合指令
 
-也就是说，**VLEN 扩展只是清零位宽的变化，计算逻辑完全不动**。这是本设计的一个潜在优势：语义定义在"低 8 元素"上，天然与 VLEN 解耦。
-
-### 3.4 扩展到其他向量指令
-
-本项目的接入模式（`VecDecoder` 新增 `BitPat` → `OPIVV(FuType, FuOpType)` → 在目标功能单元内用 Mux 旁路）**可复用**于其他自定义归约类指令，例如：
-
-- `vsum.vv`（向量求和归约）
-- `vmaxred.vv`（向量最大值归约）
-- `vdot.vx`（点积，第二个操作数为标量）
-
-这些指令的共同点是"多元素输入、单元素输出"，与 `vdot` 的落位方式一致：只需要在 `VecDecoder` 加一条 `BitPat`，在功能单元内加一条独立数据通路 + Mux，不需要改分派表。
+`vdotacc.vv` 本身即证明了该接入模式的可扩展性：在 `VecDecoder` 中按需设置 `src3`（`SrcType.X` 或 `SrcType.vp`），并在 `VIMacU` 的 CSA 压缩树中注入额外操作数，无需新增功能单元分派表或修改 MGU。相同模式可直接复用于 `vdotu.vv`（无符号点积）、`vdotsu.vv`（混合符号点积）或 `vsum.vv` 等多输入单输出归约指令。
 
 ---
 
-## 4. 局限性说明
+## 4. 当前边界与工程说明
 
-为保持诚实，以下问题在本实现中**未解决**：
-
-1. **未处理 `vl` / `vstart` / `LMUL`。** 当前实现假定 `vl=8`、`vstart=0`，超出即按非法指令处理（`outVDotIllegal` 只检查 `vsew`）。严格来说应补充 `vl =/= 8 && vl =/= 0` 的检查，或明确声明本指令只支持 `vl=8`。
-2. **未做参数化。** 三处字面量硬编码，见 3.2 节。
-3. **单指令延迟已测（第二轮补充）。** FU 内部 2 拍（FST 23844→23848 ps）、依赖链 6.03 拍、延迟加速比 3.60×，见 `docs/latency_analysis.md`。阶段三原文档只测了吞吐（4.77×），两轮口径不同、不可互换。
-4. **工艺级面积未量化。** 8 乘法器 + 7 加法器的相对面积已通过 Yosys 通用门级综合测得（见 `synthesis/SYNTHESIS_ANALYSIS.md`：3,736 等效门 vs 串行链 3,806），但**未接入工艺库**，因此没有 µm²、ns 或频率数字。
-
-以上四项中，第 1、2 项是可以低成本补的；第 3、4 项需要重新实验，超出本次提交范围。
+1. **架构契约严格限定于 `SEW=e8`、`LMUL ∈ {m1, mf2}`、`vl ≥ 8`、无掩码（`vm=1`）、`vstart=0`**：超出契约的组合均按非法指令触发精确异常（已由 `tests/exceptions_and_spec/` 62 组用例与 `NEMU_PHASE3_VDOT_FINAL.patch` 联合验证）。
+2. **形式化与百万周期仿真验证范围**：7 个硬件变体（含 `vdot_acc_csa_pipe2`）已通过 1,000,000 周期 Verilator 联合仿真（`VERILATOR_1M_ALL_PASS`）、1,031 组 Icarus Verilog 回归（`PASS=1031 FAIL=0`），以及 Yosys SAT + ABC CEC 的 5 项数学形式化等价证明（`docs/synthesis/FORMAL_EQUIV_RESULT.txt`：`ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT`）。
+3. **45nm 工艺综合口径**：`docs/synthesis/SYNTHESIS_ANALYSIS.md` 给出了 NanGate45 标准单元库面积与 ABC NLDM `stime -p` 静态时序（`WireLoad = "none"`，不含后端布线寄生与时钟不确定度）。
+4. **软件端 4 档 GEMV 与 Mini-LLM 实测**：3 档 GEMV 对比数据（`1345.67 / 630.00 / 475.67` 周期）已在香山仿真器完成实测；新增第 4 档 `vdotacc.vv` GEMV（`tests/gemv/`）与 2 层 INT8 Llama Mini-LLM（`tests/tiny_llm/`）待在 Linux 仿真环境通过 `bash scripts/run_all_linux.sh`（配合 `RUN_TINY_LLM=1`）采集完整周期日志。
 
 ---
 
 ## 5. 小结
 
 | 设计点 | 取舍 | 收益 | 代价 |
-|---|---|---|---|
-| 平衡归约树 vs 串行链 | 选平衡树 | 关键路径 45 级 vs 62 级（−27.4%），面积还省 1.8% | 无 |
-| 外壳旁路 vs 改 MGU | 选旁路 | 对 `vmul` 等指令零影响 | 新增独立数据通路面积 |
-| 高位特征位 vs 新分派条目 | 选特征位 | 不动 `FuConfig` 分派表 | 编码空间被占用 2 位 |
-| 硬编码 8 项 vs 参数化 | 选硬编码 | 实现简单、易验证 | 扩展性差（3.2 节给出改法） |
-| 仅支持 SEW=8 | 限于规格 | 避免 35 位溢出问题 | 无法覆盖 16 位场景（3.1 节分析） |
+| --- | --- | --- | --- |
+| 融合 Baugh-Wooley + TDM Dadda CSA vs 独立乘法/树 | 选两级融合 CSA + 单 29 位 Sklansky CPA | 逻辑深度 18 级 vs 62 级（**−71.0%**）；融合累加版本 NLDM 估算为 1,195.66 ps vs 1,829.62 ps 基线 | Dadda 压缩序列与全局偏置针对 8 项定制 |
+| 外壳旁路 vs 改 MGU | 选旁路 | 对 `vmul`/`vmacc` 等标准指令零影响，可独立形式化证明 | 新增独立数据通路（45nm 面积 4,271.96 µm²） |
+| 高位特征位 + `src3` 显式区分 | `VDotType.vdot`（`SrcType.X`）/ `vdotacc`（`SrcType.vp`） | 不动 `FuConfig` 分派表，同时保证 `vdotacc` OoO RAW 依赖 | 占用 `VimacType` 高位 `pad = 01` |
+| 译码/执行分层合法性检查 | 译码查对齐/`vm`/`vstart`/`vill`，执行查 `SEW`/`LMUL`/`vl` | 与 RVV 1.0 及 NEMU 精确异常模型 100% 对齐 | 非 `e8` 或 `vl < 8` 场景触发 `EX_II` |
+| 仅支持 `SEW=8` | 限于 32 位结果槽位规格 | 避免 `SEW=16` 35 位求和溢出语义分歧 | 暂不覆盖 16 位点积场景 |

@@ -2,7 +2,7 @@
 
 [2026 CIE 全国 RISC-V 高水平创新及应用大赛 · 香山社区赛道](https://rv.cie.org.cn/direction?id=8)
 
-面向边缘端大语言模型推理，在香山昆明湖 V2 的向量乘加单元中扩展 `vdot.vv`。一条指令完成 8 对有符号 INT8 元素的乘法与求和。项目以标准 RVV 指令序列为基线，通过 NEMU 与 RTL 差分测试验证结果，并测量连续依赖计算的延迟。
+面向边缘端大语言模型推理，在香山昆明湖 V2 的向量乘加单元（`VIMacU`）中扩展 `vdot.vv` 与 `vdotacc.vv` 两条自定义指令，单条指令完成 8 对有符号 INT8 元素的乘法与归约（`vdotacc.vv` 同步完成 32 位 `old_vd[31:0]` 模 $2^{32}$ 累加）。项目以标准 RVV 指令序列为基线，通过 NEMU 与 RTL 差分测试、百万周期 Verilator 仿真与 5 项 Yosys/ABC 数学形式化证明验证正确性，并在延迟、吞吐、边缘 LLM GEMV 与 45nm 工艺库综合上完成量化评估。
 
 ## 赛题要求与评分
 
@@ -14,35 +14,50 @@
 
 其余 40 分包括可行性 20 分、探索性 10 分、创新性 10 分。评审关注向量单元复用、用例覆盖、协同仿真原理、延迟分析，以及数据通路优化与[扩展能力](docs/vdot_design_tradeoffs_and_extensibility.md)。
 
-## 指令与验证
+## 指令、微架构与验证
 
-在 `VLEN=128`、`SEW=8` 时，两个源寄存器各取低 8 个字节，按有符号数逐项相乘。三级加法树将 8 项乘积归约成一个有符号结果，写入 `vd[31:0]`，高 96 位清零。[汇编用例](sw/vdot/vdot.S) 中的 `vdot.vv v10, v8, v9` 编码为 `0x0294050B`。
+在 `VLEN=128`、`SEW=8`、`LMUL ∈ {m1, mf2}`、`vl ≥ 8`（且 `vm=1`、`vstart=0`、`!vill`、`VS ≠ Off`）条件下，两条指令均取 `vs1` 与 `vs2` 的低 8 个有符号 INT8 元素相乘并求和（`dot8`），写入 `vd[31:0]` 并将高 96 位 `vd[127:32]` 清零：
 
-- **功能测试**覆盖正数、负数、极值、混合符号和高半区干扰。两组输入仅改变高 8 字节时，点积应保持为 127。
-- **协同仿真**由 NEMU 独立计算参考结果，通过 DiffTest 对照 RTL 的提交状态。[非法指令用例](tests/illegal_e16/) 检查 SEW 为 16 时的异常行为。
-- **性能对比**采用 `vwmul.vv` 和 `vwredsum.vs` 实现等价点积。依赖链实验分别测量加法链、点积加法链和基线加法链，再扣除公共加法开销。
+- `vdot.vv`（`funct7=0x01`，如 `vdot.vv v10, v8, v9` 编码为 `0x0294050B`）：`vd[31:0] = dot8`
+- `vdotacc.vv`（`funct7=0x03`，如 `vdotacc.vv v10, v8, v9` 编码为 `0x0694050B`）：`vd[31:0] = (old_vd[31:0] + dot8) mod 2^32`
+
+在微架构上，[`VIMacU.scala`](rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala)（与 [`vdot_acc_csa_pipe2.v`](docs/synthesis/vdot_acc_csa_pipe2.v) 严格结构同构）采用 **2 级流水融合 Baugh-Wooley + 延时平衡（TDM）Dadda 进位保留树（CSA）+ 全局偏置 `0xFFFC0800` + 单条 29 位 Sklansky 并行前缀加法器（CPA）**（133 个触发器、18 级通用逻辑深度），将 8 路乘法与 32 位 `old_vd` 累加融合为单条进位传播链，在 `CertainLatency(2)` 内完成。
+
+- **功能与边界测试**：[基础边界测试](sw/vdot/) 覆盖正数、负数、极值（`8 × (-128) × (-128) = 131072`）、混合符号和高半区干扰；[软件内联头文件](sw/include/xs_vdot.h) 提供 `vdot.vv` / `vdotacc.vv` 封装与向量点积内核。
+- **异常与投机冲刷测试**：[62 组异常与乱序恢复测试](tests/exceptions_and_spec/)（含 `SEW`/`LMUL`/寄存器组未对齐/`vl < 8`/`vstart ≠ 0`/`vill = 1`/`vm = 0`、异常后恢复、$2^{32}$ 回绕及分支误预测投机冲刷）与 [非法 e16 用例](tests/illegal_e16/)。
+- **协同仿真与端到端负载**：NEMU 独立计算参考结果并通过 DiffTest 对照 RTL 提交状态；[4 档边缘 LLM GEMV](tests/gemv/) 与 [2 层 INT8 Llama Mini-LLM 自回归推理基准](tests/tiny_llm/)（94,720 个 INT8 权重、46,592 次 `dot8` 运算、4 后端比特级一致校验）已集成。
 
 | 实测维度 | 标准 RVV 基线 | 自定义指令 | 加速比 / 收益 |
 | --- | ---: | ---: | --- |
-| [依赖链延迟](tests/results/STEP8A_LATENCY_RUN.log)（周期/次） | 21.69 | 6.03 | **3.60×** |
-| [独立运算稳态开销](tests/results/STEP7D_PERFORMANCE_SAMPLES.csv)（周期/次） | 5.0117 | 1.0508 | **4.77×** |
+| [依赖链延迟](tests/results/STEP8A_LATENCY_RUN.log)（`vdot.vv`，周期/次） | 21.69 | 6.03 | **3.60×** |
+| [独立运算稳态开销](tests/results/STEP7D_PERFORMANCE_SAMPLES.csv)（`vdot.vv`，周期/次） | 5.0117 | 1.0508 | **4.77×** |
 | [16×64 INT8 GEMV](tests/results/gemv_direct/gemv_run.log)（朴素 / 分块 RVV 与融合累加，周期） | 1349.00 / 638.33 | 275.33 | **4.90× / 2.32×** |
-| [45nm 数据通路 PPA](docs/synthesis/SYNTHESIS_ANALYSIS.md)（NanGate45 硅面积 / NLDM 延迟） | 4,165.56 µm² / 1,883.15 ps | 3,951.16 µm² / 882.93 ps | **延迟 −53.1%，面积 −5.1%** |
+| [45nm PPA（纯 `vdot.vv`：`vdot_unit_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（104 FFs，NanGate45 NLDM） | 4,173.54 µm² / 1,829.62 ps | 3,892.91 µm² / 963.69 ps | **估算延迟 −47.3%，面积 −6.7%** |
+| [45nm PPA（`vdot+vdotacc`：`vdot_acc_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（133 FFs，3,437 单元 / 18 级） | 4,173.54 µm² / 1,829.62 ps | 4,271.96 µm² / 1,195.66 ps | **估算延迟 −34.6%，面积 +2.4%** |
 
 [调度实验与复现方法](docs/gemv_optimization.md)记录了两轮各七组方案。三个输入种子下，原双行和最终四行融合内核的 18 次配对测量均从 405 降至 276 周期。四档基准和配对测量的输入及调用顺序不同。
 
-基线延迟含向量配置、清零和归约反馈。依赖链还经过写回、旁路和发射环节，因此与[功能单元内部的 2 周期延迟](tests/results/vdot_official8_wave_evidence.txt)口径不同。随机验证包含 [256 组全系统 XiangShan×NEMU 差分回归](tests/results/STEP8B_RANDOM_SUMMARY.txt)（100% 通过）与 [1,000,000 周期 Verilator 五变体流式/门控验证](docs/synthesis/run_verilator.sh)。
+基线延迟含向量配置、清零和归约反馈。依赖链还经过写回、旁路和发射环节，因此与[功能单元内部的 2 周期延迟](tests/results/vdot_official8_wave_evidence.txt)口径不同。硬件与系统级验证已闭环：
+
+- **256 组全系统 XiangShan×NEMU 随机差分回归**：[`STEP8B_RANDOM_SUMMARY.txt`](tests/results/STEP8B_RANDOM_SUMMARY.txt)（100% 通过）。
+- **7 变体 1,000,000 周期 Verilator 联合仿真**：[`run_verilator.sh`](docs/synthesis/run_verilator.sh)（覆盖全部 7 个硬件变体，含流式与门控保持核对，`VERILATOR_1M_ALL_PASS`）。
+- **7 变体 Icarus Verilog 功能回归**：[`tb_vdot_units.v`](docs/synthesis/tb_vdot_units.v)（`PASS=1031 FAIL=0`）。
+- **5 项 Yosys + ABC 数学形式化等价证明**：[`run_formal.sh`](docs/synthesis/run_formal.sh) / [`FORMAL_EQUIV_RESULT.txt`](docs/synthesis/FORMAL_EQUIV_RESULT.txt)（`ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT`）。
 
 ## 构建与运行
 
-在仓库根目录使用 Python 3 复算已有日志或生成测试向量。
+在仓库根目录可直接运行本地分析、测试向量生成与全套硬件 EDA 验证（无需 Linux 仿真器）：
 
 ```bash
 bash scripts/run.sh report
 bash scripts/run.sh cases 256 20261127 > /tmp/random_cases.h
+bash scripts/run.sh verilator   # 7 变体 1,000,000 周期 Verilator 联合验证
+bash scripts/run.sh formal      # 5 项 Yosys/ABC 数学形式化证明
+bash scripts/run.sh iverilog    # 7 变体 Icarus Verilog 1,031 组回归
+bash scripts/run.sh synth       # Verilator + NanGate45 7 变体综合 + Formal
 ```
 
-完整仿真依赖 Linux、[xs-env](https://github.com/OpenXiangShan/xs-env)、nexus-am、RISC-V GNU 工具链和支持 RVV 的 NEMU。仓库提供香山改动文件及补丁。以下命令适用于已配置的干净基线，香山版本为 `16ae9ddcd`，NEMU 版本为 `53bcb5686`。已集成补丁的环境可直接运行测试。
+完整全系统仿真依赖 Linux、[xs-env](https://github.com/OpenXiangShan/xs-env)、nexus-am、RISC-V GNU 工具链和支持 RVV 的 NEMU。仓库提供香山改动文件及补丁。以下命令适用于已配置的干净基线，香山版本为 `16ae9ddcd`，NEMU 版本为 `53bcb5686`。已集成补丁的环境可直接运行测试。
 
 ```bash
 source ~/xs-env/env.sh
@@ -53,12 +68,23 @@ make -C "$NEMU_HOME" -j"$(nproc)"
 make -C "$XIANG_SHAN_HOME" emu -j"$(nproc)"
 ```
 
+一键运行 Linux 端全套核心回归与基准测试（含 `vdot`、`illegal_e16`、`exceptions_and_spec`、`baseline`、`benchmark`、`latency`、`random`、`gemv`，加设 `RUN_TINY_LLM=1` 同步运行 2 层 Llama Mini-LLM）：
+
 ```bash
-bash scripts/run.sh vdot       # 编译默认边界用例
-bash scripts/run.sh baseline   # 编译标准 RVV 基线
-bash scripts/run.sh latency    # 编译、仿真并计算延迟
+bash scripts/run_all_linux.sh
+RUN_TINY_LLM=1 bash scripts/run_all_linux.sh
+```
+
+也可按单项分步调用：
+
+```bash
+bash scripts/run.sh vdot                 # 编译默认边界用例
+bash scripts/run.sh baseline             # 编译标准 RVV 基线
+bash scripts/run.sh exceptions_and_spec  # 编译 62 组异常与投机冲刷测试
+bash scripts/run.sh tiny_llm             # 编译 2 层 INT8 Llama Mini-LLM
+bash scripts/run.sh latency              # 编译、仿真并计算延迟
 bash scripts/run.sh random 256 20261127  # 随机差分测试
-bash scripts/run.sh gemv       # 边缘 LLM INT8 GEMV 四档对比测试
+bash scripts/run.sh gemv                 # 边缘 LLM INT8 4 档 GEMV 对比测试
 ```
 
 编译目标还包括 `hello`、`vadd`、`counter`、`benchmark` 和 `illegal_e16`。生成的镜像位于对应工作负载的 build 目录。延迟和随机测试的运行日志写入各自的测试目录，历史结果保存在 [tests/results](tests/results/)。
