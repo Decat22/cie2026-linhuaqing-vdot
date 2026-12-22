@@ -1,0 +1,23 @@
+The image is quiet/tests/tiny_llm/build/cie2026-wide-riscv64-xs.bin
+The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+WIDE 64 1 853 648
+WIDE 64 2 883 614
+WIDE 64 3 812 603
+WIDE 64 4 806 599
+WIDE 64 5 800 599
+WIDE 64 6 803 598
+WIDE 64 7 800 597
+WIDE 64 8 788 583
+WIDE 128 1 1510 1166
+WIDE 128 2 1499 1093
+WIDE 128 3 1480 1103
+WIDE 128 4 1492 1086
+WIDE 128 5 1479 1099
+WIDE 128 6 1452 1086
+WIDE 128 7 1457 1098
+WIDE 128 8 1432 1090
+WIDE_PASS
+[PERF ][time=              102577] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80000560
+Core-0 instrCnt = 141,525, cycleCnt = 102,574, IPC = 1.379736
+Host time spent: 1,160,289ms
