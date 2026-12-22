@@ -8,11 +8,19 @@ from oracle import generate, weights
 
 
 def read_config(root):
-    fields = dict(line.split("=", 1) for line in
-                  (root / "build-config.txt").read_text().splitlines())
+    fields = {}
+    for line in (root / "build-config.txt").read_text().splitlines():
+        key, value = line.split("=", 1)
+        if key in fields:
+            raise ValueError(f"{root}: duplicate {key}")
+        fields[key] = value
     if fields.get("SCALAR_TILE") not in ("0", "2", "4", "8"):
         raise ValueError(f"{root}: invalid SCALAR_TILE build config")
-    return fields["SCALAR_TILE"]
+    # Older builds predate both opt-in kernels.
+    for key in ("RMS_SUM_PAIR", "RVV_QK"):
+        if fields.setdefault(key, "0") not in ("0", "1"):
+            raise ValueError(f"{root}: invalid {key}")
+    return fields
 
 
 def scalar_image(root):
@@ -21,8 +29,12 @@ def scalar_image(root):
 
 def check_pair(baseline, candidate, expected_tile="4", *, candidate_no_diff=False):
     base_cfg, cand_cfg = read_config(baseline), read_config(candidate)
-    if (base_cfg, cand_cfg) != ("0", str(expected_tile)) or expected_tile == "0":
+    tiles = base_cfg.pop("SCALAR_TILE"), cand_cfg.pop("SCALAR_TILE")
+    if tiles != ("0", str(expected_tile)) or tiles[1] == "0":
         raise ValueError(f"expected baseline SCALAR_TILE=0 and candidate SCALAR_TILE={expected_tile}")
+    for key in sorted(base_cfg.keys() | cand_cfg.keys()):
+        if base_cfg.get(key) != cand_cfg.get(key):
+            raise ValueError(f"build configs differ in {key}")
     base_hash, cand_hash = scalar_image(baseline), scalar_image(candidate)
     if base_hash == cand_hash:
         raise ValueError("scalar images are byte-identical; comparison is invalid")
