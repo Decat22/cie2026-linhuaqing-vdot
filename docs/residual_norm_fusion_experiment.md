@@ -4,9 +4,12 @@
 
 Transformer blocks commonly add a residual and then normalize the updated
 residual. Fusing those operations can reduce intermediate memory traffic. This
-is a standard optimization direction in transformer kernels, including the
-IO-aware fusion approach used by FlashAttention and fused residual/RMSNorm
-kernels in open source projects.
+is a standard optimization direction in transformer kernels. The
+[FlashAttention project](https://github.com/Dao-AILab/flash-attention) applies
+IO-aware fusion to reduce intermediate memory traffic, and the open source
+[fused-kernels-llm project](https://github.com/wojciech-wais/fused-kernels-llm)
+includes a fused residual/RMSNorm operation. These projects motivate measuring
+the fusion; their GPU results do not predict performance on this RVV target.
 
 ## Candidate and reference
 
