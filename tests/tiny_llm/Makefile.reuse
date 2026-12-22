@@ -1,0 +1,3 @@
+NAME = cie2026-reuse
+SRCS = reuse_test.c project64.S reuse128.S
+include $(AM_HOME)/Makefile.app
