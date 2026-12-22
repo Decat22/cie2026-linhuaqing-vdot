@@ -1,0 +1,3 @@
+NAME = cie2026-acc-chain
+SRCS = acc_test.c acc.S
+include $(AM_HOME)/Makefile.app
