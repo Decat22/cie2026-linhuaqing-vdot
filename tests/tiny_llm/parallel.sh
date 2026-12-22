@@ -3,6 +3,9 @@
 set -euo pipefail
 : "${AM_HOME:?}" "${NEMU_HOME:?}"
 if [[ "${STANDALONE_ONLY:-0}" != 1 ]]; then : "${NOOP_HOME:?}"; fi
+if [[ -n "${RTL_CACHE_DIR:-}" && "$RTL_CACHE_DIR" != /* ]]; then
+    export RTL_CACHE_DIR="$PWD/$RTL_CACHE_DIR"
+fi
 out="${1:?provide a fresh output directory}"
 mkdir "$out"
 out=$(cd "$out" && pwd)
@@ -103,13 +106,19 @@ pids=()
 for name in "${selected_backends[@]}"; do
     (
         rc=0
-        emu_args=(-i "$out/$name.bin" --ram-size=256MB --no-snapshot)
+        flags=(--ram-size=256MB --no-snapshot)
+        emu_args=(-i "$out/$name.bin" "${flags[@]}")
         if [[ "${NO_DIFF:-0}" == 1 ]]; then
             emu_args+=(--no-diff)
         else
             emu_args+=(--diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so")
         fi
-        "$NOOP_HOME/build/emu" "${emu_args[@]}" > "$out/$name.log" 2>&1 || rc=$?
+        if [[ -n "${RTL_CACHE_DIR:-}" && "${NO_DIFF:-0}" != 1 ]]; then
+            python3 cached_rtl.py "$RTL_CACHE_DIR" "$out" "$name" \
+                "$NOOP_HOME/build/emu" "$NEMU_HOME/build/riscv64-nemu-interpreter-so" "${flags[@]}" || rc=$?
+        else
+            "$NOOP_HOME/build/emu" "${emu_args[@]}" > "$out/$name.log" 2>&1 || rc=$?
+        fi
         echo "$rc" > "$out/$name.exit"
         exit "$rc"
     ) &
