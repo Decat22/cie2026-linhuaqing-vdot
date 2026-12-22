@@ -80,8 +80,8 @@ static void gemv_scalar(const int8_t *W, const int8_t *x, int32_t *y, size_t M, 
     }
 }
 
-#ifdef SCALAR_TILE4
-#include "scalar4.h"
+#if defined(SCALAR_TILE) && SCALAR_TILE > 0
+#include "scalar_tile.h"
 #endif
 #include "rvv_tiled.h"
 #include "dot_tiled.h"
@@ -93,9 +93,9 @@ static inline void dispatch_gemv(
 ) {
     switch (kind) {
         case BACKEND_SCALAR:
-#ifdef SCALAR_TILE4
-            if (M % 4 == 0 && K % 4 == 0) {
-                gemv_scalar4(W, x, y, M, K);
+#if defined(SCALAR_TILE) && SCALAR_TILE > 0
+            if (M % SCALAR_TILE == 0 && K % 4 == 0) {
+                gemv_scalar_tile(W, x, y, M, K);
                 break;
             }
 #endif

@@ -10,14 +10,15 @@ cd "$(dirname "$0")"
 src="$out/tests/tiny_llm"
 mkdir -p "$src" "$out/sw/include" "$out/tests/gemv"
 cp Makefile main.c *.h *.S "$src/"
-if [[ "${SCALAR_TILE4:-0}" == 1 ]]; then
-    printf '#define SCALAR_TILE4 1\n' > "$src/selection.inc"
-    scalar_tile4=1
-else
-    : > "$src/selection.inc"
-    scalar_tile4=0
+scalar_tile="${SCALAR_TILE:-${SCALAR_TILE4:-0}}"
+if [[ "$scalar_tile" != 0 && "$scalar_tile" != 2 && "$scalar_tile" != 4 && "$scalar_tile" != 8 ]]; then
+    echo "SCALAR_TILE must be 0, 2, 4, or 8" >&2
+    exit 2
 fi
-printf 'SCALAR_TILE4=%s\n' "$scalar_tile4" > "$out/build-config.txt"
+if [[ "$scalar_tile" == 0 ]]; then : > "$src/selection.inc"; else
+    printf '#define SCALAR_TILE %s\n' "$scalar_tile" > "$src/selection.inc"
+fi
+printf 'SCALAR_TILE=%s\n' "$scalar_tile" > "$out/build-config.txt"
 build_model() {
     make -C "$src" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv MODEL_MAIN="$1"
 }
