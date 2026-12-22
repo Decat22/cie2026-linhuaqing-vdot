@@ -38,3 +38,51 @@ class PrefixTimingTests(unittest.TestCase):
                     self.log + "different at pc", self.log * 2):
             with self.assertRaises(ValueError):
                 progress(bad, 22000)
+
+
+class FullTimingTests(unittest.TestCase):
+    def test_panel_logs(self):
+        from bench_emu import completed
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[1] / "results/model/panel"
+        log = (root / "vdotacc.log").read_text()
+        self.assertEqual(completed(log, "vdotacc"),
+                         ("3", 104154, 0x800023d6, 152452, 136772, 99901))
+        for bad in (log.replace("14 31", "14 30"), log.replace("104,154", "99,900"),
+                    log.replace("152,452", "136,771"), log.replace("Difftest enabled", ""),
+                    log.replace("HIT GOOD TRAP", "HIT BAD TRAP"),
+                    log + "EXCEEDING CYCLE/INSTR LIMIT"):
+            with self.assertRaises(ValueError):
+                completed(bad, "vdotacc")
+        with self.assertRaises(ValueError):
+            completed(log, "rvv")
+
+    def test_full_abba(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import MagicMock
+        from bench_emu import main
+
+        data = (Path(__file__).resolve().parents[1] / "results/model/panel/rvv.log").read_bytes()
+        calls = []
+
+        def replay(cmd, stdout, **kwargs):
+            calls.append(Path(cmd[0]).name)
+            self.assertNotIn("-C", cmd)
+            self.assertTrue(cmd[-1].startswith("--diff="))
+            stdout.write(data)
+            proc = MagicMock()
+            proc.__enter__.return_value.wait.return_value = 0
+            return proc
+
+        with TemporaryDirectory() as tmp:
+            argv = ["bench", "one", "two", "image", "ref", tmp + "/logs", "--full", "rvv"]
+            out = StringIO()
+            with patch("sys.argv", argv), patch("bench_emu.subprocess.Popen", replay), \
+                    redirect_stdout(out):
+                main()
+            self.assertEqual(calls, ["one", "two", "two", "one"])
+            self.assertIn("full speedup=", out.getvalue())
+            self.assertEqual(out.getvalue().count("model_cycles=226409"), 4)

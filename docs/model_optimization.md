@@ -201,3 +201,13 @@ PREBUILT_SIMTOP=/tmp/simtop-restored bash scripts/build_emu_threads.sh 1 2
 ```
 
 恢复路径校验香山与 DiffTest 的提交、仓库 RTL 补丁及归档文件哈希，跳过 Scala、Chisel 和 firtool，直接调用 DiffTest 的 Verilator 构建。产物写入解包目录的 `threads-1/emu` 和 `threads-2/emu`。归档只用于复现生成时的设计。修改硬件、生成参数或子模块后需重新生成并打包。依赖前端源码以外的 Verilator、C++ 工具链及参考库仍由运行环境提供。
+
+### 完整模型的仿真器对照
+
+短测通过后，用同一份融合后端镜像执行以下命令。将输出路径设为尚未创建的目录。
+
+```bash
+python3 tests/tiny_llm/bench_emu.py "$EMU_ONE" "$EMU_TWO" "$VDOTACC_IMAGE" "$REF" /content/full-ab --full vdotacc
+```
+
+四轮按 A、B、B、A 顺序运行，均开启 DiffTest，不传周期上限。脚本核对后端、参考 token、镜像内逐项检查后的 MODEL_PASS 和 GOOD TRAP。四次退出 PC、整程序周期与退休指令数、模型区间周期与退休指令数必须分别相同。每秒模拟周期以整程序周期计算，`full speedup` 比较两组平均墙钟耗时。主机耗时和模型区间周期分别反映仿真速度与被测处理器性能。
