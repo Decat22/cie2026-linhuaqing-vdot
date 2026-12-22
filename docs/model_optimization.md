@@ -154,3 +154,18 @@ A 均值 180.591 s，B 均值 177.848 s，B 耗时低 1.52%。四次耗时随时
 ```bash
 python3 tests/tiny_llm/bench_emu.py "$EMU" "$EMU" "$IMAGE" "$REF" /content/emu-thp --compare-thp
 ```
+
+### 比较 Verilator 线程数
+
+[香山 16ae9ddcd 的 Makefile](https://github.com/OpenXiangShan/XiangShan/blob/16ae9ddcda54fc9a2fddffad73174cf793ac7814/Makefile) 先生成 SimTop，再调用 [DiffTest 62e4540 的 verilator.mk](https://github.com/OpenXiangShan/difftest/blob/62e4540c03c03aa947bdb67f4b6bf66f1a29c5d0/verilator.mk)。默认 `EMU_THREADS=0` 省略模型线程参数，非零值会传给 Verilator 的 `--threads`。修改编译并行度 `-j` 只影响构建。
+
+使用已应用本仓库 RTL 补丁的完整源码树，在 Linux 上执行以下命令。脚本按默认单核 SimTop 配置构建，线程数指主机执行模型所用的线程数。两组共用生成的 SystemVerilog，分别生成 C++ 和可执行文件，原来的 `build/emu` 仍可单独使用。
+
+```bash
+BUILD_JOBS=4 bash scripts/build_emu_threads.sh 1 2
+python3 tests/tiny_llm/bench_emu.py \
+    "$NOOP_HOME/build/threads-1/emu" "$NOOP_HOME/build/threads-2/emu" \
+    "$IMAGE" "$NEMU_HOME/build/riscv64-nemu-interpreter-so" /content/threads-ab
+```
+
+使用相同的编译器和 Verilator 版本，待其他 CPU 密集任务结束后再比较耗时。短测检验执行进度，替换常用二进制前还需比较完整模型的 token、计数、DiffTest 和 GOOD TRAP。
