@@ -4,13 +4,17 @@ from check_kernel_pair import compare
 
 class PairTests(unittest.TestCase):
     def test_compare(self):
-        for tag in ("SUM_PAIR", "PAIR"):
+        for tag in ("SUM_PAIR", "PAIR", "PANEL"):
             prefixes = ["PAIR 64", "PAIR 128"] if tag == "PAIR" else [tag]
+            if tag == "PANEL":
+                prefixes = ["PANEL 16", "PANEL 8"]
             rows = [f"{p} {i} {100+i} 50" for p in prefixes for i in range(8)]
             log = "\r\n".join(["Difftest enabled.", *rows, tag+"_PASS", "HIT GOOD TRAP"])
             expected = {64: (828, 400)}
             if tag == "PAIR":
                 expected[128] = (828, 400)
+            if tag == "PANEL":
+                expected = {16: (828, 400), 8: (828, 400)}
             self.assertEqual(compare(log, "0\n", tag), expected)
             for bad in (log+log, log+" FAIL", log.replace(rows[0], rows[1]),
                         log.replace(rows[-1], ""), log.replace(" 50", " 0"),
