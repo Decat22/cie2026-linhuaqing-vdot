@@ -59,7 +59,19 @@ check_selected() {
     fi
 }
 build_model() {
-    make -C "$src" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv MODEL_MAIN="$1"
+    # Separate images share nexus-am's object and archive directories.
+    # Hold the lock only through make, leaving the RTL runs independent.
+    python3 - "$AM_HOME" "$src" "$1" <<'PY'
+import fcntl
+import os
+import sys
+
+lock = os.open(sys.argv[1], os.O_RDONLY)
+fcntl.flock(lock, fcntl.LOCK_EX)
+os.set_inheritable(lock, True)
+os.execlp("make", "make", "-C", sys.argv[2], "ARCH=riscv64-xs",
+          "LINUX_GNU_TOOLCHAIN=1", "MARCH=rv64gcv", "MODEL_MAIN=" + sys.argv[3])
+PY
 }
 cp ../gemv/schedule.inc "$out/tests/gemv/"
 cp ../../sw/include/xs_vdot.h "$out/sw/include/"
