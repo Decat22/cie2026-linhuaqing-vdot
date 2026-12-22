@@ -25,7 +25,7 @@
  * Compares 4 End-to-End Execution Backends (asserting 100% bit-exact logits & tokens):
  *   0. Scalar C Golden Reference
  *   1. Standard RVV 1.0 (two rows, 64 products per widening reduction)
- *   2. Custom vdot.vv Backend (2-row tiled 128b vle8.v + vslidedown.vi + vdot.vv)
+ *   2. Custom vdot.vv (two rows, balanced reduction of partials)
  *   3. Custom Fused vdot.vv + vdotacc.vv Backend (tiled projections and four-head scores)
  */
 
@@ -83,6 +83,7 @@ static void gemv_scalar(const int8_t *W, const int8_t *x, int32_t *y, size_t M, 
 #include "rvv_tiled.h"
 #include "dot_tiled.h"
 #include "rvv_wide.h"
+#include "dot_tree.h"
 
 static inline void dispatch_gemv(
     BackendKind kind, const int8_t *W, const int8_t *x, int32_t *y, size_t M, size_t K
@@ -94,7 +95,11 @@ static inline void dispatch_gemv(
             else if (M && M%2 == 0 && K == 128) cie_rvv128(W,x,y,M);
             else gemv_rvv_tiled(W,x,y,M,K);
             break;
-        case BACKEND_VDOT:    gemv_vdot_only(W, x, y, M, K); break;
+        case BACKEND_VDOT:
+            if (M && M%2 == 0 && K == 64) cie_tree64(W,x,y,M);
+            else if (M && M%2 == 0 && K == 128) cie_tree128(W,x,y,M);
+            else gemv_vdot_only(W,x,y,M,K);
+            break;
         case BACKEND_VDOTACC: gemv_projection(W, x, y, M, K); break;
     }
 }

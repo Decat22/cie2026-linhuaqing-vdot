@@ -9,7 +9,7 @@ out=$(cd "$out" && pwd)
 cd "$(dirname "$0")"
 src="$out/tests/tiny_llm"
 mkdir -p "$src" "$out/sw/include" "$out/tests/gemv"
-cp main.c isqrt.h rvv_tiled.h dot_tiled.h rvv_wide.S rvv_wide.h post.S scale.S mix.S mix.h scale.h post.h fixed_point.h model_weights.h scores.S scores.h project64.S projection.h "$src/"
+cp main.c isqrt.h rvv_tiled.h dot_tiled.h rvv_wide.S rvv_wide.h dot_tree.S dot_tree.h post.S scale.S mix.S mix.h scale.h post.h fixed_point.h model_weights.h scores.S scores.h project64.S projection.h "$src/"
 cp ../gemv/schedule.inc "$out/tests/gemv/"
 cp ../../sw/include/xs_vdot.h "$out/sw/include/"
 python3 oracle.py "$src/model_data.inc"
