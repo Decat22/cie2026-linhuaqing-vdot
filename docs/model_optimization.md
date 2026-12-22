@@ -97,3 +97,5 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 ### 标量四行展开候选
 
 可选的 `SCALAR_TILE4` 让四行共享一次激活加载，并把列循环按四项展开。候选完整模型输出正确的四个 token，DiffTest 和 GOOD TRAP 通过，记录在[候选结果](../tests/results/model/variants/unroll4.log)，单次测得 379,797 周期、1,329,715 条退休指令。与未展开镜像的同构建冷启动比较仍在进行，完成后再更新性能结论和启用决策。
+
+后续同构建复测的两份完整 RTL 日志均通过 DiffTest 和 GOOD TRAP，但 `MODEL_PASS` 都记录为 660,536 周期、2,437,899 条退休指令。两者完全相同，且当前无法从仿真镜像确认 `SCALAR_TILE4` 选择宏实际进入候选构建，因此这组复测不构成有效的性能比较。保留关闭主路径的决定；重新验证构建选择后再做交替顺序配对测量。
