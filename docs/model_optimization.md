@@ -52,3 +52,40 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 ```
 
 [OpenXiangShan/NEMU](https://github.com/OpenXiangShan/NEMU/tree/53bcb5686f8fd05248ae98546b7dc04bdca1bbb0) 在该版本应用 [NEMU 补丁](../sim/NEMU_PHASE3_VDOT_FINAL.patch)。独立执行使用 riscv64-xs_defconfig，共享库使用 riscv64-xs-ref_defconfig。两者可在独立工作树构建。独立执行的计数器不代表硬件周期，报告工具要求 RTL 日志包含 DiffTest 启动标记、唯一的模型记录、正确 token、成功退出和 GOOD TRAP。
+
+## 四步自回归生成
+
+[基线镜像](../tests/results/model/baseline/)采用 440331c 的测量入口，[优化镜像](../tests/results/model/candidate/)对应 befef21，构建脚本调整后复编逐字节一致。每个数据点来自一次独立进程。周期和退休指令取自 MODEL_PASS 标记，包含两层解码器在四个位置的完整推理。各后端都通过四个 token 和 128 个 logits 的检查。每个进程末尾的 ROB 计数还包括启动、校验和串口，因此只用于观察执行特征。
+
+| 后端 | 基线周期 | 优化周期 | 周期降幅 | 基线 instret | 优化 instret |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 标准 RVV | 372489 | 263197 | 29.34% | 392930 | 59161 |
+| 单独 vdot | 296209 | 211840 | 28.48% | 358122 | 144547 |
+| 融合累加 | 195795 | 140208 | 28.39% | 184658 | 100249 |
+
+优化版中，融合累加每个 token 平均 35052 周期。它相对同版 RVV 为 1.877×，相对同版 vdot 为 1.511×。RVV 退休指令最少，但每次宽归约处理 64 项，指令条数无法直接衡量运行时间。整程序记录中，融合累加的分支提交从 22251 降到 3793，加载提交从 19230 降到 7903。部分延迟计数出现接近 2^64 的异常值，未用于解释周期变化。
+
+### 融合后端分阶段结果
+
+| 改动累计到 | 周期 | 较上一阶段减少 | instret |
+| --- | ---: | ---: | ---: |
+| [基线](../tests/results/model/baseline/vdotacc.log) | 195795 | — | 184658 |
+| [重复除法转换、平方和扩宽](../tests/results/model/variants/fixed.log) | 191125 | 4670 | 196107 |
+| [向量后处理](../tests/results/model/variants/vpost.log) | 153411 | 37714 | 141276 |
+| [RMS 缩放与 V 加权汇总](../tests/results/model/variants/mixed.log) | 141960 | 11451 | 103273 |
+| [平方根初值、首位置简化及新版镜像](../tests/results/model/candidate/vdotacc.log) | 140208 | 1752 | 100249 |
+
+每次重新链接都可能改变代码布局。相邻行的差值属于该组改动，不能据此单独归因于其中一条指令。
+
+### 投影配对复测
+
+早期[标准 RVV](../tests/results/model/wide4_run.log)和[单独 vdot](../tests/results/model/tree4_run.log)在每轮结束后立即输出，均在第三轮观察到候选回退。复测把串口输出移至八轮之后，先预热、交替执行先后顺序并核对输出和哨兵。以下是每个 16 行形状的八次周期和，32 对样本中的候选都更快。
+
+| 内核 | 列数 | 旧版 | 新版 | 加速比 |
+| --- | ---: | ---: | ---: | ---: |
+| [标准 RVV](../tests/results/model/wide_run.log) | 64 | 6545 | 4841 | 1.35× |
+| 标准 RVV | 128 | 11801 | 8821 | 1.34× |
+| [单独 vdot](../tests/results/model/tree_run.log) | 64 | 5186 | 3890 | 1.33× |
+| 单独 vdot | 128 | 9475 | 7501 | 1.26× |
+
+[融合内核的滑移实验](../tests/results/gemv_grouped/)把多个物理寄存器视为连续的向量组，滑移后每个寄存器只读取低八字节。LMUL 2、4、8 的平均周期为 332.67、409、654，同镜像对照为 276、276、276.67。三组都减少了指令数，18 次计时没有一次快于默认内核。保留 m1 调度。可用 `bash tests/gemv/sweep.sh /tmp/grouped grouped` 复测。
