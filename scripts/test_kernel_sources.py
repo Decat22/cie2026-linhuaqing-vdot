@@ -10,7 +10,10 @@ class KernelSources(unittest.TestCase):
     def test_pair_headers_and_asm(self):
         names = set(map(str, sources(ROOT)))
         for name in ("sw/include/xs_vdot.h", "tests/gemv/schedule.inc",
-                     "tests/tiny_llm/rvv_wide.S", "tests/tiny_llm/post.h"):
+                     "tests/tiny_llm/rvv_wide.S", "tests/tiny_llm/post.h",
+                     "tests/tiny_llm/scores_rvv_test.c", "tests/tiny_llm/scores_test.c",
+                     "tests/tiny_llm/scores_rvv.S", "tests/tiny_llm/scores.h",
+                     "tests/latency/acc_test.c", "tests/latency/acc.S"):
             self.assertIn(name, names)
         self.assertFalse(any(n.startswith("tests/stories/") for n in names))
 
@@ -27,5 +30,6 @@ class KernelSources(unittest.TestCase):
                 self.assertEqual(tar.getnames(), sorted(map(str, files)))
                 self.assertEqual(tar.extractfile(str(STEP)).read(), b"fixture")
                 self.assertIn("tests/stories/project64.S", tar.getnames())
+                self.assertIn("tests/stories/check_replay.py", tar.getnames())
             with self.assertRaises(FileExistsError):
                 pack(dest, files)
