@@ -1,0 +1,15 @@
+The image is tree/tests/tiny_llm/build/cie2026-tree-riscv64-xs.bin
+The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+TREE 64 1 705 529
+TREE 64 2 847 517
+TREE 64 3 657 798
+TREE 64 4 955 483
+TREE 128 1 1211 1009
+TREE 128 2 1552 940
+TREE 128 3 1195 1282
+TREE 128 4 1530 922
+TREE_PASS
+[PERF ][time=               65555] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x800006b8
+Core-0 instrCnt = 119,855, cycleCnt = 65,552, IPC = 1.828396
+Host time spent: 793,222ms
