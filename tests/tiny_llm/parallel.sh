@@ -30,15 +30,18 @@ if [[ ${#selected_backends[@]} -eq 0 ]]; then
     echo "RUN_BACKENDS must select one or more of: ${backend_names[*]}" >&2
     exit 2
 fi
-declare -A seen_backends=()
-for name in "${selected_backends[@]}"; do
+for ((selected_index = 0; selected_index < ${#selected_backends[@]}; selected_index++)); do
+    name="${selected_backends[$selected_index]}"
     valid=0
     for known in "${backend_names[@]}"; do [[ "$name" == "$known" ]] && valid=1; done
-    if [[ $valid -eq 0 || -n "${seen_backends[$name]:-}" ]]; then
+    repeated=0
+    for ((previous_index = 0; previous_index < selected_index; previous_index++)); do
+        [[ "$name" == "${selected_backends[$previous_index]}" ]] && repeated=1
+    done
+    if [[ $valid -eq 0 || $repeated -eq 1 ]]; then
         echo "invalid or repeated RUN_BACKENDS entry: $name" >&2
         exit 2
     fi
-    seen_backends[$name]=1
 done
 check_selected() {
     local mode="${1:-}"
