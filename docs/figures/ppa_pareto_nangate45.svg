@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 520" width="920" height="520" font-family="PingFang SC, Helvetica Neue, Arial, sans-serif">
+<rect width="920" height="520" fill="#ffffff" rx="12"/>
+<text x="460.0" y="32" text-anchor="middle" font-size="18" font-weight="700" fill="#0f172a">NanGate 45nm 各微架构变体 面积 vs 关键路径延迟帕累托分布</text>
+<text x="460.0" y="52" text-anchor="middle" font-size="12" fill="#475569">同库 Yosys + ABC NLDM 综合（左下角为更小面积、更低延迟帕累托前沿）</text>
+<line x1="90" y1="432.7" x2="880" y2="432.7" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="436.7" text-anchor="end" font-size="11" fill="#475569">900 ps</text>
+<line x1="90" y1="363.6" x2="880" y2="363.6" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="367.6" text-anchor="end" font-size="11" fill="#475569">1100 ps</text>
+<line x1="90" y1="294.5" x2="880" y2="294.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="298.5" text-anchor="end" font-size="11" fill="#475569">1300 ps</text>
+<line x1="90" y1="225.5" x2="880" y2="225.5" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="229.5" text-anchor="end" font-size="11" fill="#475569">1500 ps</text>
+<line x1="90" y1="156.4" x2="880" y2="156.4" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="160.4" text-anchor="end" font-size="11" fill="#475569">1700 ps</text>
+<line x1="90" y1="87.3" x2="880" y2="87.3" stroke="#e2e8f0" stroke-width="1"/>
+<text x="80" y="91.3" text-anchor="end" font-size="11" fill="#475569">1900 ps</text>
+<line x1="118.2" y1="70" x2="118.2" y2="450" stroke="#e2e8f0" stroke-width="1"/>
+<text x="118.2" y="468" text-anchor="middle" font-size="11" fill="#475569">3000 µm²</text>
+<line x1="259.3" y1="70" x2="259.3" y2="450" stroke="#e2e8f0" stroke-width="1"/>
+<text x="259.3" y="468" text-anchor="middle" font-size="11" fill="#475569">4000 µm²</text>
+<line x1="400.4" y1="70" x2="400.4" y2="450" stroke="#e2e8f0" stroke-width="1"/>
+<text x="400.4" y="468" text-anchor="middle" font-size="11" fill="#475569">5000 µm²</text>
+<line x1="541.4" y1="70" x2="541.4" y2="450" stroke="#e2e8f0" stroke-width="1"/>
+<text x="541.4" y="468" text-anchor="middle" font-size="11" fill="#475569">6000 µm²</text>
+<line x1="682.5" y1="70" x2="682.5" y2="450" stroke="#e2e8f0" stroke-width="1"/>
+<text x="682.5" y="468" text-anchor="middle" font-size="11" fill="#475569">7000 µm²</text>
+<line x1="823.6" y1="70" x2="823.6" y2="450" stroke="#e2e8f0" stroke-width="1"/>
+<text x="823.6" y="468" text-anchor="middle" font-size="11" fill="#475569">8000 µm²</text>
+<line x1="90" y1="70" x2="90" y2="450" stroke="#334155" stroke-width="1.5"/>
+<line x1="90" y1="450" x2="880" y2="450" stroke="#334155" stroke-width="1.5"/>
+<text x="460.0" y="500" text-anchor="middle" font-size="13" font-weight="600" fill="#1e293b">芯片面积 (µm², NanGate45_typ.lib)</text>
+<text x="24" y="260.0" text-anchor="middle" font-size="13" font-weight="600" fill="#1e293b" transform="rotate(-90 24 260.0)">关键路径延迟 (ps)</text>
+<circle cx="283.8" cy="111.6" r="6" fill="#94a3b8" stroke="#0f172a" stroke-width="1.2"/>
+<text x="293.8" y="101.6" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">baseline_unit (8-term 串行) (1830 ps)</text>
+<circle cx="183.8" cy="161.0" r="6" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>
+<text x="193.8" y="176.0" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">vdot_acc_csa_comb (单拍融合) (1686 ps)</text>
+<circle cx="152.4" cy="259.2" r="6" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>
+<text x="162.4" y="249.2" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">vdot_unit_csa_comb (无累加) (1402 ps)</text>
+<circle cx="294.3" cy="294.5" r="6" fill="#64748b" stroke="#0f172a" stroke-width="1.2"/>
+<text x="304.3" y="309.5" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">vdot_unit (单拍平衡树) (1300 ps)</text>
+<circle cx="403.7" cy="392.4" r="7" fill="#3b82f6" stroke="#0f172a" stroke-width="1.2"/>
+<text x="413.7" y="382.4" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">vdot_unit_pipe2 (朴素2级) (1017 ps)</text>
+<circle cx="244.2" cy="410.7" r="7" fill="#0284c7" stroke="#0f172a" stroke-width="1.2"/>
+<text x="254.2" y="425.7" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">vdot_unit_csa_pipe2 (8-term无acc) (964 ps)</text>
+<circle cx="297.7" cy="330.6" r="8" fill="#f59e0b" stroke="#0f172a" stroke-width="1.2"/>
+<text x="307.7" y="320.6" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">vdot_acc_csa_pipe2 (现行8-term) (1196 ps)</text>
+<circle cx="327.7" cy="360.8" r="7" fill="#ea580c" stroke="#0f172a" stroke-width="1.2"/>
+<text x="337.7" y="375.8" text-anchor="start" font-size="11" font-weight="600" fill="#0f172a">vdot_acc_csa_pipe2_opt (8-term缓冲) (1108 ps)</text>
+<circle cx="787.5" cy="291.7" r="7" fill="#8b5cf6" stroke="#0f172a" stroke-width="1.2"/>
+<text x="777.5" y="281.7" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">vdot16_acc_csa_pipe2_cut6 (16-term) (1308 ps)</text>
+<circle cx="799.1" cy="370.4" r="10" fill="#16a34a" stroke="#0f172a" stroke-width="1.2"/>
+<text x="789.1" y="388.4" text-anchor="end" font-size="11" font-weight="600" fill="#0f172a">vdot16_acc_csa_pipe2 (终选Cut@4) (1080 ps)</text>
+</svg>
