@@ -9,13 +9,15 @@ out=$(cd "$out" && pwd)
 cd "$(dirname "$0")"
 src="$out/tests/tiny_llm"
 mkdir -p "$src" "$out/sw/include" "$out/tests/gemv"
-cp main.c isqrt.h rvv_tiled.h dot_tiled.h rvv_wide.S rvv_wide.h dot_tree.S dot_tree.h post.S scale.S mix.S mix.h scale.h post.h fixed_point.h model_weights.h scores.S scores.h project64.S projection.h "$src/"
+cp Makefile main.c *.h *.S "$src/"
+build_model() {
+    make -C "$src" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv MODEL_MAIN="$1"
+}
 cp ../gemv/schedule.inc "$out/tests/gemv/"
 cp ../../sw/include/xs_vdot.h "$out/sw/include/"
 python3 oracle.py "$src/model_data.inc"
 printf '#define MODEL_IMAGE 1\n#include "main.c"\n' > "$src/model.c"
-sed 's/main.c project64.S/model.c project64.S/' Makefile > "$src/Makefile"
-make -C "$src" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$out/build.log" 2>&1
+build_model model.c > "$out/build.log" 2>&1
 python3 - "$src/build/cie2026-tiny-llm-riscv64-xs.bin" "$out" <<'PY'
 from pathlib import Path
 import sys
@@ -40,8 +42,7 @@ if [[ -x "$runner" || "${CHECK_PROMPTS:-0}" == 1 || "${STANDALONE_ONLY:-0}" == 1
         cp prompts.inc "$src/"
         python3 oracle.py --prompts "$src/prompt_data.inc"
         printf '#define MODEL_PROMPTS 1\n#include "main.c"\n' > "$src/prompts.c"
-        sed 's/^NAME = .*/NAME = cie2026-prompts/;s/main.c project64.S/prompts.c project64.S/' Makefile > "$src/Makefile.prompts"
-        make -C "$src" -f Makefile.prompts ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$out/prompts_build.log" 2>&1
+        build_model prompts.c > "$out/prompts_build.log" 2>&1
         "$runner" -b "$src/build/cie2026-prompts-riscv64-xs.bin" > "$out/standalone/prompts.log" 2>&1
         grep -q "HIT GOOD TRAP" "$out/standalone/prompts.log"
         grep "PROMPTS_PASS 32 16384" "$out/standalone/prompts.log"
