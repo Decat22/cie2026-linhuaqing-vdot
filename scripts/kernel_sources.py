@@ -6,7 +6,8 @@ import tarfile
 
 ROOT = Path(__file__).resolve().parents[1]
 KERNELS = ("tests/tiny_llm/Makefile.sum_pair", "tests/tiny_llm/Makefile.backend_pair",
-           "tests/tiny_llm/Makefile.scores_rvv", "tests/latency/Makefile.acc")
+           "tests/tiny_llm/Makefile.scores_rvv", "tests/latency/Makefile.acc",
+           "tests/tiny_llm/Makefile.panel")
 STORIES = "tests/stories/Makefile"
 STEP = Path("tests/stories/step.inc")
 
