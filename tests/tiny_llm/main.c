@@ -20,7 +20,7 @@
  *   - vocab_size = 32
  *   - gen_steps  = 4 autoregressive tokens with causal KV-Cache
  *   - Total INT8 parameters: 86,848 weights (83,968 GEMV + 2,560 embedding + 320 RMS)
- *   - Total dot8 operations per 4-token generation: 42,144 dot8 equivalents (41,984 projection + 160 QK)
+ *   - Total dot8 operations per 4-token generation: 41,104 dot8 equivalents (40,960 projection + 144 QK)
  *
  * Compares 4 End-to-End Execution Backends (asserting 100% bit-exact logits & tokens):
  *   0. Scalar C Golden Reference
@@ -162,6 +162,59 @@ static inline void add_residual(BackendKind kind, const int32_t *src, int16_t *d
         dst[i] = clamp_i16((int32_t)dst[i] + (src[i] >> 7));
 }
 
+/* A single positive attention weight cancels in the weighted mean.
+ * At position zero V is already the context. Keep both K and V cached
+ * for later positions, skipping only the unused Q projection and scores. */
+static const int8_t *attention_context(BackendKind kind, int l, int pos,
+                                       const int8_t *x_norm, int32_t *proj_buf,
+                                       int8_t *ctx_vec) {
+    if (pos == 0) return v_cache[l][0];
+    int8_t q_vec[D_MODEL] __attribute__((aligned(16)));
+    dispatch_gemv(kind, &w_q[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
+    quantize(kind, proj_buf, q_vec);
+
+    /* 3. Multi-Head Causal Attention with KV-Cache */
+    /* The projection buffer is free until the attention output projection. */
+    _Static_assert(N_HEADS == 4 && HEAD_DIM == 16 && D_MODEL == 64, "QK layout");
+    _Static_assert(D_FF >= MAX_SEQ * N_HEADS, "QK scratch capacity");
+    if (kind == BACKEND_VDOTACC)
+        cie_attention_scores(q_vec, &k_cache[l][0][0], proj_buf, pos + 1);
+    for (int h = 0; h < N_HEADS; h++) {
+        const int8_t *qh = &q_vec[h * HEAD_DIM];
+        int32_t scores[MAX_SEQ];
+        int32_t max_s = -2147483647;
+        for (int t = 0; t <= pos; t++) {
+            const int8_t *kh = &k_cache[l][t][h * HEAD_DIM];
+            int32_t dot = kind == BACKEND_VDOTACC
+                ? proj_buf[t * N_HEADS + h] : dispatch_dot16(kind, qh, kh);
+            int32_t s = dot >> 5;
+            scores[t] = s;
+            if (s > max_s) max_s = s;
+        }
+        uint32_t weights[MAX_SEQ];
+        uint32_t w_sum = 0;
+        for (int t = 0; t <= pos; t++) {
+            weights[t] = exp_approx_q8(scores[t] - max_s);
+            w_sum += weights[t];
+        }
+        if (kind != BACKEND_SCALAR) {
+            _Static_assert(MAX_SEQ <= 8, "attention weight sum bound");
+            mix_head(&v_cache[l][0][h*HEAD_DIM], weights, pos+1,
+                     ctx_vec+h*HEAD_DIM, w_sum);
+            continue;
+        }
+        int64_t inv_sum = row_reciprocal(w_sum);
+        for (int d = 0; d < HEAD_DIM; d++) {
+            int32_t acc_v = 0;
+            for (int t = 0; t <= pos; t++) {
+                acc_v += (int32_t)weights[t] * (int32_t)v_cache[l][t][h * HEAD_DIM + d];
+            }
+            ctx_vec[h * HEAD_DIM + d] = clamp_i8(row_quotient(acc_v, inv_sum));
+        }
+    }
+    return ctx_vec;
+}
+
 /* Single autoregressive Transformer forward step at sequence position `pos` */
 static int forward_llama_step(
     BackendKind kind, int token_id, int pos, int32_t *out_logits
@@ -170,7 +223,6 @@ static int forward_llama_step(
     int8_t  x_norm[D_MODEL]      __attribute__((aligned(16)));
     int32_t proj_buf[D_FF]       __attribute__((aligned(16)));
     int32_t up_buf[D_FF]         __attribute__((aligned(16)));
-    int8_t  q_vec[D_MODEL]       __attribute__((aligned(16)));
     int8_t  ctx_vec[D_MODEL]     __attribute__((aligned(16)));
     int8_t  ffn_hid[D_FF]        __attribute__((aligned(16)));
 
@@ -182,58 +234,17 @@ static int forward_llama_step(
         /* 1. Pre-Attention RMSNorm */
         rmsnorm_quant_i8(kind, x_res, rms_att_w[l], x_norm);
 
-        /* 2. Q, K, V INT8 Linear Projections (3 x 64x64 GEMV) */
-        dispatch_gemv(kind, &w_q[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
-        quantize(kind, proj_buf, q_vec);
-
+        /* 2. Populate the KV cache before reading the causal prefix. */
         dispatch_gemv(kind, &w_k[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
         quantize(kind, proj_buf, k_cache[l][pos]);
 
         dispatch_gemv(kind, &w_v[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
         quantize(kind, proj_buf, v_cache[l][pos]);
 
-        /* 3. Multi-Head Causal Attention with KV-Cache */
-        /* The projection buffer is free until the attention output projection. */
-        _Static_assert(N_HEADS == 4 && HEAD_DIM == 16 && D_MODEL == 64, "QK layout");
-        _Static_assert(D_FF >= MAX_SEQ * N_HEADS, "QK scratch capacity");
-        if (kind == BACKEND_VDOTACC)
-            cie_attention_scores(q_vec, &k_cache[l][0][0], proj_buf, pos + 1);
-        for (int h = 0; h < N_HEADS; h++) {
-            const int8_t *qh = &q_vec[h * HEAD_DIM];
-            int32_t scores[MAX_SEQ];
-            int32_t max_s = -2147483647;
-            for (int t = 0; t <= pos; t++) {
-                const int8_t *kh = &k_cache[l][t][h * HEAD_DIM];
-                int32_t dot = kind == BACKEND_VDOTACC
-                    ? proj_buf[t * N_HEADS + h] : dispatch_dot16(kind, qh, kh);
-                int32_t s = dot >> 5;
-                scores[t] = s;
-                if (s > max_s) max_s = s;
-            }
-            uint32_t weights[MAX_SEQ];
-            uint32_t w_sum = 0;
-            for (int t = 0; t <= pos; t++) {
-                weights[t] = exp_approx_q8(scores[t] - max_s);
-                w_sum += weights[t];
-            }
-            if (kind != BACKEND_SCALAR) {
-                _Static_assert(MAX_SEQ <= 8, "attention weight sum bound");
-                mix_head(&v_cache[l][0][h*HEAD_DIM], weights, pos+1,
-                         ctx_vec+h*HEAD_DIM, w_sum);
-                continue;
-            }
-            int64_t inv_sum = row_reciprocal(w_sum);
-            for (int d = 0; d < HEAD_DIM; d++) {
-                int32_t acc_v = 0;
-                for (int t = 0; t <= pos; t++) {
-                    acc_v += (int32_t)weights[t] * (int32_t)v_cache[l][t][h * HEAD_DIM + d];
-                }
-                ctx_vec[h * HEAD_DIM + d] = clamp_i8(row_quotient(acc_v, inv_sum));
-            }
-        }
+        const int8_t *context = attention_context(kind, l, pos, x_norm, proj_buf, ctx_vec);
 
         /* 4. Attention Output Projection W_o (64x64 GEMV) + Residual */
-        dispatch_gemv(kind, &w_o[l][0][0], ctx_vec, proj_buf, D_MODEL, D_MODEL);
+        dispatch_gemv(kind, &w_o[l][0][0], context, proj_buf, D_MODEL, D_MODEL);
         add_residual(kind, proj_buf, x_res);
 
         /* 5. Pre-FFN RMSNorm */
