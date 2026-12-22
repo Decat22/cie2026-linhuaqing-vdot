@@ -31,6 +31,14 @@ class VerdictTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check("gemv", bad)
 
+    def test_post(self):
+        text = (RESULTS / "model/post_run.log").read_text()
+        check("post", text)
+        for bad in (text.replace("POST 2 ", "POST 1 "), text.replace("POST 0 ", "POST 0 0 "),
+                    text.replace("POST_PASS", "")):
+            with self.assertRaises(ValueError):
+                check("post", bad)
+
     def test_score_prefixes(self):
         text = "".join(f"QK {i} 30 20\n" for i in range(1, 9)) + "SCORES_PASS\nHIT GOOD TRAP"
         check("scores", text)

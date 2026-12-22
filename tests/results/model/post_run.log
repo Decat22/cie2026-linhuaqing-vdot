@@ -1,0 +1,11 @@
+The image is post/tests/tiny_llm/build/cie2026-post-riscv64-xs.bin
+The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+POST 0 1602 426
+POST 1 2991 1341
+POST 2 1441 436
+POST 3 644 384
+POST_PASS
+[PERF ][time=               36374] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80000880
+Core-0 instrCnt = 51,155, cycleCnt = 36,371, IPC = 1.406478
+Host time spent: 395,594ms
