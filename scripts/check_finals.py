@@ -11,6 +11,8 @@ MARKERS = {
     "benchmark": "VDOT_PERF_FUNCTIONAL_RESULT_PASS",
     "gemv": "GEMV_ALL_PASS",
     "projection": "PROJ_PASS",
+    "wide4": "WIDE_PASS",
+    "tree4": "TREE_PASS",
     "wide": "WIDE_PASS",
     "tree": "TREE_PASS",
     "scale": "SCALE_PASS",
@@ -32,9 +34,11 @@ def check(name, text):
         raise ValueError("missing good trap or DiffTest failure")
     if MARKERS[name] not in text:
         raise ValueError(f"missing {MARKERS[name]}")
-    if name in ("wide", "tree"):
-        rows = re.findall(rf"^{name.upper()} (\d+) (\d+) (\d+) (\d+)\s*$", text, re.M)
-        expected = [(k, t) for k in (64, 128) for t in range(1, 9)]
+    if name in ("wide", "tree", "wide4", "tree4"):
+        count = 4 if name.endswith("4") else 8
+        tag = name.rstrip("4").upper()
+        rows = re.findall(rf"^{tag} (\d+) (\d+) (\d+) (\d+)\s*$", text, re.M)
+        expected = [(k, t) for k in (64, 128) for t in range(1, count+1)]
         if [(int(k), int(t)) for k, t, _, _ in rows] != expected:
             raise ValueError("missing or unexpected projection sample")
         if any(min(int(a), int(b)) <= 0 for _, _, a, b in rows):
