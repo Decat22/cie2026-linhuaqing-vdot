@@ -31,6 +31,13 @@ class VerdictTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check("gemv", bad)
 
+    def test_scale(self):
+        text = "SCALE 32 20\nSCALE_PASS\nHIT GOOD TRAP"
+        check("scale", text)
+        for bad in (text.replace("32", "0"), text + "\nSCALE 32 20", text.replace("SCALE_PASS", "")):
+            with self.assertRaises(ValueError):
+                check("scale", bad)
+
     def test_post(self):
         text = (RESULTS / "model/post_run.log").read_text()
         check("post", text)
