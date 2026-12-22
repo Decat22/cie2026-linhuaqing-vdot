@@ -1,0 +1,9 @@
+The image is checks/tests/exceptions_and_spec/build/cie2026-vdot-exceptions-spec-riscv64-xs.bin
+The reference model is /content/shared/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+TOTAL_CASES=62
+PASSED_CASES=62
+EXCEPTIONS_AND_SPEC_ALL_PASS
+[PERF ][time=               40071] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80000b62
+Core-0 instrCnt = 14,142, cycleCnt = 40,068, IPC = 0.352950
+Host time spent: 490,072ms
