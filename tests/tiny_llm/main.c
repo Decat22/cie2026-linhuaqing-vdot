@@ -16,8 +16,8 @@
  *   - d_ff       = 128 (SwiGLU / ReLU-Gated FFN: W_gate, W_up, W_down)
  *   - vocab_size = 32
  *   - gen_steps  = 4 autoregressive tokens with causal KV-Cache
- *   - Total INT8 parameters: 94,720 weights (~92.5 KiB, fits in Kunminghu V2 L1/L2)
- *   - Total dot8 operations per 4-token generation: 46,592 dot8 ops
+ *   - Total INT8 parameters: 86,848 weights (83,968 GEMV + 2,560 embedding + 320 RMS)
+ *   - Total dot8 operations per 4-token generation: 42,144 dot8 equivalents (41,984 projection + 160 QK)
  *
  * Compares 4 End-to-End Execution Backends (asserting 100% bit-exact logits & tokens):
  *   0. Scalar C Golden Reference
@@ -404,21 +404,16 @@ int main(void) {
 #else
 static void run_autoregressive_generation(
     BackendKind kind, int prompt_tok,
-    int out_tokens[GEN_STEPS], int32_t final_logits[VOCAB_SIZE],
+    int out_tokens[GEN_STEPS], int32_t logits[GEN_STEPS][VOCAB_SIZE],
     uint64_t *elapsed_cycles, uint64_t *elapsed_instret
 ) {
-    /* Zero KV-cache before generation */
-    for (size_t i = 0; i < sizeof(k_cache); i++) {
-        ((int8_t *)k_cache)[i] = 0;
-        ((int8_t *)v_cache)[i] = 0;
-    }
-
+    /* Each step writes K and V at pos before reading the prefix 0..pos. */
     uint64_t c0 = read_mcycle();
     uint64_t i0 = read_minstret();
 
     int cur_tok = prompt_tok;
     for (int step = 0; step < GEN_STEPS; step++) {
-        cur_tok = forward_llama_step(kind, cur_tok, step, final_logits);
+        cur_tok = forward_llama_step(kind, cur_tok, step, logits[step]);
         out_tokens[step] = cur_tok;
     }
 
@@ -435,7 +430,8 @@ int main(void) {
            N_LAYERS, D_MODEL, N_HEADS, D_FF, VOCAB_SIZE, GEN_STEPS);
 
     int tok_ref[GEN_STEPS], tok_rvv[GEN_STEPS], tok_vdot[GEN_STEPS], tok_vdotacc[GEN_STEPS];
-    int32_t log_ref[VOCAB_SIZE], log_rvv[VOCAB_SIZE], log_vdot[VOCAB_SIZE], log_vdotacc[VOCAB_SIZE];
+    static int32_t log_ref[GEN_STEPS][VOCAB_SIZE], log_rvv[GEN_STEPS][VOCAB_SIZE];
+    static int32_t log_vdot[GEN_STEPS][VOCAB_SIZE], log_vdotacc[GEN_STEPS][VOCAB_SIZE];
     uint64_t cyc_ref = 0, ins_ref = 0;
     uint64_t cyc_rvv = 0, ins_rvv = 0;
     uint64_t cyc_vdot = 0, ins_vdot = 0;
@@ -443,9 +439,7 @@ int main(void) {
 
     const int PROMPT_TOKEN = 5;
 
-    /* Warmup I-cache / D-cache with one 1-step forward on VDOTACC before timed 4-token runs */
-    (void)forward_llama_step(BACKEND_VDOTACC, PROMPT_TOKEN, 0, log_vdotacc);
-
+    /* Serial correctness run. Use parallel.sh for cold-start comparisons. */
     run_autoregressive_generation(BACKEND_SCALAR,  PROMPT_TOKEN, tok_ref,     log_ref,     &cyc_ref,     &ins_ref);
     run_autoregressive_generation(BACKEND_RVV,     PROMPT_TOKEN, tok_rvv,     log_rvv,     &cyc_rvv,     &ins_rvv);
     run_autoregressive_generation(BACKEND_VDOT,    PROMPT_TOKEN, tok_vdot,    log_vdot,    &cyc_vdot,    &ins_vdot);
@@ -457,10 +451,9 @@ int main(void) {
         if (tok_rvv[s] != tok_ref[s] || tok_vdot[s] != tok_ref[s] || tok_vdotacc[s] != tok_ref[s]) {
             token_mismatch++;
         }
-    }
-    for (int v = 0; v < VOCAB_SIZE; v++) {
-        if (log_rvv[v] != log_ref[v] || log_vdot[v] != log_ref[v] || log_vdotacc[v] != log_ref[v]) {
-            logit_mismatch++;
+        for (int v = 0; v < VOCAB_SIZE; v++) {
+            if (log_rvv[s][v] != log_ref[s][v] || log_vdot[s][v] != log_ref[s][v] ||
+                log_vdotacc[s][v] != log_ref[s][v]) logit_mismatch++;
         }
     }
 
