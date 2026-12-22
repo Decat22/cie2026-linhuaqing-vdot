@@ -7,6 +7,7 @@ import signal
 import subprocess
 import sys
 import time
+import select
 
 
 def probe_command(session, identity, root):
@@ -22,36 +23,80 @@ find . -maxdepth 3 -type f -name '*.exit' -exec grep -HE '^[0-9]+$' {} +
     return ["colab", "ssh", "-s", session, "--identity", str(identity), "--", remote]
 
 
+def terminate(proc):
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except PermissionError:
+        proc.kill()
+
+
 def run(argv, timeout):
     proc = subprocess.Popen(argv, start_new_session=True, stdout=subprocess.PIPE, text=True)
     try:
         out, _ = proc.communicate(timeout=timeout)
         return proc.returncode, out
     except (subprocess.TimeoutExpired, KeyboardInterrupt) as exc:
-        os.killpg(proc.pid, signal.SIGKILL)
+        terminate(proc)
         proc.communicate()
         if isinstance(exc, KeyboardInterrupt):
             raise
         return 124, ""
 
 
-def watch(args):
+def stream(argv, interval, timeout):
+    """Keep one SSH channel open. Require a complete heartbeat each period."""
+    proc = subprocess.Popen(argv, start_new_session=True, stdout=subprocess.PIPE)
+    deadline = time.monotonic() + timeout
     boot = None
-    while True:
-        rc, out = run(probe_command(args.session, args.identity, args.root), args.timeout)
+    pending = b""
+    current = None
+    try:
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0 or not select.select([proc.stdout], [], [], left)[0]:
+                return 124
+            chunk = os.read(proc.stdout.fileno(), 65536)
+            if not chunk:
+                return 255
+            pending += chunk
+            while b"\n" in pending:
+                raw, pending = pending.split(b"\n", 1)
+                line = raw.decode(errors="replace").rstrip("\r")
+                print(line, flush=True)
+                if line.startswith("boot="):
+                    current = line[5:]
+                if line == "DCIE_HEARTBEAT":
+                    if not current or (boot and current != boot):
+                        return 1
+                    boot, current = current, None
+                    deadline = time.monotonic() + interval + timeout
+    finally:
+        if proc.poll() is None:
+            terminate(proc)
+        proc.wait()
+        proc.stdout.close()
+
+
+def watch(args):
+    cmd = probe_command(args.session, args.identity, args.root)
+    if args.once:
+        rc, out = run(cmd, args.timeout)
         print(out, end="", flush=True)
-        current = next((line for line in out.splitlines() if line.startswith("boot=")), None)
-        if rc or not current or (boot and current != boot):
-            print(f"SSH probe failed or runtime changed (rc={rc}). Checking allocation.",
-                  file=sys.stderr, flush=True)
-            for cmd in ("sessions", "usage"):
-                status, info = run(["colab", cmd], args.timeout)
-                print(f"{cmd} rc={status}\n{info}", flush=True)
-            return 1
-        if args.once:
+        if not rc and any(line.startswith("boot=") and line[5:] for line in out.splitlines()):
             return 0
-        boot = current
-        time.sleep(args.interval)
+    else:
+        cd, body = cmd[-1].split("\n", 1)
+        cmd[-1] = (cd + "\nwhile :; do\n" + body +
+                   f"echo DCIE_HEARTBEAT\nsleep {args.interval} || exit 5\ndone")
+        rc = stream(cmd, args.interval, args.timeout)
+    print(f"SSH probe failed or runtime changed (rc={rc}). Checking allocation.",
+          file=sys.stderr, flush=True)
+    for name in ("sessions", "usage"):
+        status, info = run(["colab", name], args.timeout)
+        print(f"{name} rc={status}\n{info}", flush=True)
+    return 1
 
 
 if __name__ == "__main__":
