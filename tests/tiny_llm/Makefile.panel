@@ -1,0 +1,3 @@
+NAME = cie2026-panel
+SRCS = panel_test.c panel64.S project64.S
+include $(AM_HOME)/Makefile.app
