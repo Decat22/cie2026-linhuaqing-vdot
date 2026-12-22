@@ -1,9 +1,16 @@
 import unittest
+from unittest.mock import patch
 
-from bench_emu import progress
+from bench_emu import memory_env, progress
 
 
 class PrefixTimingTests(unittest.TestCase):
+    @patch.dict("os.environ", {"GLIBC_TUNABLES": "glibc.malloc.hugetlb=2:glibc.malloc.trim_threshold=5000"})
+    def test_memory_control(self):
+        for label, mode in (("A", 0), ("B", 1)):
+            self.assertEqual(memory_env(label)["GLIBC_TUNABLES"],
+                             f"glibc.malloc.trim_threshold=5000:glibc.malloc.hugetlb={mode}")
+
     log = ("Difftest enabled.\nMODEL_BEGIN 0\n"
            "Core-0 instrCnt = 35,001, cycleCnt = 22,000, IPC = 1.591\n")
 
