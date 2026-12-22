@@ -1,0 +1,3 @@
+NAME = cie2026-resnorm-fusion
+SRCS = residual_norm_test.c post.S scale.S residual_norm_fused.S
+include $(AM_HOME)/Makefile.app
