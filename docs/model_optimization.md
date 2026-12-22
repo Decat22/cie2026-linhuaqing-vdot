@@ -137,3 +137,20 @@ python3 tests/tiny_llm/bench_emu.py "$EMU_A" "$EMU_B" "$IMAGE" "$REF" /content/e
 ```
 
 脚本按 A、B、B、A 顺序计时，要求相同后端和退休指令数。运行必须到达 MODEL_BEGIN 且还未完成生成。短测用于比较相同执行前缀的主机耗时，完整回归仍以 MODEL_PASS 和 GOOD TRAP 为准。
+
+### 透明大页对照
+
+在同一 CPU High-RAM 实例上，三个 scalar 候选并发运行，另一个 emu 顺序测 tile0。使用 glibc 2.39，内核 THP 模式为 madvise。四轮都启用了 DiffTest，进入 MODEL_BEGIN 0，在 22,000 周期退休 37,535 条指令，退出码均为 0。启动后约 3 秒从 smaps_rollup 采样。
+
+| 顺序 | glibc.malloc.hugetlb | AnonHugePages | 进程耗时 |
+| --- | ---: | ---: | ---: |
+| A1 | 0 | 0 MiB | 189.417 s |
+| B1 | 1 | 22 MiB | 181.038 s |
+| B2 | 1 | 20 MiB | 174.658 s |
+| A2 | 0 | 0 MiB | 171.765 s |
+
+A 均值 180.591 s，B 均值 177.848 s，B 耗时低 1.52%。四次耗时随时间下降，两组配对的快慢顺序相反，没有稳定收益，保留系统默认设置。复测命令如下。
+
+```bash
+python3 tests/tiny_llm/bench_emu.py "$EMU" "$EMU" "$IMAGE" "$REF" /content/emu-thp --compare-thp
+```
