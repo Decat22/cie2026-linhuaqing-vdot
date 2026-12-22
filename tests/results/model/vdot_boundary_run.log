@@ -1,0 +1,11 @@
+The image is checks/sw/vdot/build/cie2026-vdot-riscv64-xs.bin
+The reference model is /content/shared/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+VDOT_BOUNDARY_MAX_POS_PASS
+VDOT_BOUNDARY_MAX_NEG_PASS
+VDOT_BOUNDARY_MIXED_PASS
+VDOT_UPPER_HALF_IGNORED_PASS
+VDOT_OFFICIAL_8TERM_ALL_PASS
+[PERF ][time=               56100] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x800002be
+Core-0 instrCnt = 17,411, cycleCnt = 56,097, IPC = 0.310373
+Host time spent: 686,511ms
