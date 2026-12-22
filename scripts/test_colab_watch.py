@@ -35,3 +35,27 @@ class ProbeTests(unittest.TestCase):
                            ("echo boot=b; echo DCIE_HEARTBEAT", 1)]:
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(watcher.stream(["sh", "-c", heartbeat*2 + tail], .1, .2), code)
+
+    def test_job_lifecycle(self):
+        def feed(*frames):
+            script = "".join(f"echo boot=a; echo '{line}'; echo DCIE_HEARTBEAT; " for line in frames)
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                return watcher.stream(["sh", "-c", script], .2, .5)
+
+        tick = "DCIE_CPU=123 45"
+        self.assertEqual(feed(tick, tick, "DCIE_CPU=123 46", "DCIE_EXIT=0"), 0)
+        self.assertEqual(feed(tick, "DCIE_EXIT=137"), 2)
+        self.assertEqual(feed(tick, "DCIE_CPU="), 3)
+        self.assertEqual(feed(tick, "DCIE_CPU=124 47"), 3)
+        self.assertEqual(feed(*([tick]*4)), 3)
+
+    def test_status_path(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "job's exit"
+            path.write_text("137\n")
+            self.assertEqual(watcher.run(["sh", "-c", watcher.job_probe(1, path)], 2),
+                             (0, "DCIE_EXIT=137\n"))
+            path.write_text("unknown")
+            self.assertEqual(watcher.run(["sh", "-c", watcher.job_probe(1, path)], 2)[0], 6)
