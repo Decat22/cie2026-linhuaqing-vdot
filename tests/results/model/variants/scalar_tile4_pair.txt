@@ -1,0 +1,19 @@
+Tiny-LLM SCALAR_TILE4 paired full-model run
+Date: 2026-12-22
+Tokens: 14 31 6 29
+Validation: check_model.py passed for both complete runs; check_scalar_pair.py passed.
+
+[baseline] SCALAR_TILE4=0
+scalar_sha256=8e8926a0e0512647e333147b50215babc5ad333a35490646744f23d67fbe06e5
+scalar: MODEL_PASS cycles=660536 instret=2437899 exit=0 GOOD_TRAP=1 DiffTest=1
+rvv: MODEL_PASS cycles=226409 instret=59157 exit=0 GOOD_TRAP=1 DiffTest=1
+vdot: MODEL_PASS cycles=185492 instret=144543 exit=0 GOOD_TRAP=1 DiffTest=1
+vdotacc: MODEL_PASS cycles=136772 instret=99901 exit=0 GOOD_TRAP=1 DiffTest=1
+
+[tile4] SCALAR_TILE4=1
+scalar_sha256=6c2a633d7c3c4d423375d4fa1824f6a94b31f137d5db23baf45cd6cecd13435e
+scalar: MODEL_PASS cycles=380337 instret=1329711 exit=0 GOOD_TRAP=1 DiffTest=1
+rvv: MODEL_PASS cycles=262839 instret=59188 exit=0 GOOD_TRAP=1 DiffTest=1
+vdot: MODEL_PASS cycles=210209 instret=144572 exit=0 GOOD_TRAP=1 DiffTest=1
+vdotacc: MODEL_PASS cycles=139589 instret=99928 exit=0 GOOD_TRAP=1 DiffTest=1
+
