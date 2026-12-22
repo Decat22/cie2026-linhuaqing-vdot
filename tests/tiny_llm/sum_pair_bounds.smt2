@@ -1,0 +1,31 @@
+; Prove the intermediate widths used in sum_pair.S, independently of test data.
+; One lane contains the two squares computed by vwmul and vwmacc.
+(set-logic QF_NIA)
+(declare-const a Int)
+(declare-const b Int)
+(assert (and (<= (- 32768) a 32767) (<= (- 32768) b 32767)))
+(define-fun lane () Int (+ (* a a) (* b b)))
+(push)
+(assert (or (< lane 0) (> lane 2147483648)))
+(check-sat)
+(pop)
+; INT32 wrap followed by zero extension preserves this exact sum.
+(push)
+(assert (not (= (mod lane 4294967296) lane)))
+(check-sat)
+(pop)
+; A signed widening reduction would fail for the two minimum inputs.
+(push)
+(assert (and (= a (- 32768)) (= b (- 32768)) (= lane 2147483648)))
+(check-sat)
+(pop)
+; Inductive step for both 16-lane reductions with the first as seed of the second.
+(declare-const i Int)
+(declare-const acc Int)
+(assert (and (<= 0 i 31) (<= 0 acc (* i 2147483648))))
+(assert (<= 0 lane 2147483648))
+(define-fun next () Int (+ acc lane))
+(assert (or (> next (* (+ i 1) 2147483648))
+            (not (= next (mod next 18446744073709551616)))
+            (> (+ 1 (div next 64)) 4294967295)))
+(check-sat)
