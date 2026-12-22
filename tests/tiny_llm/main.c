@@ -6,6 +6,7 @@
 #include "fixed_point.h"
 #include "post.h"
 #include "scale.h"
+#include "mix.h"
 
 /*
  * CIE2026 Finals — 2-Layer INT8 Quantized Llama-Architecture Mini-LLM
@@ -323,6 +324,12 @@ static int forward_llama_step(
             for (int t = 0; t <= pos; t++) {
                 weights[t] = exp_approx_q8(scores[t] - max_s);
                 w_sum += weights[t];
+            }
+            if (kind != BACKEND_SCALAR) {
+                _Static_assert(MAX_SEQ <= 8, "attention weight sum bound");
+                mix_head(&v_cache[l][0][h*HEAD_DIM], weights, pos+1,
+                         ctx_vec+h*HEAD_DIM, w_sum);
+                continue;
             }
             int64_t inv_sum = row_reciprocal(w_sum);
             for (int d = 0; d < HEAD_DIM; d++) {
