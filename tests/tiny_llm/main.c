@@ -274,8 +274,12 @@ static int forward_llama_step(
     int8_t  ctx_vec[D_MODEL]     __attribute__((aligned(16)));
     int8_t  ffn_hid[D_FF]        __attribute__((aligned(16)));
 
-    for (int i = 0; i < D_MODEL; i++) {
-        x_res[i] = (int16_t)tok_emb[token_id][i] + (int16_t)pos_emb[pos][i];
+    if (kind != BACKEND_SCALAR) {
+        cie_emb_add64(tok_emb[token_id], pos_emb[pos], x_res);
+    } else {
+        for (int i = 0; i < D_MODEL; i++) {
+            x_res[i] = (int16_t)tok_emb[token_id][i] + (int16_t)pos_emb[pos][i];
+        }
     }
 
     for (int l = 0; l < N_LAYERS; l++) {
@@ -300,28 +304,43 @@ static int forward_llama_step(
         const int8_t *context = attention_context(kind, l, pos, x_norm, proj_buf, ctx_vec);
 
         /* 4. Attention Output Projection W_o (64x64 GEMV) + Residual */
-        dispatch_gemv(kind, &w_o[l][0][0], context, proj_buf, D_MODEL, D_MODEL);
-        add_residual(kind, proj_buf, x_res);
+#if defined(USE_VDOT16) && USE_VDOT16
+        if (kind == BACKEND_VDOTACC) {
+            cie_project64_res_v16(&w_o[l][0][0], context, x_res, D_MODEL);
+        } else
+#endif
+        {
+            dispatch_gemv(kind, &w_o[l][0][0], context, proj_buf, D_MODEL, D_MODEL);
+            add_residual(kind, proj_buf, x_res);
+        }
 
         /* 5. Pre-FFN RMSNorm */
         rmsnorm_quant_i8(kind, x_res, rms_ffn_w[l], x_norm);
 
         /* 6. SwiGLU / ReLU-Gated FFN: W_gate (128x64), W_up (128x64), W_down (64x128) */
-        dispatch_gemv(kind, &w_gate[l][0][0], x_norm, proj_buf, D_FF, D_MODEL);
-        dispatch_gemv(kind, &w_up[l][0][0],   x_norm, up_buf,   D_FF, D_MODEL);
-        if (kind != BACKEND_SCALAR) {
-            cie_gate128(proj_buf, up_buf, ffn_hid);
-        } else {
-            for (int i = 0; i < D_FF; i++) {
-                int32_t g = proj_buf[i] >> 7;
-                int32_t u = up_buf[i] >> 7;
-                if (g < 0) g = 0;
-                ffn_hid[i] = clamp_i8((g * u) >> 6);
+#if defined(USE_VDOT16) && USE_VDOT16
+        if (kind == BACKEND_VDOTACC) {
+            cie_ffn_gate_up_v16(&w_gate[l][0][0], &w_up[l][0][0], x_norm, ffn_hid, D_FF);
+            cie_reuse128_res_v16(&w_down[l][0][0], ffn_hid, x_res, D_MODEL);
+        } else
+#endif
+        {
+            dispatch_gemv(kind, &w_gate[l][0][0], x_norm, proj_buf, D_FF, D_MODEL);
+            dispatch_gemv(kind, &w_up[l][0][0],   x_norm, up_buf,   D_FF, D_MODEL);
+            if (kind != BACKEND_SCALAR) {
+                cie_gate128(proj_buf, up_buf, ffn_hid);
+            } else {
+                for (int i = 0; i < D_FF; i++) {
+                    int32_t g = proj_buf[i] >> 7;
+                    int32_t u = up_buf[i] >> 7;
+                    if (g < 0) g = 0;
+                    ffn_hid[i] = clamp_i8((g * u) >> 6);
+                }
             }
-        }
 
-        dispatch_gemv(kind, &w_down[l][0][0], ffn_hid, proj_buf, D_MODEL, D_FF);
-        add_residual(kind, proj_buf, x_res);
+            dispatch_gemv(kind, &w_down[l][0][0], ffn_hid, proj_buf, D_MODEL, D_FF);
+            add_residual(kind, proj_buf, x_res);
+        }
     }
 
     /* 7. Final RMSNorm + LM Head Classifier (32x64 GEMV) + Greedy Argmax */

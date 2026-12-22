@@ -23,4 +23,8 @@ ifeq ($(USE_VDOT16),1)
 CFLAGS += -DUSE_VDOT16=1
 endif
 
+ifeq ($(MODEL_IMAGE),1)
+CFLAGS += -DMODEL_IMAGE=1
+endif
+
 include $(AM_HOME)/Makefile.app

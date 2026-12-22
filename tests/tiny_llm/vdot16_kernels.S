@@ -275,3 +275,227 @@ cie_attention_scores_v16:
 .Lscores_v16_done:
     ret
     .size cie_attention_scores_v16, .-cie_attention_scores_v16
+
+/* Helper macro: add 8x INT32 in v24..v31 (after >>7) to 8x INT16 at (ptr), clamp_i16, store back */
+.macro RES8_UPDATE ptr
+    vsetivli zero, 2, e32, m1, ta, ma
+    vslideup.vi v24, v25, 1
+    vslideup.vi v26, v27, 1
+    vslideup.vi v28, v29, 1
+    vslideup.vi v30, v31, 1
+    vsetivli zero, 2, e64, m1, ta, ma
+    vslideup.vi v24, v26, 1
+    vslideup.vi v28, v30, 1
+    vmv1r.v v25, v28
+    vsetivli zero, 8, e32, m2, ta, ma
+    vle16.v v26, (\ptr)
+    vsra.vi v24, v24, 7
+    vsext.vf2 v28, v26
+    vadd.vv v24, v24, v28
+    vmax.vx v24, v24, t0
+    vmin.vx v24, v24, t1
+    vsetivli zero, 8, e16, m1, ta, ma
+    vnsra.wi v26, v24, 0
+    vse16.v v26, (\ptr)
+.endm
+
+/* void cie_project64_res_v16(const int8_t *W, const int8_t *x, int16_t *x_res, size_t rows) */
+    .balign 64
+    .globl cie_project64_res_v16
+    .type cie_project64_res_v16,@function
+cie_project64_res_v16:
+    li t0, -32768
+    li t1, 32767
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl4re8.v v0, (a1)
+    addi a5, a0, 64
+    addi a6, a0, 128
+    addi a7, a0, 192
+    addi t2, a0, 256
+    addi t3, a0, 320
+    addi t4, a0, 384
+    addi t5, a0, 448
+.Lp64r_loop:
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl4re8.v v4,  (a0)
+    vl4re8.v v8,  (a5)
+    vl4re8.v v12, (a6)
+    vl4re8.v v16, (a7)
+    addi a0, a0, 512
+    addi a5, a5, 512
+    addi a6, a6, 512
+    addi a7, a7, 512
+    DOT64_ROW 24, 4
+    DOT64_ROW 25, 8
+    DOT64_ROW 26, 12
+    DOT64_ROW 27, 16
+
+    vl4re8.v v4,  (t2)
+    vl4re8.v v8,  (t3)
+    vl4re8.v v12, (t4)
+    vl4re8.v v16, (t5)
+    addi t2, t2, 512
+    addi t3, t3, 512
+    addi t4, t4, 512
+    addi t5, t5, 512
+    DOT64_ROW 28, 4
+    DOT64_ROW 29, 8
+    DOT64_ROW 30, 12
+    DOT64_ROW 31, 16
+
+    RES8_UPDATE a2
+    addi a2, a2, 16
+    addi a3, a3, -8
+    bnez a3, .Lp64r_loop
+    ret
+    .size cie_project64_res_v16, .-cie_project64_res_v16
+
+/* void cie_reuse128_res_v16(const int8_t *W, const int8_t *x, int16_t *x_res, size_t rows) */
+    .balign 64
+    .globl cie_reuse128_res_v16
+    .type cie_reuse128_res_v16,@function
+cie_reuse128_res_v16:
+    li t0, -32768
+    li t1, 32767
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl8re8.v v0, (a1)
+    addi a5, a0, 128
+    addi a6, a0, 256
+    addi a7, a0, 384
+.Lr128r_loop:
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl4re8.v v8,  (a0)
+    vl4re8.v v12, (a5)
+    vl4re8.v v16, (a6)
+    vl4re8.v v20, (a7)
+    DOT64_ROW 24, 8
+    DOT64_ROW 25, 12
+    DOT64_ROW 26, 16
+    DOT64_ROW 27, 20
+
+    addi t2, a0, 64
+    addi t3, a5, 64
+    addi t4, a6, 64
+    addi t5, a7, 64
+    vl4re8.v v8,  (t2)
+    vl4re8.v v12, (t3)
+    vl4re8.v v16, (t4)
+    vl4re8.v v20, (t5)
+    DOT64_ACC_ROW 24, 8
+    DOT64_ACC_ROW 25, 12
+    DOT64_ACC_ROW 26, 16
+    DOT64_ACC_ROW 27, 20
+
+    addi a0, a0, 512
+    addi a5, a5, 512
+    addi a6, a6, 512
+    addi a7, a7, 512
+
+    vl4re8.v v8,  (a0)
+    vl4re8.v v12, (a5)
+    vl4re8.v v16, (a6)
+    vl4re8.v v20, (a7)
+    DOT64_ROW 28, 8
+    DOT64_ROW 29, 12
+    DOT64_ROW 30, 16
+    DOT64_ROW 31, 20
+
+    addi t2, a0, 64
+    addi t3, a5, 64
+    addi t4, a6, 64
+    addi t5, a7, 64
+    vl4re8.v v8,  (t2)
+    vl4re8.v v12, (t3)
+    vl4re8.v v16, (t4)
+    vl4re8.v v20, (t5)
+    DOT64_ACC_ROW 28, 8
+    DOT64_ACC_ROW 29, 12
+    DOT64_ACC_ROW 30, 16
+    DOT64_ACC_ROW 31, 20
+
+    addi a0, a0, 512
+    addi a5, a5, 512
+    addi a6, a6, 512
+    addi a7, a7, 512
+
+    RES8_UPDATE a2
+    addi a2, a2, 16
+    addi a3, a3, -8
+    bnez a3, .Lr128r_loop
+    ret
+    .size cie_reuse128_res_v16, .-cie_reuse128_res_v16
+
+/* void cie_ffn_gate_up_v16(const int8_t *w_gate, const int8_t *w_up, const int8_t *x, int8_t *ffn_hid, size_t rows)
+ * Computes 4 rows of W_gate and 4 rows of W_up per iteration, fuses ReLU(g>>7)*(u>>7)>>6 -> clamp_i8 -> 4B store!
+ * Eliminates 8 KiB of proj_buf/up_buf stack round-trips per step.
+ */
+    .balign 64
+    .globl cie_ffn_gate_up_v16
+    .type cie_ffn_gate_up_v16,@function
+cie_ffn_gate_up_v16:
+    li t0, -128
+    li t1, 127
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl4re8.v v0, (a2)
+    addi a5, a0, 64
+    addi a6, a0, 128
+    addi a7, a0, 192
+    addi t2, a1, 64
+    addi t3, a1, 128
+    addi t4, a1, 192
+.Lffn_gu_loop:
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl4re8.v v4,  (a0)
+    vl4re8.v v8,  (a5)
+    vl4re8.v v12, (a6)
+    vl4re8.v v16, (a7)
+    addi a0, a0, 256
+    addi a5, a5, 256
+    addi a6, a6, 256
+    addi a7, a7, 256
+    DOT64_ROW 24, 4
+    DOT64_ROW 25, 8
+    DOT64_ROW 26, 12
+    DOT64_ROW 27, 16
+
+    vl4re8.v v4,  (a1)
+    vl4re8.v v8,  (t2)
+    vl4re8.v v12, (t3)
+    vl4re8.v v16, (t4)
+    addi a1, a1, 256
+    addi t2, t2, 256
+    addi t3, t3, 256
+    addi t4, t4, 256
+    DOT64_ROW 28, 4
+    DOT64_ROW 29, 8
+    DOT64_ROW 30, 12
+    DOT64_ROW 31, 16
+
+    vsetivli zero, 2, e32, m1, ta, ma
+    vslideup.vi v24, v25, 1
+    vslideup.vi v26, v27, 1
+    vslideup.vi v28, v29, 1
+    vslideup.vi v30, v31, 1
+    vsetivli zero, 2, e64, m1, ta, ma
+    vslideup.vi v24, v26, 1
+    vslideup.vi v28, v30, 1
+
+    vsetivli zero, 4, e32, m1, ta, ma
+    vsra.vi v24, v24, 7
+    vsra.vi v28, v28, 7
+    vmax.vx v24, v24, zero
+    vmul.vv v24, v24, v28
+    vsra.vi v24, v24, 6
+    vmax.vx v24, v24, t0
+    vmin.vx v24, v24, t1
+    vsetivli zero, 4, e16, m1, ta, ma
+    vnsra.wi v26, v24, 0
+    vsetivli zero, 4, e8, mf2, ta, ma
+    vnsra.wi v27, v26, 0
+    vse8.v v27, (a3)
+    addi a3, a3, 4
+
+    addi a4, a4, -4
+    bnez a4, .Lffn_gu_loop
+    ret
+    .size cie_ffn_gate_up_v16, .-cie_ffn_gate_up_v16

@@ -91,3 +91,23 @@ cie_sum_sq64:
     vmv.x.s a0,v20
     ret
     .size cie_sum_sq64,.-cie_sum_sq64
+
+    .balign 64
+    .globl cie_emb_add64
+    .type cie_emb_add64,@function
+cie_emb_add64:
+    .rept 4
+    vsetivli zero,16,e8,m1,ta,ma
+    vle8.v v8,(a0)
+    vle8.v v10,(a1)
+    addi a0,a0,16
+    addi a1,a1,16
+    vsetivli zero,16,e16,m2,ta,ma
+    vsext.vf2 v12,v8
+    vsext.vf2 v16,v10
+    vadd.vv v12,v12,v16
+    vse16.v v12,(a2)
+    addi a2,a2,32
+    .endr
+    ret
+    .size cie_emb_add64,.-cie_emb_add64

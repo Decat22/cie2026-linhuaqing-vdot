@@ -135,11 +135,15 @@ for name in "${selected_backends[@]}"; do
         else
             emu_args+=(--diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so")
         fi
+        emu_cmd=("$NOOP_HOME/build/emu")
+        if [[ -n "${EMU_TASKSET_CPUS:-}" ]]; then
+            emu_cmd=(taskset -c "$EMU_TASKSET_CPUS" "$NOOP_HOME/build/emu")
+        fi
         if [[ -n "${RTL_CACHE_DIR:-}" && "${NO_DIFF:-0}" != 1 ]]; then
             python3 cached_rtl.py "$RTL_CACHE_DIR" "$out" "$name" \
                 "$NOOP_HOME/build/emu" "$NEMU_HOME/build/riscv64-nemu-interpreter-so" "${flags[@]}" || rc=$?
         else
-            "$NOOP_HOME/build/emu" "${emu_args[@]}" > "$out/$name.log" 2>&1 || rc=$?
+            "${emu_cmd[@]}" "${emu_args[@]}" > "$out/$name.log" 2>&1 || rc=$?
         fi
         echo "$rc" > "$out/$name.exit"
         exit "$rc"
