@@ -24,14 +24,7 @@
  *   3. Custom Fused vdot.vv + vdotacc.vv Backend (tiled projections and four-head scores)
  */
 
-#define N_LAYERS   2
-#define D_MODEL    64
-#define N_HEADS    4
-#define HEAD_DIM   16
-#define D_FF       128
-#define VOCAB_SIZE 32
-#define MAX_SEQ    8
-#define GEN_STEPS  4
+#include "model_weights.h"
 
 typedef enum {
     BACKEND_SCALAR  = 0,
@@ -40,34 +33,19 @@ typedef enum {
     BACKEND_VDOTACC = 3
 } BackendKind;
 
-/* Model weights (16-byte aligned for full 128-bit vector loads) */
-static int8_t tok_emb[VOCAB_SIZE][D_MODEL]           __attribute__((aligned(16)));
-static int8_t pos_emb[MAX_SEQ][D_MODEL]              __attribute__((aligned(16)));
-static int8_t rms_att_w[N_LAYERS][D_MODEL]           __attribute__((aligned(16)));
-static int8_t w_q[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_k[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_v[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_o[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t rms_ffn_w[N_LAYERS][D_MODEL]           __attribute__((aligned(16)));
-static int8_t w_gate[N_LAYERS][D_FF][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_up[N_LAYERS][D_FF][D_MODEL]          __attribute__((aligned(16)));
-static int8_t w_down[N_LAYERS][D_MODEL][D_FF]        __attribute__((aligned(16)));
-static int8_t rms_final_w[D_MODEL]                   __attribute__((aligned(16)));
-static int8_t w_cls[VOCAB_SIZE][D_MODEL]             __attribute__((aligned(16)));
-
 /* KV-Cache per run */
 static int8_t k_cache[N_LAYERS][MAX_SEQ][D_MODEL]    __attribute__((aligned(16)));
 static int8_t v_cache[N_LAYERS][MAX_SEQ][D_MODEL]    __attribute__((aligned(16)));
 
 static inline uint64_t read_mcycle(void) {
     uint64_t v;
-    __asm__ volatile ("rdcycle %0" : "=r"(v));
+    __asm__ volatile ("rdcycle %0" : "=r"(v) :: "memory");
     return v;
 }
 
 static inline uint64_t read_minstret(void) {
     uint64_t v;
-    __asm__ volatile ("rdinstret %0" : "=r"(v));
+    __asm__ volatile ("rdinstret %0" : "=r"(v) :: "memory");
     return v;
 }
 
@@ -92,42 +70,6 @@ static uint32_t isqrt_u32(uint32_t n) {
         y = (x + n / x) >> 1;
     }
     return x > 0 ? x : 1;
-}
-
-/* Deterministic structured weight initialization */
-static uint32_t lcg_next(uint32_t *st) {
-    *st = (*st) * 1664525u + 1013904223u;
-    return *st;
-}
-
-static void fill_i8(int8_t *buf, size_t n, uint32_t *st, int shift) {
-    for (size_t i = 0; i < n; i++) {
-        int32_t r = (int8_t)(lcg_next(st) >> 24);
-        buf[i] = (int8_t)(r >> shift);
-    }
-}
-
-static void init_model_weights(void) {
-    uint32_t st = 0x20261219u;
-    fill_i8(&tok_emb[0][0],   sizeof(tok_emb),   &st, 1);
-    fill_i8(&pos_emb[0][0],   sizeof(pos_emb),   &st, 2);
-    for (int l = 0; l < N_LAYERS; l++) {
-        for (int i = 0; i < D_MODEL; i++) {
-            rms_att_w[l][i] = (int8_t)(64 + ((int)(lcg_next(&st) >> 27) & 31));
-            rms_ffn_w[l][i] = (int8_t)(64 + ((int)(lcg_next(&st) >> 27) & 31));
-        }
-        fill_i8(&w_q[l][0][0],    D_MODEL * D_MODEL, &st, 1);
-        fill_i8(&w_k[l][0][0],    D_MODEL * D_MODEL, &st, 1);
-        fill_i8(&w_v[l][0][0],    D_MODEL * D_MODEL, &st, 1);
-        fill_i8(&w_o[l][0][0],    D_MODEL * D_MODEL, &st, 1);
-        fill_i8(&w_gate[l][0][0], D_FF * D_MODEL,    &st, 1);
-        fill_i8(&w_up[l][0][0],   D_FF * D_MODEL,    &st, 1);
-        fill_i8(&w_down[l][0][0], D_MODEL * D_FF,    &st, 1);
-    }
-    for (int i = 0; i < D_MODEL; i++) {
-        rms_final_w[i] = (int8_t)(64 + ((int)(lcg_next(&st) >> 27) & 31));
-    }
-    fill_i8(&w_cls[0][0], sizeof(w_cls), &st, 1);
 }
 
 /* ============================================================
@@ -398,6 +340,41 @@ static int forward_llama_step(
     return best_tok;
 }
 
+#ifdef MODEL_IMAGE
+/* The four images differ only in the final byte of this selector. */
+static volatile unsigned char selector[8] = "XSBENCH0";
+
+int main(void) {
+    xs_enable_vector();
+    int backend = selector[7] - '0';
+    if (backend < BACKEND_SCALAR || backend > BACKEND_VDOTACC) return 1;
+    int tokens[GEN_STEPS], token = 5;
+    int32_t logits[GEN_STEPS][VOCAB_SIZE] __attribute__((aligned(16)));
+    printf("MODEL_BEGIN %d\n", backend);
+    uint64_t c = read_mcycle(), i = read_minstret();
+    for (int step = 0; step < GEN_STEPS; step++) {
+        token = forward_llama_step((BackendKind)backend, token, step, logits[step]);
+        tokens[step] = token;
+    }
+    c = read_mcycle() - c;
+    i = read_minstret() - i;
+    for (int step = 0; step < GEN_STEPS; step++) {
+        if (tokens[step] != golden_tokens[step]) {
+            printf("TOKEN_FAIL %d %d\n", step, tokens[step]);
+            return 1;
+        }
+        for (int v = 0; v < VOCAB_SIZE; v++) {
+            if (logits[step][v] != golden_logits[step][v]) {
+                printf("LOGIT_FAIL %d %d %d %d\n", step, v, logits[step][v], golden_logits[step][v]);
+                return 1;
+            }
+        }
+    }
+    printf("TOKENS %d %d %d %d\n", tokens[0], tokens[1], tokens[2], tokens[3]);
+    printf("MODEL_PASS %d %d %d\n", backend, (int)c, (int)i);
+    return 0;
+}
+#else
 static void run_autoregressive_generation(
     BackendKind kind, int prompt_tok,
     int out_tokens[GEN_STEPS], int32_t final_logits[VOCAB_SIZE],
@@ -484,3 +461,5 @@ int main(void) {
     printf("TINY_LLM_FAIL\n");
     return 1;
 }
+
+#endif
