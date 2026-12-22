@@ -4,6 +4,7 @@
 #include "projection.h"
 #include "scores.h"
 #include "fixed_point.h"
+#include "post.h"
 
 /*
  * CIE2026 Finals — 2-Layer INT8 Quantized Llama-Architecture Mini-LLM
@@ -216,12 +217,17 @@ static inline int32_t dispatch_dot16(BackendKind kind, const int8_t *a, const in
 }
 
 /* Integer RMSNorm -> quantized INT8 activations */
-static void rmsnorm_quant_i8(const int16_t *x, const int8_t *weight, int8_t *out) {
+static uint64_t scalar_sum_sq(const int16_t *x) {
     uint64_t sum_sq = 0;
     for (int i = 0; i < D_MODEL; i++) {
         int32_t xi = x[i];
         sum_sq += (uint32_t)(xi * xi);
     }
+    return sum_sq;
+}
+
+static void rmsnorm_quant_i8(BackendKind kind, const int16_t *x, const int8_t *weight, int8_t *out) {
+    uint64_t sum_sq = kind == BACKEND_SCALAR ? scalar_sum_sq(x) : cie_sum_sq64(x);
     uint32_t mean_sq = (sum_sq >> 6) + 1u;
     int64_t inv_rms = row_reciprocal(isqrt_u32(mean_sq));
     for (int i = 0; i < D_MODEL; i++) {
@@ -236,6 +242,25 @@ static uint32_t exp_approx_q8(int32_t diff) {
     if (diff <= -32) return 1u;
     int32_t x = 32 + diff; /* 1..32 */
     return (uint32_t)(x * x); /* 1..1024 */
+}
+
+_Static_assert(D_MODEL == 64 && D_FF == 128, "vector postprocessing dimensions");
+
+static inline void quantize(BackendKind kind, const int32_t *src, int8_t *dst) {
+    if (kind != BACKEND_SCALAR) {
+        cie_quant64(src, dst);
+        return;
+    }
+    for (int i = 0; i < D_MODEL; i++) dst[i] = clamp_i8(src[i] >> 7);
+}
+
+static inline void add_residual(BackendKind kind, const int32_t *src, int16_t *dst) {
+    if (kind != BACKEND_SCALAR) {
+        cie_residual64(src, dst);
+        return;
+    }
+    for (int i = 0; i < D_MODEL; i++)
+        dst[i] = clamp_i16((int32_t)dst[i] + (src[i] >> 7));
 }
 
 /* Single autoregressive Transformer forward step at sequence position `pos` */
@@ -256,17 +281,17 @@ static int forward_llama_step(
 
     for (int l = 0; l < N_LAYERS; l++) {
         /* 1. Pre-Attention RMSNorm */
-        rmsnorm_quant_i8(x_res, rms_att_w[l], x_norm);
+        rmsnorm_quant_i8(kind, x_res, rms_att_w[l], x_norm);
 
         /* 2. Q, K, V INT8 Linear Projections (3 x 64x64 GEMV) */
         dispatch_gemv(kind, &w_q[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
-        for (int i = 0; i < D_MODEL; i++) q_vec[i] = clamp_i8(proj_buf[i] >> 7);
+        quantize(kind, proj_buf, q_vec);
 
         dispatch_gemv(kind, &w_k[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
-        for (int i = 0; i < D_MODEL; i++) k_cache[l][pos][i] = clamp_i8(proj_buf[i] >> 7);
+        quantize(kind, proj_buf, k_cache[l][pos]);
 
         dispatch_gemv(kind, &w_v[l][0][0], x_norm, proj_buf, D_MODEL, D_MODEL);
-        for (int i = 0; i < D_MODEL; i++) v_cache[l][pos][i] = clamp_i8(proj_buf[i] >> 7);
+        quantize(kind, proj_buf, v_cache[l][pos]);
 
         /* 3. Multi-Head Causal Attention with KV-Cache */
         /* The projection buffer is free until the attention output projection. */
@@ -304,31 +329,31 @@ static int forward_llama_step(
 
         /* 4. Attention Output Projection W_o (64x64 GEMV) + Residual */
         dispatch_gemv(kind, &w_o[l][0][0], ctx_vec, proj_buf, D_MODEL, D_MODEL);
-        for (int i = 0; i < D_MODEL; i++) {
-            x_res[i] = clamp_i16((int32_t)x_res[i] + (proj_buf[i] >> 7));
-        }
+        add_residual(kind, proj_buf, x_res);
 
         /* 5. Pre-FFN RMSNorm */
-        rmsnorm_quant_i8(x_res, rms_ffn_w[l], x_norm);
+        rmsnorm_quant_i8(kind, x_res, rms_ffn_w[l], x_norm);
 
         /* 6. SwiGLU / ReLU-Gated FFN: W_gate (128x64), W_up (128x64), W_down (64x128) */
         dispatch_gemv(kind, &w_gate[l][0][0], x_norm, proj_buf, D_FF, D_MODEL);
         dispatch_gemv(kind, &w_up[l][0][0],   x_norm, up_buf,   D_FF, D_MODEL);
-        for (int i = 0; i < D_FF; i++) {
-            int32_t g = proj_buf[i] >> 7;
-            int32_t u = up_buf[i] >> 7;
-            if (g < 0) g = 0;
-            ffn_hid[i] = clamp_i8((g * u) >> 6);
+        if (kind != BACKEND_SCALAR) {
+            cie_gate128(proj_buf, up_buf, ffn_hid);
+        } else {
+            for (int i = 0; i < D_FF; i++) {
+                int32_t g = proj_buf[i] >> 7;
+                int32_t u = up_buf[i] >> 7;
+                if (g < 0) g = 0;
+                ffn_hid[i] = clamp_i8((g * u) >> 6);
+            }
         }
 
         dispatch_gemv(kind, &w_down[l][0][0], ffn_hid, proj_buf, D_MODEL, D_FF);
-        for (int i = 0; i < D_MODEL; i++) {
-            x_res[i] = clamp_i16((int32_t)x_res[i] + (proj_buf[i] >> 7));
-        }
+        add_residual(kind, proj_buf, x_res);
     }
 
     /* 7. Final RMSNorm + LM Head Classifier (32x64 GEMV) + Greedy Argmax */
-    rmsnorm_quant_i8(x_res, rms_final_w, x_norm);
+    rmsnorm_quant_i8(kind, x_res, rms_final_w, x_norm);
     dispatch_gemv(kind, &w_cls[0][0], x_norm, out_logits, VOCAB_SIZE, D_MODEL);
 
     int best_tok = 0;
