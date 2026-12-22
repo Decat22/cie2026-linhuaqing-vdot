@@ -1,0 +1,11 @@
+The image is reusefull/tests/tiny_llm/build/cie2026-projection-riscv64-xs.bin
+The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
+The first instruction of core 0 has commited. Difftest enabled.
+PROJ 32 64 804 608
+PROJ 64 64 1569 1099
+PROJ 128 64 3015 2187
+PROJ 64 128 2787 2176
+PROJ_PASS
+[PERF ][time=              107580] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x8000167e
+Core-0 instrCnt = 267,215, cycleCnt = 107,577, IPC = 2.483942
+Host time spent: 1,034,003ms
