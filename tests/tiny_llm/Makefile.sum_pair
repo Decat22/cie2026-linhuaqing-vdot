@@ -1,0 +1,3 @@
+NAME = cie2026-sum-pair
+SRCS = sum_pair_test.c post.S sum_pair.S
+include $(AM_HOME)/Makefile.app
