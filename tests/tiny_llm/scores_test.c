@@ -12,10 +12,20 @@ static inline uint64_t ticks(void) {
     return t;
 }
 
+#ifdef TEST_RVV_SCORES
+#define SCORE_FN cie_rvv_attention_scores
+#define DOT_FN xs_dot_i8_rvv
+#define LABEL "RVV_QK"
+#else
+#define SCORE_FN cie_attention_scores
+#define DOT_FN xs_dot_i8_vdotacc
+#define LABEL "QK"
+#endif
+
 static void original(const int8_t *q, const int8_t *k, int32_t *y, size_t count) {
     for (int h = 0; h < 4; h++)
         for (size_t t = 0; t < count; t++)
-            y[4*t+h] = xs_dot_i8_vdotacc(q+16*h, k+64*t+16*h, 16);
+            y[4*t+h] = DOT_FN(q+16*h, k+64*t+16*h, 16);
 }
 
 static int check(int n) {
@@ -35,7 +45,7 @@ int main(void) {
         for (int j = 0; j < 16; j++)
             expected[i] += (int32_t)query[16*(i%4)+j] * keys[16*i+j];
     void (*fn[])(const int8_t *, const int8_t *, int32_t *, size_t) =
-        {original, cie_attention_scores};
+        {original, SCORE_FN};
     for (int n = 0; n <= 8; n++) {
         int cycles[2] = {0, 0};
         for (int s = -1; s < 4; s++) {
@@ -52,7 +62,7 @@ int main(void) {
                 if (s >= 0) cycles[k] += (int)(end-start);
             }
         }
-        if (n > 0) printf("QK %d %d %d\n", n, cycles[0], cycles[1]);
+        if (n > 0) printf(LABEL " %d %d %d\n", n, cycles[0], cycles[1]);
     }
     printf("SCORES_PASS\n");
     return 0;
