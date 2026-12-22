@@ -34,7 +34,7 @@ def check(name, text):
         raise ValueError(f"missing {MARKERS[name]}")
     if name in ("wide", "tree"):
         rows = re.findall(rf"^{name.upper()} (\d+) (\d+) (\d+) (\d+)\s*$", text, re.M)
-        expected = [(k, t) for k in (64, 128) for t in range(1, 5)]
+        expected = [(k, t) for k in (64, 128) for t in range(1, 9)]
         if [(int(k), int(t)) for k, t, _, _ in rows] != expected:
             raise ValueError("missing or unexpected projection sample")
         if any(min(int(a), int(b)) <= 0 for _, _, a, b in rows):

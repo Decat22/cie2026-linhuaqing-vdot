@@ -34,12 +34,13 @@ static uint64_t run(int which, int k) {
     return ticks()-a;
 }
 int main(void) {
+    static uint32_t samples[2][8][2];
     xs_enable_vector();
     for (int k = 64; k <= 128; k *= 2) {
         for (int j = 0; j < 16*k; j++)
             w[j] = j < k ? -128 : j < 2*k ? 127 : (int8_t)(13*j+(j>>6));
         for (int j = 0; j < k; j++) x[j] = -128;
-        for (int t = 0; t <= 4; t++) {
+        for (int t = 0; t <= 8; t++) {
             if (t == 1)
                 for (int j = 0; j < k; j++) x[j] = (int8_t)(j*23-128);
             uint64_t time[2];
@@ -56,9 +57,17 @@ int main(void) {
                     if (y[1][i+1] != n) return 1;
                 }
             }
-            if (t) printf(TAG " %d %d %d %d\n", k,t,(int)time[0],(int)time[1]);
+            if (t) {
+                samples[k/64-1][t-1][0] = time[0];
+                samples[k/64-1][t-1][1] = time[1];
+            }
         }
     }
+    /* UART traffic is absent from all intervals between timed calls. */
+    for (int k = 0; k < 2; ++k)
+        for (int t = 0; t < 8; ++t)
+            printf(TAG " %d %d %d %d\n", 64*(k+1),t+1,
+                   (int)samples[k][t][0], (int)samples[k][t][1]);
     printf(TAG "_PASS\n");
     return 0;
 }
