@@ -26,6 +26,13 @@ class ModelLogTests(unittest.TestCase):
             validate(text, "0", 3, self.tokens)
         self.assertEqual(validate(text, "0", 3, self.tokens, rtl=False), (523, 417))
 
+    def test_rtl_screening_without_difftest(self):
+        text = self.good.replace("Difftest enabled.\n", "")
+        self.assertEqual(validate(text, "0", 3, self.tokens,
+                                 require_diff=False), (523, 417))
+        with self.assertRaisesRegex(ValueError, "DiffTest"):
+            validate(text, "0", 3, self.tokens)
+
     def test_report_accepts_selected_backend_subset(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)

@@ -6,11 +6,11 @@ from oracle import generate, weights
 BACKENDS = ("scalar", "rvv", "vdot", "vdotacc")
 
 
-def validate(text, rc, backend, tokens, *, rtl=True):
+def validate(text, rc, backend, tokens, *, rtl=True, require_diff=True):
     if rc != "0" or text.count("HIT GOOD TRAP") != 1 or re.search(
             r"FAIL|ABORT|HIT BAD TRAP|different at pc", text):
         raise ValueError("incomplete or failed run")
-    if rtl and text.count("Difftest enabled") != 1:
+    if rtl and require_diff and text.count("Difftest enabled") != 1:
         raise ValueError("missing or repeated DiffTest startup")
     records = [line for line in text.splitlines()
                if line.startswith(("MODEL_", "TOKENS"))]
@@ -22,7 +22,7 @@ def validate(text, rc, backend, tokens, *, rtl=True):
     return tuple(map(int, match.groups()))
 
 
-def report(root, *, rtl=True, backends=BACKENDS):
+def report(root, *, rtl=True, backends=BACKENDS, require_diff=True):
     tokens = " ".join(str(tok) for tok, _ in generate(weights()))
     rows = []
     selected = tuple(backends)
@@ -34,7 +34,8 @@ def report(root, *, rtl=True, backends=BACKENDS):
         s = (root / (name + ".log")).read_text(errors="replace")
         rc = (root / (name + ".exit")).read_text().strip()
         try:
-            rows.append((name, *validate(s, rc, i, tokens, rtl=rtl)))
+            rows.append((name, *validate(s, rc, i, tokens, rtl=rtl,
+                                         require_diff=require_diff)))
         except ValueError as exc:
             raise ValueError(f"{name}: {exc}") from exc
     if not rtl:
@@ -53,5 +54,8 @@ if __name__ == "__main__":
     parser.add_argument("root", type=Path)
     parser.add_argument("--standalone", action="store_true")
     parser.add_argument("--backends", nargs="+", choices=BACKENDS, default=BACKENDS)
+    parser.add_argument("--no-diff", action="store_true",
+                        help="accept an RTL run performed without NEMU DiffTest")
     args = parser.parse_args()
-    report(args.root, rtl=not args.standalone, backends=args.backends)
+    report(args.root, rtl=not args.standalone, backends=args.backends,
+           require_diff=not args.no_diff)
