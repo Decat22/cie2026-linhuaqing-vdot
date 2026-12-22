@@ -105,3 +105,16 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 现在 `SCALAR_TILE=2|4|8` 可选择行块，0 保持标量基线。`test_scalar_tile.py` 对三种候选分别以 UBSan 编译，并对 64/128 列、多个行数和确定性随机输入与标量参考逐项比较。全量配对复现时，分别在干净输出目录运行 `SCALAR_TILE=0 bash tests/tiny_llm/parallel.sh <baseline>` 和 `SCALAR_TILE=2|4|8 bash tests/tiny_llm/parallel.sh <candidate>`；对每个候选运行 `python3 tests/tiny_llm/check_scalar_pair.py --tile 2|4|8 <baseline> <candidate>`。正式周期结论仍需完整 RTL 日志，并应交错运行基线和候选以降低机器状态偏差。
 
 标量 tile 扫描只影响 scalar GEMV。为了避免每个 tile 重复仿真 RVV、vdot 和 vdotacc，使用 `bash tests/tiny_llm/sweep_scalar_tiles.sh <fresh-output-dir> 2 4 8` 构建并运行 scalar backend；候选在独立进程中并行仿真。脚本保留 NEMU DiffTest 和模型输出检查，并为每个候选验证 tile 配置、镜像哈希和完整模型结果。输出目录中的 `tile0` 可复用已完成的标量基线；候选目录必须是新的。该流程减少无关 backend 的 RTL 运行量，并利用空闲 CPU 核提高整组扫描的墙钟吞吐，不改变单个 emu 进程的仿真速度。
+
+### Colab 仿真耗时对照
+
+本轮 CPU High-RAM 实例有 4 个物理核、8 个逻辑 CPU。热启动包中的 emu（SHA-256 为 `8f1ce83cd74462175ad2e85aa1cccf2b7f696687d349987abec9a2b0b7f9308f`）经 `objdump -Cd` 检查，`VSimTop::threads() const` 固定返回 1。tile0 完整 DiffTest 日志记录 Host time spent 为 5,357,119 ms，模型计时区为 660,536 周期。
+
+对同一 tile0 镜像使用 `--ram-size=256MB --no-snapshot -C 3000`，每轮并发启动两个进程，以主机单调时钟计量进程启动到退出（含日志收集）。
+
+| 运行参数 | 第一轮 | 第二轮 |
+| --- | ---: | ---: |
+| `--diff=/content/NEMU/build/riscv64-nemu-interpreter-so` | 25.973 s | 23.418 s |
+| `--no-diff` | 26.009 s | 23.716 s |
+
+短测只覆盖启动阶段，无法推断模型主体内的 DiffTest 开销。两轮都未显示关闭校验的收益。扫描时强制开启 DiffTest，缺少基线时将 tile0 和候选一起启动。完成后按通过校验的周期数排名，包含 tile0，平局取较小 tile。每个配置只仿真一次。独立调用 parallel.sh 时可设置 `NO_DIFF=1` 用于耗时对照。
