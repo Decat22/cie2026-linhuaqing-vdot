@@ -65,16 +65,59 @@ fi
 """
 
 
-def stream(argv, interval, timeout, stall_samples=3):
+class JobMonitor:
+    def __init__(self, pids, stall_samples):
+        self.pids = set(pids)
+        self.last = {}
+        self.stale = {}
+        self.done = set()
+        self.frame = {}
+        self.pid = None
+        self.stall_samples = stall_samples
+
+    def receive(self, line):
+        if line.startswith("DCIE_PID="):
+            self.pid = line.split("=", 1)[1]
+        elif line.startswith(("DCIE_CPU=", "DCIE_EXIT=")):
+            if self.pid in self.frame:
+                return 3
+            self.frame[self.pid] = line.split("=", 1)
+        elif line == "DCIE_HEARTBEAT":
+            if self.pids and self.frame.keys() != self.pids:
+                print("Incomplete job heartbeat", file=sys.stderr)
+                return 3
+            for pid, (kind, value) in self.frame.items():
+                if kind == "DCIE_EXIT":
+                    if value != "0":
+                        return 2
+                    self.done.add(pid)
+                    continue
+                sample = value.split()
+                if pid in self.done or len(sample) != 2 or not all(v.isdecimal() for v in sample):
+                    print(f"emu {pid} missing or stopped without exit status", file=sys.stderr)
+                    return 3
+                last = self.last.get(pid)
+                if last and last[0] != sample[0]:
+                    print(f"emu {pid} PID reused", file=sys.stderr)
+                    return 3
+                self.stale[pid] = self.stale.get(pid, 0) + 1 if last == sample else 0
+                if self.stale[pid] >= self.stall_samples:
+                    print(f"emu {pid} CPU time stopped advancing", file=sys.stderr)
+                    return 3
+                self.last[pid] = sample
+            self.frame.clear()
+            self.pid = None
+            if self.done and (not self.pids or self.done == self.pids):
+                return 0
+
+
+def stream(argv, interval, timeout, stall_samples=3, pids=()):
     """Keep one SSH channel open. Require a complete heartbeat each period."""
     proc = subprocess.Popen(argv, start_new_session=True, stdout=subprocess.PIPE)
     deadline = time.monotonic() + timeout
     boot = None
     pending = b""
-    last = None
-    stale = 0
-    sample = None
-    result = None
+    jobs = JobMonitor(pids, stall_samples)
     current = None
     try:
         while True:
@@ -91,27 +134,12 @@ def stream(argv, interval, timeout, stall_samples=3):
                 print(line, flush=True)
                 if line.startswith("boot="):
                     current = line[5:]
-                if line.startswith("DCIE_CPU="):
-                    sample = line.split("=", 1)[1].split()
-                if line.startswith("DCIE_EXIT="):
-                    result = line.split("=", 1)[1]
+                if line == "DCIE_HEARTBEAT" and (not current or (boot and current != boot)):
+                    return 1
+                status = jobs.receive(line)
+                if status is not None:
+                    return status
                 if line == "DCIE_HEARTBEAT":
-                    if not current or (boot and current != boot):
-                        return 1
-                    if result is not None:
-                        return 0 if result == "0" else 2
-                    if sample is not None:
-                        if len(sample) != 2 or not all(v.isdecimal() for v in sample):
-                            print("emu missing or stopped without exit status", file=sys.stderr)
-                            return 3
-                        if last and last[0] != sample[0]:
-                            print("emu PID reused", file=sys.stderr)
-                            return 3
-                        stale = stale + 1 if last == sample else 0
-                        if stale >= stall_samples:
-                            print("emu CPU time stopped advancing", file=sys.stderr)
-                            return 3
-                        last, sample = sample, None
                     boot, current = current, None
                     deadline = time.monotonic() + interval + timeout
     finally:
@@ -123,8 +151,11 @@ def stream(argv, interval, timeout, stall_samples=3):
 
 def watch(args):
     cmd = probe_command(args.session, args.identity, args.root)
+    jobs = list(getattr(args, "job", ()))
     if getattr(args, "pid", None):
-        cmd[-1] += job_probe(args.pid, args.exit_file)
+        jobs.append((str(args.pid), args.exit_file))
+    for pid, path in jobs:
+        cmd[-1] += f"echo DCIE_PID={int(pid)}\n" + job_probe(int(pid), path)
     if args.once:
         rc, out = run(cmd, args.timeout)
         print(out, end="", flush=True)
@@ -134,7 +165,7 @@ def watch(args):
         cd, body = cmd[-1].split("\n", 1)
         cmd[-1] = (cd + "\nwhile :; do\n" + body +
                    f"echo DCIE_HEARTBEAT\nsleep {args.interval} || exit 5\ndone")
-        rc = stream(cmd, args.interval, args.timeout)
+        rc = stream(cmd, args.interval, args.timeout, pids=[str(int(pid)) for pid, _ in jobs])
         if rc in (0, 2, 3):
             return rc
     print(f"SSH probe failed or runtime changed (rc={rc}). Checking allocation.",
@@ -155,7 +186,17 @@ if __name__ == "__main__":
     p.add_argument("--once", action="store_true")
     p.add_argument("--pid", type=int, help="running emu PID on the VM")
     p.add_argument("--exit-file", help="fresh status file relative to --root, written after emu exits")
+    p.add_argument("--job", nargs=2, action="append", default=[], metavar=("PID", "EXIT_FILE"),
+                   help="repeat to monitor several jobs on a single SSH connection")
     opts = p.parse_args()
+    if opts.job:
+        if opts.once or opts.pid is not None or opts.exit_file is not None:
+            p.error("use --job separately from --once and --pid/--exit-file")
+        if any(not pid.isdecimal() or int(pid) < 1 or not path for pid, path in opts.job):
+            p.error("each job needs a positive PID and a status path")
+        if (len({int(pid) for pid, _ in opts.job}) != len(opts.job)
+                or len({path for _, path in opts.job}) != len(opts.job)):
+            p.error("each job needs a distinct PID and status path")
     if (opts.pid is None) != (opts.exit_file is None):
         p.error("--pid and --exit-file must be specified together")
     if opts.pid is not None and (opts.pid < 1 or opts.once or not opts.exit_file):
