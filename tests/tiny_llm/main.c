@@ -4,6 +4,7 @@
 #include "projection.h"
 #include "scores.h"
 #include "fixed_point.h"
+#include "isqrt.h"
 #include "post.h"
 #include "scale.h"
 #include "mix.h"
@@ -63,17 +64,6 @@ static inline int16_t clamp_i16(int32_t v) {
     if (v > 32767)  return 32767;
     if (v < -32768) return -32768;
     return (int16_t)v;
-}
-
-static uint32_t isqrt_u32(uint32_t n) {
-    if (n == 0) return 1;
-    uint32_t x = n;
-    uint32_t y = (x + 1u) >> 1;
-    while (y < x) {
-        x = y;
-        y = (x + n / x) >> 1;
-    }
-    return x > 0 ? x : 1;
 }
 
 /* ============================================================
