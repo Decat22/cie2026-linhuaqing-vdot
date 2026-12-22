@@ -1,0 +1,3 @@
+NAME = cie2026-scale
+SRCS = scale_test.c scale.S
+include $(AM_HOME)/Makefile.app

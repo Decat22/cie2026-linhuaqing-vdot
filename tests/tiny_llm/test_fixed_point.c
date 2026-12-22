@@ -1,3 +1,4 @@
+#include "scale.h"
 #include "fixed_point.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,6 +8,13 @@ static void check(int32_t n, int32_t d, int64_t m) {
     int32_t actual = row_quotient(n, m);
     if (actual != n / d) {
         fprintf(stderr, "%d / %d expected %d, got %d\n", n, d, n/d, actual);
+        exit(1);
+    }
+    int shift = scale_shift(d);
+    int64_t multiplier = scale_multiplier(d, shift);
+    int32_t scaled = ((n * multiplier) >> shift) + (n < 0);
+    if (scaled != n / d) {
+        fprintf(stderr, "scale %d / %d expected %d, got %d\n", n, d, n/d, scaled);
         exit(1);
     }
     cases++;
