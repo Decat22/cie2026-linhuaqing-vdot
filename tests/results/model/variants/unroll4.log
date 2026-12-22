@@ -1,15 +1,15 @@
-The image is both1/images/scalar.bin
+The image is unroll4/images/scalar.bin
 The reference model is /content/xs-env/NEMU/build/riscv64-nemu-interpreter-so
 The first instruction of core 0 has commited. Difftest enabled.
 MODEL_BEGIN 0
 TOKENS 14 31 6 29
-MODEL_PASS 0 660134 2437903
-[PERF ][time=              675879] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80001bf6
-Core-0 instrCnt = 2,442,232, cycleCnt = 675,876, IPC = 3.613432
-Host time spent: 6,394,727ms
-ROB commitInstrLoad 671005
-ROB commitInstrStore 10733
-ROB commitInstrBranch 354056
+MODEL_PASS 0 379797 1329715
+[PERF ][time=              395647] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x80002510
+Core-0 instrCnt = 1,334,045, cycleCnt = 395,644, IPC = 3.371832
+Host time spent: 3,245,027ms
+ROB commitInstrLoad 431432
+ROB commitInstrStore 13457
+ROB commitInstrBranch 43551
 ROB vimac_instr_cnt 0
-ROB div_instr_cnt 107
+ROB div_instr_cnt 112
 ROB vsetiwi_instr_cnt 0
