@@ -41,3 +41,20 @@ colab stop -s "$session"
 colab sessions
 colab usage
 ```
+
+## 多进程监控
+
+同一虚拟机上的多个 emu 共用一条连接。每个 `--job` 对应独立的 PID 和退出码文件。用启动器返回的 PID，并为每次运行使用新目录。
+
+```sh
+python3 scripts/colab_watch.py "$session" --root /content \
+  --job "$scores_pid" scores-01/run.exit \
+  --job "$acc_pid" acc-01/run.exit
+```
+
+每个进程独立检查启动时间和 CPU 时间。全部正常退出后监控返回 0。任一任务异常时监控提前返回，其他仿真继续运行。恢复监控时可只指定剩余任务。
+
+```sh
+python3 tests/tiny_llm/check_kernel_pair.py RVV_QK scores-01/run.log scores-01/run.exit
+python3 tests/tiny_llm/check_kernel_pair.py ACC_CHAIN acc-01/run.log acc-01/run.exit
+```
