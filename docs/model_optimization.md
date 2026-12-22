@@ -96,6 +96,8 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 
 ### 标量四行展开候选
 
-可选的 `SCALAR_TILE4` 让四行共享一次激活加载，并把列循环按四项展开。候选完整模型输出正确的四个 token，DiffTest 和 GOOD TRAP 通过，记录在[候选结果](../tests/results/model/variants/unroll4.log)，单次测得 379,797 周期、1,329,715 条退休指令。与未展开镜像的同构建冷启动比较仍在进行，完成后再更新性能结论和启用决策。
+可选的 `SCALAR_TILE4` 让四行共享一次激活加载，并把列循环按四项展开。候选完整模型输出正确的四个 token，DiffTest 和 GOOD TRAP 通过，记录在[候选结果](../tests/results/model/variants/unroll4.log)，单次测得 379,797 周期、1,329,715 条退休指令。早期复测因两份镜像相同而作废；`parallel.sh` 现在记录构建选择，`check_scalar_pair.py` 会在比较计数前拒绝选择配置错误或镜像相同的配对。
 
-后续复测的两份完整 RTL 日志均通过 DiffTest 和 GOOD TRAP，但 `MODEL_PASS` 都记录为 660,536 周期、2,437,899 条退休指令。更直接地，`reusefull/images/scalar.bin` 和 `unroll_matched/images/scalar.bin` 的 SHA-256 都是 `8e8926a0e0512647e333147b50215babc5ad333a35490646744f23d67fbe06e5`，证明它们是完全相同的镜像。这组复测无效，不能用于评估展开收益。`parallel.sh` 现记录构建选择，`check_scalar_pair.py` 会在比较计数前拒绝选择配置错误或镜像相同的配对。待这套检查通过后再做交替顺序测量。
+新的全量配对记录在[结果文件](../tests/results/model/variants/scalar_tile4_pair.txt)。两份镜像哈希不同，四个后端均通过模型检查、DiffTest 和 GOOD TRAP。标量后端从 660,536 降至 380,337 周期（−42.42%），退休指令从 2,437,899 降至 1,329,711（−45.46%）。这支持四行展开在标量路径上的收益。其他后端的周期也随代码布局变化：例如融合后端从 136,772 变成 139,589；因此不能把它们的差值归因于标量内核。该候选保留为可选配置，尚未把它设为默认。
+
+实现遵循常见 GEMV 微内核的寄存器复用原则：一次读取激活元素，更新多个独立累加器。`[rvv-gemm](https://github.com/AlexanderGSC/rvv-gemm)` 的分块和展开经验及量化推理研究中的寄存器驻留输出块为这一方向提供参考，但 CPU/ISA、矩阵形状和数值路径不同，不能直接移植其性能结论。下一轮应分别测量其他行块大小，并采用哈希不同、构建选择明确、交错运行顺序的配对；每一配置都先做完整正确性检查，再比较周期。
