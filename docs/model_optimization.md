@@ -101,3 +101,5 @@ python3 tests/tiny_llm/check_model.py /tmp/model-rtl
 新的全量配对记录在[结果文件](../tests/results/model/variants/scalar_tile4_pair.txt)。两份镜像哈希不同，四个后端均通过模型检查、DiffTest 和 GOOD TRAP。标量后端从 660,536 降至 380,337 周期（−42.42%），退休指令从 2,437,899 降至 1,329,711（−45.46%）。这支持四行展开在标量路径上的收益。其他后端的周期也随代码布局变化：例如融合后端从 136,772 变成 139,589；因此不能把它们的差值归因于标量内核。该候选保留为可选配置，尚未把它设为默认。
 
 实现遵循常见 GEMV 微内核的寄存器复用原则：一次读取激活元素，更新多个独立累加器。`[rvv-gemm](https://github.com/AlexanderGSC/rvv-gemm)` 的分块和展开经验及量化推理研究中的寄存器驻留输出块为这一方向提供参考，但 CPU/ISA、矩阵形状和数值路径不同，不能直接移植其性能结论。下一轮应分别测量其他行块大小，并采用哈希不同、构建选择明确、交错运行顺序的配对；每一配置都先做完整正确性检查，再比较周期。
+
+现在 `SCALAR_TILE=2|4|8` 可选择行块，0 保持标量基线。`test_scalar_tile.py` 对三种候选分别以 UBSan 编译，并对 64/128 列、多个行数和确定性随机输入与标量参考逐项比较。全量配对复现时，分别在干净输出目录运行 `SCALAR_TILE=0 bash tests/tiny_llm/parallel.sh <baseline>` 和 `SCALAR_TILE=2|4|8 bash tests/tiny_llm/parallel.sh <candidate>`；对每个候选运行 `python3 tests/tiny_llm/check_scalar_pair.py --tile 2|4|8 <baseline> <candidate>`。正式周期结论仍需完整 RTL 日志，并应交错运行基线和候选以降低机器状态偏差。
