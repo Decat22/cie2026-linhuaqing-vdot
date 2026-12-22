@@ -1,0 +1,3 @@
+NAME = cie2026-tree
+SRCS = tree_test.c dot_tree.S
+include $(AM_HOME)/Makefile.app

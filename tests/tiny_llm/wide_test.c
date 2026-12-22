@@ -1,7 +1,20 @@
 #include <klib.h>
 #include "../../sw/include/xs_vdot.h"
+#ifdef DOT_TREE
+#include "dot_tiled.h"
+#include "dot_tree.h"
+#define ORIGINAL gemv_vdot_only
+#define CANDIDATE64 cie_tree64
+#define CANDIDATE128 cie_tree128
+#define TAG "TREE"
+#else
 #include "rvv_tiled.h"
 #include "rvv_wide.h"
+#define ORIGINAL gemv_rvv_tiled
+#define CANDIDATE64 cie_rvv64
+#define CANDIDATE128 cie_rvv128
+#define TAG "WIDE"
+#endif
 
 static int8_t w[16*128] __attribute__((aligned(16)));
 static int8_t x[128] __attribute__((aligned(16)));
@@ -15,9 +28,9 @@ static uint64_t run(int which, int k) {
     y[which][0] = y[which][17] = 123;
     int32_t *z = y[which]+1;
     uint64_t a = ticks();
-    if (!which) gemv_rvv_tiled(w,x,z,16,k);
-    else if (k == 64) cie_rvv64(w,x,z,16);
-    else cie_rvv128(w,x,z,16);
+    if (!which) ORIGINAL(w,x,z,16,k);
+    else if (k == 64) CANDIDATE64(w,x,z,16);
+    else CANDIDATE128(w,x,z,16);
     return ticks()-a;
 }
 int main(void) {
@@ -43,9 +56,9 @@ int main(void) {
                     if (y[1][i+1] != n) return 1;
                 }
             }
-            if (t) printf("WIDE %d %d %d %d\n", k,t,(int)time[0],(int)time[1]);
+            if (t) printf(TAG " %d %d %d %d\n", k,t,(int)time[0],(int)time[1]);
         }
     }
-    printf("WIDE_PASS\n");
+    printf(TAG "_PASS\n");
     return 0;
 }
