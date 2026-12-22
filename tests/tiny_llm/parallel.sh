@@ -11,6 +11,7 @@ src="$out/tests/tiny_llm"
 mkdir -p "$src" "$out/sw/include" "$out/tests/gemv"
 cp Makefile main.c *.h *.S "$src/"
 scalar_tile="${SCALAR_TILE:-${SCALAR_TILE4:-0}}"
+if [[ -z "${SCALAR_TILE:-}" && "${SCALAR_TILE4:-0}" == 1 ]]; then scalar_tile=4; fi
 if [[ "$scalar_tile" != 0 && "$scalar_tile" != 2 && "$scalar_tile" != 4 && "$scalar_tile" != 8 ]]; then
     echo "SCALAR_TILE must be 0, 2, 4, or 8" >&2
     exit 2
