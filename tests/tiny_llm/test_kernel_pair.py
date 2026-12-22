@@ -20,3 +20,21 @@ class PairTests(unittest.TestCase):
                     compare(bad, "0", tag)
             with self.assertRaises(ValueError):
                 compare(log, "1", tag)
+
+    def test_variable_work(self):
+        from check_kernel_pair import samples, recurrence
+        for tag, start, passed in (("RVV_QK", 1, "SCORES_PASS"),
+                                   ("ACC_CHAIN", 0, "ACC_CHAIN_PASS")):
+            rows = [f"{tag} {i+start} 80 {144+i}" for i in range(8)]
+            log = "\n".join(["Difftest enabled", *rows, passed, "HIT GOOD TRAP"])
+            pairs = samples(log, "0", tag)[tag]
+            self.assertEqual(pairs[-1], (80, 151))
+            if tag == "ACC_CHAIN":
+                self.assertEqual(recurrence(pairs), 67.5/32)
+            for bad in (log.replace(rows[0], rows[1]), log.replace(passed, ""),
+                        log + "\nPAIR 64 0 3 4", log.replace(" 80 ", " 0 "),
+                        log + log, log.replace(rows[-1], ""), log + " FAIL"):
+                with self.assertRaises(ValueError):
+                    samples(bad, "0", tag)
+            with self.assertRaises(ValueError):
+                samples(log, "1", tag)
