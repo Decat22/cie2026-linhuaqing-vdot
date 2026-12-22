@@ -48,11 +48,11 @@ check_selected() {
     local args=()
     for name in "${selected_backends[@]}"; do args+=("$name"); done
     if [[ "$mode" == standalone ]]; then
-        python3 check_model.py --standalone --backends "${args[@]}" "$out"
+        python3 check_model.py --standalone "$out" --backends "${args[@]}"
     elif [[ "${NO_DIFF:-0}" == 1 ]]; then
-        python3 check_model.py --no-diff --backends "${args[@]}" "$out"
+        python3 check_model.py --no-diff "$out" --backends "${args[@]}"
     else
-        python3 check_model.py --backends "${args[@]}" "$out"
+        python3 check_model.py "$out" --backends "${args[@]}"
     fi
 }
 build_model() {
@@ -104,7 +104,9 @@ for name in "${selected_backends[@]}"; do
     (
         rc=0
         emu_args=(-i "$out/$name.bin" --ram-size=256MB --no-snapshot)
-        if [[ "${NO_DIFF:-0}" != 1 ]]; then
+        if [[ "${NO_DIFF:-0}" == 1 ]]; then
+            emu_args+=(--no-diff)
+        else
             emu_args+=(--diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so")
         fi
         "$NOOP_HOME/build/emu" "${emu_args[@]}" > "$out/$name.log" 2>&1 || rc=$?
