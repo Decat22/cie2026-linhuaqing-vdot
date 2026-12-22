@@ -80,6 +80,9 @@ static void gemv_scalar(const int8_t *W, const int8_t *x, int32_t *y, size_t M, 
     }
 }
 
+#ifdef SCALAR_TILE4
+#include "scalar4.h"
+#endif
 #include "rvv_tiled.h"
 #include "dot_tiled.h"
 #include "rvv_wide.h"
@@ -89,7 +92,15 @@ static inline void dispatch_gemv(
     BackendKind kind, const int8_t *W, const int8_t *x, int32_t *y, size_t M, size_t K
 ) {
     switch (kind) {
-        case BACKEND_SCALAR:  gemv_scalar(W, x, y, M, K); break;
+        case BACKEND_SCALAR:
+#ifdef SCALAR_TILE4
+            if (M % 4 == 0 && K % 4 == 0) {
+                gemv_scalar4(W, x, y, M, K);
+                break;
+            }
+#endif
+            gemv_scalar(W, x, y, M, K);
+            break;
         case BACKEND_RVV:
             if (M && M%2 == 0 && K == 64) cie_rvv64(W,x,y,M);
             else if (M && M%2 == 0 && K == 128) cie_rvv128(W,x,y,M);
