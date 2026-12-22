@@ -1,4 +1,4 @@
 NAME = cie2026-tiny-llm
-SRCS = main.c project64.S scores.S post.S
+SRCS = main.c project64.S scores.S post.S scale.S
 
 include $(AM_HOME)/Makefile.app

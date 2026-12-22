@@ -5,6 +5,7 @@
 #include "scores.h"
 #include "fixed_point.h"
 #include "post.h"
+#include "scale.h"
 
 /*
  * CIE2026 Finals — 2-Layer INT8 Quantized Llama-Architecture Mini-LLM
@@ -229,7 +230,13 @@ static uint64_t scalar_sum_sq(const int16_t *x) {
 static void rmsnorm_quant_i8(BackendKind kind, const int16_t *x, const int8_t *weight, int8_t *out) {
     uint64_t sum_sq = kind == BACKEND_SCALAR ? scalar_sum_sq(x) : cie_sum_sq64(x);
     uint32_t mean_sq = (sum_sq >> 6) + 1u;
-    int64_t inv_rms = row_reciprocal(isqrt_u32(mean_sq));
+    uint32_t rms = isqrt_u32(mean_sq);
+    if (kind != BACKEND_SCALAR) {
+        int shift = scale_shift(rms);
+        cie_scale64(x, weight, out, scale_multiplier(rms, shift), shift);
+        return;
+    }
+    int64_t inv_rms = row_reciprocal(rms);
     for (int i = 0; i < D_MODEL; i++) {
         int32_t scaled = row_quotient((int32_t)x[i] * weight[i], inv_rms);
         out[i] = clamp_i8(scaled);
