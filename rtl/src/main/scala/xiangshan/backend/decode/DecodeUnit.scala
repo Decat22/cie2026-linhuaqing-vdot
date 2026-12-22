@@ -965,7 +965,7 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
   private val vmaInsts = Seq(
     VMACC_VV, VMACC_VX, VNMSAC_VV, VNMSAC_VX, VMADD_VV, VMADD_VX, VNMSUB_VV, VNMSUB_VX,
     VWMACCU_VV, VWMACCU_VX, VWMACC_VV, VWMACC_VX, VWMACCSU_VV, VWMACCSU_VX, VWMACCUS_VX,
-    VecDecoder.VDOTACC_VV,
+    VecDecoder.VDOTACC_VV, VecDecoder.VDOT16ACC_VV,
   )
   private val wfflagsInsts = Seq(
     // opfff
@@ -1072,7 +1072,9 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
   decodedInst.srcType(4) := SrcType.vp // vconfig
 
   val uopInfoGen = Module(new UopInfoGen)
-  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith || (VecDecoder.VDOT_VV === inst.ALL) || (VecDecoder.VDOTACC_VV === inst.ALL)
+  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith ||
+    (VecDecoder.VDOT_VV === inst.ALL) || (VecDecoder.VDOTACC_VV === inst.ALL) ||
+    (VecDecoder.VDOT16_VV === inst.ALL) || (VecDecoder.VDOT16ACC_VV === inst.ALL)
   uopInfoGen.io.in.preInfo.isVecMem := inst.isVecStore || inst.isVecLoad
   uopInfoGen.io.in.preInfo.isAmoCAS := inst.isAMOCAS
 

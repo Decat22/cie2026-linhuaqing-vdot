@@ -186,15 +186,23 @@ case class VST(src2: BitPat, fuOp: BitPat, strided: Boolean = false, indexed: Bo
 
 object VecDecoder extends DecodeConstants {
   // CIE2026 custom vector dot-product instructions (custom-0 = 0001011, funct3 = 000):
-  //   vdot.vv    : funct7 = 0000001 (vm=1, unmasked), vd[31:0] = dot8, vd[127:32] = 0
-  //   vdotacc.vv : funct7 = 0000011 (vm=1, unmasked), vd[31:0] = (old_vd[31:0] + dot8) mod 2^32, vd[127:32] = 0
-  val VDOT_VV    = BitPat("b0000001??????????000?????0001011")
-  val VDOTACC_VV = BitPat("b0000011??????????000?????0001011")
+  //   vdot.vv      : funct7 = 0000001 (vm=1, unmasked), 8-term  INT8 dot -> vd[31:0]
+  //   vdotacc.vv   : funct7 = 0000011 (vm=1, unmasked), 8-term  INT8 dot + old_vd[31:0] -> vd[31:0]
+  //   vdot16.vv    : funct7 = 0000101 (vm=1, unmasked), 16-term INT8 dot -> vd[31:0]
+  //   vdot16acc.vv : funct7 = 0000111 (vm=1, unmasked), 16-term INT8 dot + old_vd[31:0] -> vd[31:0]
+  val VDOT_VV      = BitPat("b0000001??????????000?????0001011")
+  val VDOTACC_VV   = BitPat("b0000011??????????000?????0001011")
+  val VDOT16_VV    = BitPat("b0000101??????????000?????0001011")
+  val VDOT16ACC_VV = BitPat("b0000111??????????000?????0001011")
 
   val opivv: Array[(BitPat, XSDecodeBase)] = Array(
     VDOT_VV          -> OPIVV(FuType.vimac, VDotType.vdot, T, F, F,
       UopSplitType.VEC_VVV, src3 = SrcType.X),
     VDOTACC_VV       -> OPIVV(FuType.vimac, VDotType.vdotacc, T, F, F,
+      UopSplitType.VEC_VVV, src3 = SrcType.vp),
+    VDOT16_VV        -> OPIVV(FuType.vimac, VDotType.vdot16, T, F, F,
+      UopSplitType.VEC_VVV, src3 = SrcType.X),
+    VDOT16ACC_VV     -> OPIVV(FuType.vimac, VDotType.vdot16acc, T, F, F,
       UopSplitType.VEC_VVV, src3 = SrcType.vp),
     VADD_VV         -> OPIVV(FuType.vialuF, VialuFixType.vadd_vv, T, F, F),
     VSUB_VV         -> OPIVV(FuType.vialuF, VialuFixType.vsub_vv, T, F, F),

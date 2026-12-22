@@ -1,5 +1,5 @@
 diff --git a/src/isa/riscv64/include/isa-all-instr.h b/src/isa/riscv64/include/isa-all-instr.h
-index ba29c820..5cc404c5 100644
+index ba29c820..b7c54fb3 100644
 --- a/src/isa/riscv64/include/isa-all-instr.h
 +++ b/src/isa/riscv64/include/isa-all-instr.h
 @@ -112,7 +112,7 @@
@@ -7,65 +7,76 @@ index ba29c820..5cc404c5 100644
    f(vssra) f(vnsrl) f(vnsra) f(vnclipu) \
    f(vnclip) f(vssrl) f(vwredsumu) f(vwredsum) \
 -  f(vdotu) f(vdot) f(vwsmaccu) f(vwsmacc) \
-+  f(vdotu) f(vdot) f(cie2026_vdot_vv) f(cie2026_vdotacc_vv) f(vwsmaccu) f(vwsmacc) \
++  f(vdotu) f(vdot) f(cie2026_vdot_vv) f(cie2026_vdotacc_vv) f(cie2026_vdot16_vv) f(cie2026_vdot16acc_vv) f(vwsmaccu) f(vwsmacc) \
    f(vwsmaccsu) f(vwsmaccus) f(vredsum) \
    f(vredand) f(vredor) f(vredxor) f(vredminu) \
    f(vredmin) f(vredmaxu) f(vredmax) f(vmvsx) \
 diff --git a/src/isa/riscv64/instr/decode.c b/src/isa/riscv64/instr/decode.c
-index b6a7cd84..c1bd6186 100644
+index b6a7cd84..5e7cb0c4 100644
 --- a/src/isa/riscv64/instr/decode.c
 +++ b/src/isa/riscv64/instr/decode.c
-@@ -89,6 +89,9 @@ def_THelper(main) {
+@@ -89,6 +89,11 @@ def_THelper(main) {
  #endif // CONFIG_FPU_NONE
  #ifdef CONFIG_RVV
    def_INSTR_IDTAB("??????? ????? ????? ??? ????? 10101 ??", OP_V  , OP_V);
-+  // CIE2026 custom-0 vdot.vv & vdotacc.vv (unmasked, vm=1)
++  // CIE2026 custom-0 vdot/vdotacc/vdot16/vdot16acc (unmasked, vm=1)
 +  def_INSTR_IDTAB("0000001 ????? ????? 000 ????? 00010 11", OP_V, cie2026_vdot_vv);
 +  def_INSTR_IDTAB("0000011 ????? ????? 000 ????? 00010 11", OP_V, cie2026_vdotacc_vv);
++  def_INSTR_IDTAB("0000101 ????? ????? 000 ????? 00010 11", OP_V, cie2026_vdot16_vv);
++  def_INSTR_IDTAB("0000111 ????? ????? 000 ????? 00010 11", OP_V, cie2026_vdot16acc_vv);
  #endif // CONFIG_RVV
    def_INSTR_IDTAB("??????? ????? ????? ??? ????? 11000 ??", B     , branch);
    def_INSTR_IDTAB("??????? ????? ????? 000 ????? 11001 ??", I     , jalr_dispatch);
 diff --git a/src/isa/riscv64/instr/rvv/vcompute.h b/src/isa/riscv64/instr/rvv/vcompute.h
-index 65fedb75..7489c156 100644
+index 65fedb75..1d0f18ab 100644
 --- a/src/isa/riscv64/instr/rvv/vcompute.h
 +++ b/src/isa/riscv64/instr/rvv/vcompute.h
-@@ -269,6 +269,14 @@ def_EHelper(vdot) {
+@@ -269,6 +269,22 @@ def_EHelper(vdot) {
    longjmp_exception(EX_II);
  }
  
 +def_EHelper(cie2026_vdot_vv) {
-+  cie2026_vdot_exec(s, false);
++  cie2026_vdot_exec(s, false, false);
 +}
 +
 +def_EHelper(cie2026_vdotacc_vv) {
-+  cie2026_vdot_exec(s, true);
++  cie2026_vdot_exec(s, true, false);
++}
++
++def_EHelper(cie2026_vdot16_vv) {
++  cie2026_vdot_exec(s, false, true);
++}
++
++def_EHelper(cie2026_vdot16acc_vv) {
++  cie2026_vdot_exec(s, true, true);
 +}
 +
  def_EHelper(vwsmaccu) {
    longjmp_exception(EX_II);
  }
 diff --git a/src/isa/riscv64/instr/rvv/vcompute_impl.c b/src/isa/riscv64/instr/rvv/vcompute_impl.c
-index 47bbdadf..2121b59d 100644
+index 47bbdadf..94132a60 100644
 --- a/src/isa/riscv64/instr/rvv/vcompute_impl.c
 +++ b/src/isa/riscv64/instr/rvv/vcompute_impl.c
-@@ -31,6 +31,57 @@
+@@ -31,6 +31,60 @@
  #define s2    (&tmp_reg[2])
  #define s3    (&tmp_reg[3])
-
+ 
 +/*
-+ * CIE2026 custom-0 vdot.vv & vdotacc.vv reference semantics.
++ * CIE2026 custom-0 vdot.vv / vdotacc.vv / vdot16.vv / vdot16acc.vv reference semantics.
 + *
 + * Architectural contract (Kunminghu V2, VLEN = 128):
 + *   - Unmasked only (vm = 1; vm = 0 fails Decode with mtval = instr)
 + *   - Decode-time checks (mtval = instr): VS != Off, !vill, vstart == 0,
 + *     and register-group alignment if LMUL > m1
 + *   - Execution-time checks (VIMacU writeback, mtval = 0):
-+ *     SEW == e8 (vsew == 0), LMUL in {m1 (0), mf2 (7)}, vl >= 8
-+ *   - dot8 = sum_{i=0..7} sext8(vs1.byte[i]) * sext8(vs2.byte[i])
-+ *   - vdot.vv    : vd[31:0] = dot8,                           vd[127:32] = 0
-+ *   - vdotacc.vv : vd[31:0] = (old_vd[31:0] + dot8) mod 2^32, vd[127:32] = 0
++ *     8-term  (is_16 = false): SEW == e8, LMUL in {m1 (0), mf2 (7)}, vl >= 8
++ *     16-term (is_16 = true) : SEW == e8, LMUL == m1 (0),            vl >= 16
++ *   - dotN = sum_{i=0..N-1} sext8(vs1.byte[i]) * sext8(vs2.byte[i])
++ *   - vdot*.vv    : vd[31:0] = dotN,                           vd[127:32] = 0
++ *   - vdot*acc.vv : vd[31:0] = (old_vd[31:0] + dotN) mod 2^32, vd[127:32] = 0
 + */
-+void cie2026_vdot_exec(Decode *s, bool is_acc) {
++void cie2026_vdot_exec(Decode *s, bool is_acc, bool is_16) {
 +  require_vector(true);
 +  check_vstart_exception(s);
 +
@@ -78,17 +89,18 @@ index 47bbdadf..2121b59d 100644
 +    }
 +  }
 +
-+  if ((vtype->vsew != 0) ||
-+      !((vtype->vlmul == 0) || (vtype->vlmul == 7)) ||
-+      (vl->val < 8)) {
++  bool lmul_ok = is_16 ? (vtype->vlmul == 0) : ((vtype->vlmul == 0) || (vtype->vlmul == 7));
++  uint64_t min_vl = is_16 ? 16 : 8;
++  if ((vtype->vsew != 0) || !lmul_ok || (vl->val < min_vl)) {
 +#ifdef CONFIG_TVAL_EX_II
 +    s->isa.instr.val = 0;
 +#endif
 +    longjmp_exception(EX_II);
 +  }
 +
++  int terms = is_16 ? 16 : 8;
 +  int32_t sum = 0;
-+  for (int i = 0; i < 8; i++) {
++  for (int i = 0; i < terms; i++) {
 +    int32_t a = (int8_t)vreg_b(id_src->reg, i);
 +    int32_t b = (int8_t)vreg_b(id_src2->reg, i);
 +    sum += a * b;
@@ -104,18 +116,18 @@ index 47bbdadf..2121b59d 100644
 +}
 +
  rtlvreg_t tmp_vreg[8];
-
+ 
  typedef __uint128_t uint128_t;
 diff --git a/src/isa/riscv64/instr/rvv/vcompute_impl.h b/src/isa/riscv64/instr/rvv/vcompute_impl.h
-index ce407374..e9786d51 100644
+index ce407374..e54e1d13 100644
 --- a/src/isa/riscv64/instr/rvv/vcompute_impl.h
 +++ b/src/isa/riscv64/instr/rvv/vcompute_impl.h
 @@ -28,6 +28,8 @@
  #include <setjmp.h>
  #include "vcommon.h"
-
-+void cie2026_vdot_exec(Decode *s, bool is_acc);
+ 
++void cie2026_vdot_exec(Decode *s, bool is_acc, bool is_16);
 +
  #define id_src (&s->src1)
  #define id_src2 (&s->src2)
- #define id_dest (&s->dest)
+ 
