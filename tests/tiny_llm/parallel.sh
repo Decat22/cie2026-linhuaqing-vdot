@@ -12,9 +12,12 @@ mkdir -p "$src" "$out/sw/include" "$out/tests/gemv"
 cp Makefile main.c *.h *.S "$src/"
 if [[ "${SCALAR_TILE4:-0}" == 1 ]]; then
     printf '#define SCALAR_TILE4 1\n' > "$src/selection.inc"
+    scalar_tile4=1
 else
     : > "$src/selection.inc"
+    scalar_tile4=0
 fi
+printf 'SCALAR_TILE4=%s\n' "$scalar_tile4" > "$out/build-config.txt"
 build_model() {
     make -C "$src" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv MODEL_MAIN="$1"
 }
