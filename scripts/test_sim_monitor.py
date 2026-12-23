@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -85,6 +86,27 @@ class MonitorTests(unittest.TestCase):
                 text = "\n".join(view)
                 for name in ("job3", "job4", "job5", "P 0-3", "E 4-7", "MIXED"):
                     self.assertIn(name, text)
+
+    def test_multi_batch_snapshot_and_migration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            current = root / "sim-current"
+            index = root / ".sim-pool" / "active.json"
+            index.parent.mkdir()
+            first, second = root / "a", root / "b"
+            for directory in [first, second]:
+                directory.mkdir()
+                (directory / "batch.jobs").write_text("vdotacc\n")
+            current.symlink_to(first)
+            self.assertEqual(monitor.live_directories(current), [first])
+            index.write_text(json.dumps([str(first), str(second)]))
+            self.assertEqual(monitor.live_directories(current), [first, second])
+            self.assertEqual(monitor.live_directories(second), [second])
+            (second / "batch.events").write_text("12:00:00 MOVE vdotacc cpu=4-7->0-3\n12:00:00 PASS test\n")
+            self.assertEqual(monitor.latest_event([first, second]),
+                             "b  12:00:00 PASS test  ·  12:00:00 MOVE vdotacc cpu=4-7->0-3")
+            index.write_text("[]")
+            self.assertEqual(monitor.live_directories(current), [first])
 
     def test_cycle_count_and_verdict_cache(self):
         with tempfile.TemporaryDirectory() as tmp:

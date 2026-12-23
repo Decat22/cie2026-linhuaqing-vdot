@@ -2,6 +2,8 @@ import argparse
 import fcntl
 from pathlib import Path
 import os
+import select
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -121,7 +123,7 @@ if name != 'd':
 """)
             emulator.chmod(0o700)
             jobs = [batch.parse_job(f"{name}:{n}={name}") for name, n in zip("dcba", (1, 2, 3, 4))]
-            self.assertEqual(batch.schedule(root, jobs, emulator, root, 0), 1)
+            self.assertEqual(batch.run_batches(emulator, [batch.Batch(root, jobs, root, 0)]), 1)
             for name, first in zip("abc", (0, 4, 8)):
                 log = (root / (name + ".log")).read_text()
                 self.assertIn(f"start {list(range(first, first+4))}", log)
@@ -130,3 +132,83 @@ if name != 'd':
             self.assertIn("MOVE b", events)
             self.assertIn("START d", events)
             self.assertEqual((root / "d.verdict").read_text().strip(), "FAIL")
+
+    @unittest.skipUnless(hasattr(os, "pidfd_open") and set(range(12)) <= os.sched_getaffinity(0),
+                         "Linux CPU groups 0-11 required")
+    def test_join_live_pool_and_exit_independently(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            for script in ("sim_pool", "sim_batch", "sim_monitor", "check_finals", "start_job"):
+                shutil.copy(Path(batch.__file__).with_name(script + ".py"), scripts)
+            # This isolated test uses sleeping child processes only.
+            (root / "pgrep").write_text("#!/bin/sh\nexit 1\n")
+            (root / "pgrep").chmod(0o700)
+            emulator = root / "fake"
+            emulator.write_text("""#!/usr/bin/env python3
+import os, sys, time
+from pathlib import Path
+root = Path(__file__).parent
+case = Path(sys.argv[2]).name
+print("Difftest enabled")
+print("cpus", sorted(os.sched_getaffinity(0)))
+if case == "hold":
+    with (root / "ready").open("w") as stream:
+        stream.write("ready")
+    with (root / "release").open("r") as stream:
+        stream.read()
+else:
+    time.sleep(0.5)
+if case != "fail":
+    print("HIT GOOD TRAP")
+""")
+            emulator.chmod(0o700)
+            for name in ("hold", "fail", "ok"):
+                (root / name).touch()
+            for name in ("ready", "release"):
+                os.mkfifo(root / name)
+            env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}",
+                       EMU_T4=str(emulator), NEMU_SO=str(root / "ok"))
+
+            def start(out, *jobs):
+                return subprocess.Popen([sys.executable, scripts / "sim_batch.py", out, *jobs],
+                                        env=env, cwd=root, stdout=subprocess.PIPE,
+                                        stderr=subprocess.STDOUT, text=True)
+
+            with start("first", "same:100=hold") as first:
+                # Readers/writers are synchronized by the two FIFOs.
+                ready = os.open(root / "ready", os.O_RDWR | os.O_NONBLOCK)
+                try:
+                    self.assertTrue(select.select([ready], [], [], 6)[0])
+                    self.assertEqual(os.read(ready, 5), b"ready")
+                    with start("second", "same:20=fail", "short:10=ok") as second:
+                        result, _ = second.communicate(timeout=6)
+                        self.assertEqual(second.returncode, 1, result)
+                        self.assertIn("cpu=4-7", result)
+                        self.assertIn("cpu=8-11", result)
+                        self.assertIn("FAIL same", result)
+                        self.assertIn("PASS short", result)
+                        self.assertIsNone(first.poll())
+                        self.assertEqual((root / "first/batch.pid").read_text(),
+                                         (root / "second/batch.pid").read_text())
+                        self.assertEqual((root / "tests/results/sim-current").resolve(), root / "first")
+                    waiter = start("--wait-all", "tests/results/sim-current")
+                    with self.assertRaises(subprocess.TimeoutExpired):
+                        waiter.wait(timeout=0.2)
+                finally:
+                    os.close(ready)
+                    if first.poll() is None:
+                        # Open both ends so a failed fixture cannot block cleanup.
+                        release = os.open(root / "release", os.O_RDWR | os.O_NONBLOCK)
+                        os.write(release, b"go")
+                        os.close(release)
+                output, _ = first.communicate(timeout=6)
+                self.assertEqual(first.returncode, 0, output)
+                summary, _ = waiter.communicate(timeout=6)
+                self.assertEqual(waiter.returncode, 0, summary)
+                self.assertIn("PASS same", summary)
+                self.assertIn("PASS same", output)
+                self.assertIn("cpu=0-3", output)
+                self.assertEqual((root / "first/batch.exit").read_text(), "0\n")
+                self.assertEqual((root / "second/batch.exit").read_text(), "1\n")

@@ -6,9 +6,10 @@ SSH_OPTS=(-o ControlPath=none -o IdentityAgent=none -o IdentitiesOnly=yes
           -o ServerAliveCountMax=3 -o ConnectTimeout=20)
 case "${1:-}" in
     --wait) command='python3 scripts/sim_batch.py --wait tests/results/sim-current' ;;
+    --wait-all) command='python3 scripts/sim_batch.py --wait-all tests/results/sim-current' ;;
     --once) command='python3 scripts/sim_monitor.py --log-dir tests/results/sim-current --once' ;;
     '') command='python3 scripts/sim_monitor.py --log-dir tests/results/sim-current --follow' ;;
-    *) echo 'Usage: bash scripts/sim_tui.sh [--once|--wait]' >&2; exit 2 ;;
+    *) echo 'Usage: bash scripts/sim_tui.sh [--once|--wait|--wait-all]' >&2; exit 2 ;;
 esac
 if [[ -t 1 && -t 0 && $# -eq 0 ]]; then
     SSH_OPTS+=(-t)

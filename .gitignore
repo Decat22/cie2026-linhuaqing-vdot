@@ -45,3 +45,4 @@ tests/random/random_cases.h
 tests/random/STEP8B_RANDOM_*
 tests/latency/STEP8A_LATENCY_*
 tests/gemv/STEP9_GEMV_*
+tests/results/.sim-pool/

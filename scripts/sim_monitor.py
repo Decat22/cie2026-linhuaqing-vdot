@@ -7,6 +7,7 @@ and live status/result cards for every running simulation log.
 
 import argparse
 from functools import lru_cache
+import json
 from pathlib import Path
 import os
 import re
@@ -189,6 +190,38 @@ def suite_paths(directory):
                   p.with_suffix(".pid").exists() or p.with_suffix(".exit").exists())
 
 
+def live_directories(log_dir):
+    """Explicit log paths stay scoped to one batch, even if names are reused."""
+    current = log_dir.resolve()
+    if log_dir.name == "sim-current":
+        try:
+            index = log_dir.parent / ".sim-pool" / "active.json"
+            paths = [Path(p) for p in json.loads(index.read_text())]
+            if current in paths:
+                return paths
+        except (FileNotFoundError, ValueError):
+            pass
+    return [current]
+
+
+def batch_name(directory):
+    return directory.parent.name if directory.name == "batch" else directory.name
+
+
+def latest_event(directories):
+    logs = [path / "batch.events" for path in directories if (path / "batch.events").exists()]
+    if not logs:
+        return ""
+    recent = max(logs, key=lambda log: log.stat().st_mtime_ns)
+    entries = recent.read_text().splitlines()
+    if not entries:
+        return "waiting for slots"
+    label = batch_name(recent.parent) + "  " if len(directories) > 1 else ""
+    last_move = next((s for s in reversed(entries) if " MOVE " in s), "")
+    suffix = "  ·  " + last_move if last_move and entries[-1] != last_move else ""
+    return label + entries[-1] + suffix
+
+
 def batch_times(directory, now, start):
     manifest = directory / "batch.jobs"
     if not manifest.exists():
@@ -346,14 +379,16 @@ def main():
             mem_used, mem_tot = read_mem()
             mem_pct = 100.0 * mem_used / max(0.01, mem_tot)
             now = time.time()
-            directory = args.log_dir.resolve()
-            events = directory / "batch.events"
+            directories = live_directories(args.log_dir)
+            directory = directories[0]
             timing = batch_times(directory, now, start)
-            logs = suite_paths(directory)
+            logs = [p for d in directories for p in suite_paths(d)]
             processes = emu_snapshot()
             emu_cnt = len(processes)
             affinity = ", ".join(f"{exe}[{pid}] {mask}" for pid, (exe, mask) in processes.items()) or "none"
             stats = [inspect_log(p) for p in logs]
+            if len(directories) > 1:
+                stats = [(f"{s[0]}@{batch_name(p.parent)}", *s[1:]) for p, s in zip(logs, stats)]
             passed = sum(1 for s in stats if s[1] == "PASS")
             failed = sum(1 for s in stats if s[1] == "FAIL")
             total = max(1, len(stats))
@@ -366,12 +401,12 @@ def main():
                 f"{C_SUB}Active {emu_cnt}  {RESET}{BOLD}{C_YELLOW}{affinity}{RESET}",
                 f"{C_SUB}Done  {RESET}  {grad_bar(done_pct, bar_w, (137, 180, 250), (166, 227, 161))}",
             ]
-            label = directory.parent.name if directory.name == "batch" else directory.name
-            latest = ""
-            if events.exists():
-                last = events.read_text().splitlines()[-1:]
+            label = batch_name(directory)
+            if len(directories) > 1:
+                label = f"{len(directories)} batches  ·  oldest {label}"
+            latest = latest_event(directories)
+            if latest:
                 hdr[1] += f"  ·  {label}"
-                latest = last[0] if last else "waiting for slots"
                 hdr.append(f"{C_SUB}Latest   {RESET}{latest}")
 
             n_cols = min(4, max(1, inner_w // 32))
