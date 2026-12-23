@@ -44,8 +44,9 @@ fi
 echo "[1/3] building ..."
 make -C "$HERE" -f Makefile \
      ARCH=riscv64-xs \
-     LINUX_GNU_TOOLCHAIN=1 \
+     CROSS_COMPILE=riscv64-unknown-elf- \
      MARCH=rv64gcv \
+     CC="riscv64-unknown-elf-gcc -ffreestanding" \
      > "$HERE/STEP9_GEMV_BUILD.log" 2>&1 || { tail -30 "$HERE/STEP9_GEMV_BUILD.log"; exit 1; }
 
 BIN="$HERE/build/cie2026-vdot-gemv-riscv64-xs.bin"

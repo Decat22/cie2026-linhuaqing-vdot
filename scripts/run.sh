@@ -36,4 +36,4 @@ case "$target" in
      exit 2 ;;
 esac
 : "${AM_HOME:?请先加载 xs-env 环境}"
-exec make -C "$app" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv "$@"
+exec make -C "$app" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" "$@"

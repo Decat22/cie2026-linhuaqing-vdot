@@ -70,13 +70,12 @@ fi
 echo "[1/3] building ..."
 # MARCH 必须显式给：nexus-am 的 riscv64-xs.mk 默认是 rv64gc_...，
 # 不含 v 扩展，汇编会报 "extension 'v' required"。
-# LINUX_GNU_TOOLCHAIN=1 也是必须的：不传的话 nexus-am 会去找
-# riscv64-unknown-linux-gnu-gcc，而这台机器上只有 riscv64-linux-gnu-gcc。
-# 与 STEP6C_RVV_BASELINE_BUILD_IDENTITY.txt 记录的黄金命令一致。
+# 固定使用裸机交叉工具链，避免构建机环境变量改变编译器选择。
 make -C "$HERE" -f Makefile \
      ARCH=riscv64-xs \
-     LINUX_GNU_TOOLCHAIN=1 \
+     CROSS_COMPILE=riscv64-unknown-elf- \
      MARCH=rv64gcv \
+     CC="riscv64-unknown-elf-gcc -ffreestanding" \
      > "$HERE/STEP8A_LATENCY_BUILD.log" 2>&1 || { tail -30 "$HERE/STEP8A_LATENCY_BUILD.log"; exit 1; }
 
 if [ ! -f "$HERE/build/cie2026-vdot-latency-riscv64-xs.bin" ]; then

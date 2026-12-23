@@ -86,12 +86,12 @@ for variant in "${variants[@]}"; do
     fi
     cp "$base" "$dir/"
     sed "s/^SRCS = .*/SRCS = compare.c $base $src/" Makefile > "$dir/Makefile"
-    make -C "$dir" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$dir/build.log" 2>&1
+    make -C "$dir" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" > "$dir/build.log" 2>&1
 done
 mkdir "$out/edge"
 cp edge.c schedule.S schedule.inc "$out/edge/"
 sed -e 's/^NAME = .*/NAME = gemv-edge/' -e 's/^SRCS = .*/SRCS = edge.c schedule.S/' Makefile > "$out/edge/Makefile"
-make -C "$out/edge" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$out/edge/build.log" 2>&1
+make -C "$out/edge" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" > "$out/edge/build.log" 2>&1
 pids=()
 for variant in "${variants[@]}"; do
     dir="$out/$variant"

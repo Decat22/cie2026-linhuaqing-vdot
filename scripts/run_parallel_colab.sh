@@ -21,6 +21,9 @@ SUITES=(
   "rvv_baseline:tests/baseline"
   "benchmark:tests/benchmark"
   "gemv:tests/gemv"
+  "latency:tests/latency"
+  "counter:tests/counter"
+  "tiny_llm:tests/tiny_llm"
 )
 
 BINS=()
@@ -30,7 +33,7 @@ for pair in "${SUITES[@]}"; do
   echo "    - build $name"
   image=$(awk '$1=="NAME" {print $3; exit}' "$dir/Makefile")
   BINS+=("$dir/build/$image-riscv64-xs.bin")
-  make -C "$dir" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$OUT/${name}_build.log" 2>&1
+  make -C "$dir" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" > "$OUT/${name}_build.log" 2>&1
 done
 
 echo ">>> [2/3] Launching ${#SUITES[@]} DiffTest suites in parallel..."

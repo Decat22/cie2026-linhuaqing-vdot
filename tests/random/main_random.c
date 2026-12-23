@@ -13,6 +13,8 @@ static int32_t out[4] __attribute__((aligned(16)));
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
+
     int fail = 0;
     int fail_upper = 0;
     int printed = 0;

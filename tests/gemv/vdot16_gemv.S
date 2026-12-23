@@ -22,21 +22,37 @@
     .word ((0x07 << 25) | (\vs2 << 20) | (\vs1 << 15) | (\vd << 7) | 0x0b)
 .endm
 
-.macro DOT64_ROW acc, wbase
-    VDOT16_VV    \acc, 0, \wbase
-    VDOT16ACC_VV \acc, 1, (\wbase+1)
-    VDOT16ACC_VV \acc, 2, (\wbase+2)
-    VDOT16ACC_VV \acc, 3, (\wbase+3)
+.macro DOT64_4ROW r0, r1, r2, r3, w0, w1, w2, w3
+    VDOT16_VV    \r0, 0, \w0
+    VDOT16_VV    \r1, 0, \w1
+    VDOT16_VV    \r2, 0, \w2
+    VDOT16_VV    \r3, 0, \w3
+    VDOT16ACC_VV \r0, 1, (\w0+1)
+    VDOT16ACC_VV \r1, 1, (\w1+1)
+    VDOT16ACC_VV \r2, 1, (\w2+1)
+    VDOT16ACC_VV \r3, 1, (\w3+1)
+    VDOT16ACC_VV \r0, 2, (\w0+2)
+    VDOT16ACC_VV \r1, 2, (\w1+2)
+    VDOT16ACC_VV \r2, 2, (\w2+2)
+    VDOT16ACC_VV \r3, 2, (\w3+2)
+    VDOT16ACC_VV \r0, 3, (\w0+3)
+    VDOT16ACC_VV \r1, 3, (\w1+3)
+    VDOT16ACC_VV \r2, 3, (\w2+3)
+    VDOT16ACC_VV \r3, 3, (\w3+3)
 .endm
 
-.macro PACK4_STORE r0, r1, r2, r3, ptr
+.macro PACK8_STORE ptr
     vsetivli zero, 2, e32, m1, ta, ma
-    vslideup.vi v\r0, v\r1, 1
-    vslideup.vi v\r2, v\r3, 1
+    vslideup.vi v24, v25, 1
+    vslideup.vi v26, v27, 1
+    vslideup.vi v28, v29, 1
+    vslideup.vi v30, v31, 1
     vsetivli zero, 2, e64, m1, ta, ma
-    vslideup.vi v\r0, v\r2, 1
-    vsetivli zero, 4, e32, m1, ta, ma
-    vse32.v v\r0, (\ptr)
+    vslideup.vi v24, v26, 1
+    vslideup.vi v28, v30, 1
+    vmv1r.v v25, v28
+    vsetivli zero, 8, e32, m2, ta, ma
+    vse32.v v24, (\ptr)
 .endm
 
     .globl cie_gemv_vdot16acc
@@ -59,7 +75,6 @@ cie_gemv_vdot16acc:
     addi t4, a0, 384
     addi t6, a0, 448
 
-    /* Load 8 rows in two 4-row batches (v4..v15 + v16..v19? No, 8 accumulators in v24..v31, 16 weight regs in v4..v19!) */
     vl4re8.v v4,  (a0)
     vl4re8.v v8,  (a5)
     vl4re8.v v12, (a6)
@@ -68,20 +83,14 @@ cie_gemv_vdot16acc:
     /* Advance base pointer to row 8 */
     addi a0, a0, 512
 
-    DOT64_ROW 24, 4
-    DOT64_ROW 25, 8
-    DOT64_ROW 26, 12
-    DOT64_ROW 27, 16
+    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16
 
     vl4re8.v v4,  (t2)
     vl4re8.v v8,  (t3)
     vl4re8.v v12, (t4)
     vl4re8.v v16, (t6)
 
-    DOT64_ROW 28, 4
-    DOT64_ROW 29, 8
-    DOT64_ROW 30, 12
-    DOT64_ROW 31, 16
+    DOT64_4ROW 28, 29, 30, 31, 4, 8, 12, 16
 
     /* Load rows 8..11 while rows 0..7 drain, then pack & store 0..7 */
     addi a5, a0, 64
@@ -97,30 +106,20 @@ cie_gemv_vdot16acc:
     vl4re8.v v12, (a6)
     vl4re8.v v16, (a7)
 
-    PACK4_STORE 24, 25, 26, 27, a2
-    addi a2, a2, 16
-    PACK4_STORE 28, 29, 30, 31, a2
-    addi a2, a2, 16
+    PACK8_STORE a2
+    addi a2, a2, 32
 
     vsetivli zero, 16, e8, m1, ta, ma
-    DOT64_ROW 24, 4
-    DOT64_ROW 25, 8
-    DOT64_ROW 26, 12
-    DOT64_ROW 27, 16
+    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16
 
     vl4re8.v v4,  (t2)
     vl4re8.v v8,  (t3)
     vl4re8.v v12, (t4)
     vl4re8.v v16, (t6)
 
-    DOT64_ROW 28, 4
-    DOT64_ROW 29, 8
-    DOT64_ROW 30, 12
-    DOT64_ROW 31, 16
+    DOT64_4ROW 28, 29, 30, 31, 4, 8, 12, 16
 
-    PACK4_STORE 24, 25, 26, 27, a2
-    addi a2, a2, 16
-    PACK4_STORE 28, 29, 30, 31, a2
+    PACK8_STORE a2
 
     rdcycle t5
     rdinstret t6

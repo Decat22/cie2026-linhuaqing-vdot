@@ -35,7 +35,7 @@ CPU High-RAM 会话使用 nexus-am 1f5522a、原热启动 emu 与 NEMU。加载 
 ```bash
 bash tests/gemv/sweep.sh /tmp/gemv-rows rows
 bash tests/gemv/sweep.sh /tmp/gemv-fine fine
-make -C tests/tiny_llm -f Makefile.scores ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
+make -C tests/tiny_llm -f Makefile.scores ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding"
 "$NOOP_HOME/build/emu" -i tests/tiny_llm/build/cie2026-scores-riscv64-xs.bin \
   --ram-size=256MB --no-snapshot --diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so" > /tmp/scores_run.log 2>&1
 python3 scripts/check_finals.py /tmp/scores_run.log

@@ -103,6 +103,8 @@ static void gemv_scalar_ref(
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
+
     int mis_naive = 0, mis_tiled = 0, mis_rvv_wide = 0, mis_vdot = 0, mis_vdotacc = 0, mis_vdot16acc = 0;
     uint64_t dummy_c = 0, dummy_i = 0;
 

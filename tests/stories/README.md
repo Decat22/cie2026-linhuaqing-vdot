@@ -25,7 +25,7 @@ python3 -B tests/stories/export_step.py "$d/stories260K.bin" tests/stories/step.
 在已配置 nexus-am 的环境中运行。生成的 step.inc 仅用于此次测试，包含 BOS 前向的 35 个层内投影和分类器的量化输入及预期整数输出。172 行补到 176 行，172 列补到 192 列，按 128 和 64 分块后对结果逐行相加。两个后端复用相同输入和分块。该测试验证投影算术，不计作端到端推理或固定种子四步基准的成绩。
 
 ```sh
-make -C tests/stories ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv
+make -C tests/stories ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding"
 "$NOOP_HOME/build/emu" -i tests/stories/build/cie2026-stories-riscv64-xs.bin \
     --ram-size=256MB --no-snapshot --diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so"
 ```

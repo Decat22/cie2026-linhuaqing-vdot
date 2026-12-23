@@ -45,7 +45,7 @@ run_am_test() {
     local dir="$2"
     local makefile="${3:-Makefile}"
     echo ">>> [BUILD] $name ($dir)"
-    make -C "$dir" -f "$makefile" ARCH=riscv64-xs LINUX_GNU_TOOLCHAIN=1 MARCH=rv64gcv > "$OUT_DIR/${name}_build.log" 2>&1
+    make -C "$dir" -f "$makefile" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" > "$OUT_DIR/${name}_build.log" 2>&1
     local bin
     bin="$dir/build/$(awk '$1=="NAME" {print $3; exit}' "$dir/$makefile")-riscv64-xs.bin"
     [ -f "$bin" ] || { echo "ERROR: 未找到构建镜像 $bin"; exit 1; }

@@ -80,7 +80,8 @@ lock = os.open(sys.argv[1], os.O_RDONLY)
 fcntl.flock(lock, fcntl.LOCK_EX)
 os.set_inheritable(lock, True)
 os.execlp("make", "make", "-C", sys.argv[2], "ARCH=riscv64-xs",
-          "LINUX_GNU_TOOLCHAIN=1", "MARCH=rv64gcv", "MODEL_MAIN=" + sys.argv[3])
+          "CROSS_COMPILE=riscv64-unknown-elf-", "MARCH=rv64gcv",
+          "CC=riscv64-unknown-elf-gcc -ffreestanding", "MODEL_MAIN=" + sys.argv[3])
 PY
 }
 cp ../gemv/schedule.inc "$out/tests/gemv/"
