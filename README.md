@@ -16,7 +16,7 @@
 
 ## 指令、微架构与验证
 
-在 `VLEN=128`、`SEW=8`、`LMUL ∈ {m1, mf2}`、`vl ≥ 8`（且 `vm=1`、`vstart=0`、`!vill`、`VS ≠ Off`）条件下，两条指令均取 `vs1` 与 `vs2` 的低 8 个有符号 INT8 元素相乘并求和（`dot8`），写入 `vd[31:0]` 并将高 96 位 `vd[127:32]` 清零：
+在 `VLEN=128`、`SEW=8`、`LMUL ∈ {m1, mf2}`、`vl ≥ 8`（且 `vm=1`、`vstart=0`、`!vill`、`VS ≠ Off`）条件下，第一代两条指令取 `vs1` 与 `vs2` 的低 8 个有符号 INT8 元素相乘并求和（`dot8`），写入 `vd[31:0]` 并将高 96 位 `vd[127:32]` 清零。最终 GEMV 还加入兼容编码的 16 项 `vdot16.vv` / `vdot16acc.vv`，一次消费完整 128 位操作数并保持相同的 32 位写回语义：
 
 - `vdot.vv`（`funct7=0x01`，如 `vdot.vv v10, v8, v9` 编码为 `0x0294050B`）：`vd[31:0] = dot8`
 - `vdotacc.vv`（`funct7=0x03`，如 `vdotacc.vv v10, v8, v9` 编码为 `0x0694050B`）：`vd[31:0] = (old_vd[31:0] + dot8) mod 2^32`
@@ -31,10 +31,12 @@
 | --- | ---: | ---: | --- |
 | [依赖链延迟](tests/results/STEP8A_LATENCY_RUN.log)（`vdot.vv`，周期/次） | 21.69 | 6.03 | **3.60×** |
 | [独立运算稳态开销](tests/results/STEP7D_PERFORMANCE_SAMPLES.csv)（`vdot.vv`，周期/次） | 5.0117 | 1.0508 | **4.77×** |
-| [16×64 INT8 GEMV](tests/results/gemv_direct/gemv_run.log)（朴素 / 分块 RVV 与融合累加，周期） | 1349.00 / 638.33 | 275.33 | **4.90× / 2.32×** |
+| [16×64 INT8 GEMV](tests/results/STEP9_GEMV_SUMMARY.txt)（朴素 / 分块 RVV / `vdot16acc`，周期） | 1340.33 / 637.00 | 143.67 | **9.33× / 4.43×** |
 | [Tiny-LLM 四步生成](tests/results/model/variants/scalar_tile4_pair.txt)（标准 RVV / 融合累加，周期） | 226,409 | 136,772 | **1.66×** |
 | [45nm PPA（纯 `vdot.vv`：`vdot_unit_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（104 FFs，NanGate45 NLDM） | 4,173.54 µm² / 1,829.62 ps | 3,892.91 µm² / 963.69 ps | **估算延迟 −47.3%，面积 −6.7%** |
 | [45nm PPA（`vdot+vdotacc`：`vdot_acc_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（133 FFs，3,437 单元 / 18 级） | 4,173.54 µm² / 1,829.62 ps | 4,271.96 µm² / 1,195.66 ps | **估算延迟 −34.6%，面积 +2.4%** |
+
+表中的第一代 GEMV 与 Tiny-LLM 数字保留为 `vdot`/`vdotacc` 对照记录。当前默认 `vdot16acc` 内核已在同一 `fedora` 仿真环境中完成复测，三次周期为 `144 / 143 / 144`，平均 `143.67`，`GEMV_ALL_PASS` 且六个后端均为零误差。完整六档数据见 [`STEP9_GEMV_SUMMARY.txt`](tests/results/STEP9_GEMV_SUMMARY.txt)。
 
 [整模型配对实验](docs/model_optimization.md)中，两组构建均生成 14、31、6、29，四个后端均通过 DiffTest。上表取自第一组。第二组开启标量四行展开后，标准 RVV 和融合累加分别为 262,839 和 139,589 周期（1.88×）。重新链接会影响代码布局，两组分别比较。计时涵盖四步前向传播、KV 缓存更新和贪心选择，不含初始化和结果检查。固定种子模型用于验证整数运算一致性，未测量预训练模型精度。
 

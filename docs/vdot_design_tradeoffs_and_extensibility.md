@@ -116,7 +116,7 @@ io.out.bits.ctrl.exceptionVec.get(ExceptionNO.illegalInstr) := Mux(
 1. **架构契约严格限定于 `SEW=e8`、`LMUL ∈ {m1, mf2}`、`vl ≥ 8`、无掩码（`vm=1`）、`vstart=0`**：超出契约的组合均按非法指令触发精确异常（已由 `tests/exceptions_and_spec/` 62 组用例与 `NEMU_PHASE3_VDOT_FINAL.patch` 联合验证）。
 2. **形式化与百万周期仿真验证范围**：7 个硬件变体（含 `vdot_acc_csa_pipe2`）已通过 1,000,000 周期 Verilator 联合仿真（`VERILATOR_1M_ALL_PASS`）、1,031 组 Icarus Verilog 回归（`PASS=1031 FAIL=0`），以及 Yosys SAT + ABC CEC 的 5 项数学形式化等价证明（`docs/synthesis/FORMAL_EQUIV_RESULT.txt`：`ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT`）。
 3. **45nm 工艺综合口径**：`docs/synthesis/SYNTHESIS_ANALYSIS.md` 给出了 NanGate45 标准单元库面积与 ABC NLDM `stime -p` 静态时序（`WireLoad = "none"`，不含后端布线寄生与时钟不确定度）。
-4. **软件端 4 档 GEMV 与 Mini-LLM 实测**：4 档 GEMV 对比数据（`1349.00 / 638.33 / 489.33 / 275.33` 周期）与 2 层 INT8 Llama Mini-LLM（`tests/tiny_llm/`，`226,409` vs `136,772` 周期）均已在香山仿真器完成实测并通过 DiffTest；第二代 16-term `vdot16.vv` / `vdot16acc.vv` 与对称强 RVV 基线正在新一轮全量回归中。
+4. **软件端 GEMV 与 Mini-LLM 实测**：第一代 4 档 GEMV 对比数据（`1349.00 / 638.33 / 489.33 / 275.33` 周期）与 2 层 INT8 Llama Mini-LLM（`tests/tiny_llm/`，`226,409` vs `136,772` 周期）保留为历史对照。第二代 16-term `vdot16.vv` / `vdot16acc.vv` 已在 `fedora` 的 `emu_t4` + NEMU DiffTest 上复测，三次 `vdot16acc` 为 `144 / 143 / 144`，平均 `143.67` 周期，六个 GEMV 后端均零误差。
 
 ---
 
