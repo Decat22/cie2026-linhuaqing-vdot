@@ -34,3 +34,6 @@ reference/*.url
 
 # Sensitive submission plaintext
 my_submission.txt
+
+# Local bulk simulation logs
+tests/results/v2_sim/
