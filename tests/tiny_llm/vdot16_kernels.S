@@ -23,29 +23,29 @@
  * Reload v8..v23 after their last use. Two pointers load contiguous
  * pairs of 64-byte rows. Four pointers load strided 64-byte halves.
  * Omit all pointers on the last group to avoid an out-of-bounds load. */
-.macro DOT4 acc, x, p0, p1, p2, p3
+.macro DOT4_ROWS acc, r1, r2, r3, x, p0, p1, p2, p3
     .if \x == 0
-        VDOT16_VV    \acc,     0, 8
-        VDOT16_VV    (\acc+2), 0, 12
-        VDOT16_VV    (\acc+4), 0, 16
-        VDOT16_VV    (\acc+6), 0, 20
+        VDOT16_VV    \acc, 0, 8
+        VDOT16_VV    \r1,  0, 12
+        VDOT16_VV    \r2,  0, 16
+        VDOT16_VV    \r3,  0, 20
     .else
-        VDOT16ACC_VV \acc,     4, 8
-        VDOT16ACC_VV (\acc+2), 4, 12
-        VDOT16ACC_VV (\acc+4), 4, 16
-        VDOT16ACC_VV (\acc+6), 4, 20
+        VDOT16ACC_VV \acc, 4, 8
+        VDOT16ACC_VV \r1,  4, 12
+        VDOT16ACC_VV \r2,  4, 16
+        VDOT16ACC_VV \r3,  4, 20
     .endif
     .irp k, 1, 2
-        VDOT16ACC_VV \acc,     (\x+\k), (8+\k)
-        VDOT16ACC_VV (\acc+2), (\x+\k), (12+\k)
-        VDOT16ACC_VV (\acc+4), (\x+\k), (16+\k)
-        VDOT16ACC_VV (\acc+6), (\x+\k), (20+\k)
+        VDOT16ACC_VV \acc, (\x+\k), (8+\k)
+        VDOT16ACC_VV \r1,  (\x+\k), (12+\k)
+        VDOT16ACC_VV \r2,  (\x+\k), (16+\k)
+        VDOT16ACC_VV \r3,  (\x+\k), (20+\k)
     .endr
     VDOT16ACC_VV \acc, (\x+3), 11
     .ifnb \p2
         vl4re8.v v8, (\p0)
     .endif
-    VDOT16ACC_VV (\acc+2), (\x+3), 15
+    VDOT16ACC_VV \r1,  (\x+3), 15
     .ifnb \p2
         vl4re8.v v12, (\p1)
     .else
@@ -53,11 +53,11 @@
             vl8re8.v v8, (\p0)
         .endif
     .endif
-    VDOT16ACC_VV (\acc+4), (\x+3), 19
+    VDOT16ACC_VV \r2,  (\x+3), 19
     .ifnb \p2
         vl4re8.v v16, (\p2)
     .endif
-    VDOT16ACC_VV (\acc+6), (\x+3), 23
+    VDOT16ACC_VV \r3,  (\x+3), 23
     .ifnb \p2
         vl4re8.v v20, (\p3)
     .else
@@ -65,6 +65,22 @@
             vl8re8.v v16, (\p1)
         .endif
     .endif
+.endm
+
+.macro DOT4 acc, x, p0, p1, p2, p3
+    DOT4_ROWS \acc, (\acc+2), (\acc+4), (\acc+6), \x, \p0, \p1, \p2, \p3
+.endm
+
+/* With K=64, v4 and v5 are free. Use them and v28..v31 as scratch
+ * to pack two four-row groups directly into the requested register pair.
+ * This leaves the other pair live across the next eight dot products. */
+.macro PACK_Q8 lo, hi
+    vslideup.vi v\lo, v28, 4
+    vslideup.vi v\hi, v29, 4
+    vslideup.vi v30, v4, 4
+    vslideup.vi v31, v5, 4
+    vslideup.vi v\lo, v30, 8
+    vslideup.vi v\hi, v31, 8
 .endm
 
 .macro ADVANCE4 p0, p1, p2, p3, stride
@@ -185,7 +201,8 @@ cie_project64_v16:
     .size cie_project64_v16, .-cie_project64_v16
 
 /* void cie_project64_quant_v16(const int8_t *W, const int8_t *x, int8_t *out_i8, size_t rows)
- * Fuses 8-row GEMV + (>> 7) + clamp_i8 + packed 8B store in registers, eliminating proj_buf round-trip.
+ * Quantize 16 rows together with one e32 to e16 narrowing and an e8 clip.
+ * An optional eight-row tail reuses the already loaded first four rows.
  * Precondition: rows > 0 && (rows % 8 == 0)
  */
     .balign 64
@@ -195,6 +212,36 @@ cie_project64_quant_v16:
     csrr t0, vxsat
     vsetivli zero, 16, e8, m1, ta, ma
     INIT64
+    li t1, 16
+    bltu a3, t1, .Lp64q_loop
+.Lp64q_full:
+    addi a0, a0, 512
+    addi a6, a6, 512
+    DOT4_ROWS 24, 28, 30, 4, 0, t2, t4
+    addi t2, t2, 512
+    addi t4, t4, 512
+    DOT4_ROWS 25, 29, 31, 5, 0, a0, a6
+    PACK_Q8 24, 25
+    addi a0, a0, 512
+    addi a6, a6, 512
+    DOT4_ROWS 26, 28, 30, 4, 0, t2, t4
+    addi t2, t2, 512
+    addi t4, t4, 512
+    DOT4_ROWS 27, 29, 31, 5, 0
+    addi a3, a3, -16
+    beqz a3, .Lp64q_pack
+    vl8re8.v v8, (a0)
+    vl8re8.v v16, (a6)
+.Lp64q_pack:
+    PACK_Q8 26, 27
+    vsetivli zero, 16, e16, m2, ta, ma
+    vnsra.wi v28, v24, 7
+    vsetivli zero, 16, e8, m1, ta, ma
+    vnclip.wi v30, v28, 0
+    vs1r.v v30, (a2)
+    addi a2, a2, 16
+    bgeu a3, t1, .Lp64q_full
+    beqz a3, .Lp64q_done
 .Lp64q_loop:
     PANEL64
     PACK4_PAIR
@@ -206,6 +253,7 @@ cie_project64_quant_v16:
     vse8.v v27, (a2)
     addi a2, a2, 8
     bnez a3, .Lp64q_loop
+.Lp64q_done:
     csrw vxsat, t0
     ret
     .size cie_project64_quant_v16, .-cie_project64_quant_v16
@@ -302,7 +350,7 @@ cie_reuse128_res_v16:
 
 /* void cie_ffn_gate_up_v16(const int8_t *w_gate, const int8_t *w_up, const int8_t *x, int8_t *ffn_hid, size_t rows)
  * Set vxrm=RDN for the signed >> 6 in vnclip and restore vxrm/vxsat on return.
- * Compute eight gates, then eight up projections, keeping the gates in v4..v5.
+ * Compute eight gates, then eight up projections, packing directly into v24..v27.
  * The last four rows, if present, share a single panel between gate and up.
  * Requires a positive multiple of four rows.
  */
@@ -327,27 +375,26 @@ cie_ffn_gate_up_v16:
     vsetivli zero, 16, e8, m1, ta, ma
     addi a0, a0, 512
     addi a6, a6, 512
-    DOT4 24, 0, a5, a7
+    DOT4_ROWS 24, 28, 30, 4, 0, a5, a7
     addi a5, a5, 512
     addi a7, a7, 512
-    DOT4 25, 0, a1, t2
+    DOT4_ROWS 25, 29, 31, 5, 0, a1, t2
+    PACK_Q8 24, 25
     addi a1, a1, 512
     addi t2, t2, 512
-    PACK4_PAIR
-    vmv2r.v v4, v24
-    DOT4 24, 0, t3, t4
+    DOT4_ROWS 26, 28, 30, 4, 0, t3, t4
     addi t3, t3, 512
     addi t4, t4, 512
-    DOT4 25, 0
+    DOT4_ROWS 27, 29, 31, 5, 0
     addi a4, a4, -8
     bltu a4, t5, .Lffn_gu_last
     vl8re8.v v8, (a0)
     vl8re8.v v16, (a6)
 .Lffn_gu_last:
-    PACK4_PAIR
+    PACK_Q8 26, 27
     vsetivli zero, 8, e16, m1, ta, ma
-    vnsra.wi v6, v4, 7
-    vnsra.wi v26, v24, 7
+    vnsra.wi v6, v24, 7
+    vnsra.wi v26, v26, 7
     vmax.vx v6, v6, zero
     vwmul.vv v24, v26, v6
     vnclip.wi v26, v24, 6
