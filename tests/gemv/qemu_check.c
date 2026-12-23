@@ -1,7 +1,7 @@
 /* RV64 Linux user mode only. Exercise the real vector loads and stores,
  * including the final prefetch, against inaccessible guard pages. */
 #include <klib.h>
-#include <stdint.h>
+#include "guard.h"
 
 typedef void kernel(const int8_t *, const int8_t *, int32_t *, uint64_t *, uint64_t *);
 extern kernel cie_gemv_rvv_naive, cie_gemv_rvv_tiled, cie_gemv_rvv_wide_unrolled;
@@ -11,18 +11,9 @@ static kernel *const kernels[] = {
     cie_gemv_vdot, cie_gemv_schedule, cie_gemv_vdot16acc,
 };
 
-enum { PAGE = 4096, M = 16, K = 64, GUARD = 0x55555555 };
+enum { M = 16, K = 64, GUARD = 0x55555555 };
 static int8_t pages[5][PAGE] __attribute__((aligned(PAGE)));
 static int32_t result[M+2] __attribute__((aligned(16)));
-
-static long protect(int8_t *page) {
-    register long a0 __asm__("a0") = (long)page;
-    register long a1 __asm__("a1") = PAGE;
-    register long a2 __asm__("a2") = 0;   /* PROT_NONE */
-    register long a7 __asm__("a7") = 226; /* Linux/riscv mprotect */
-    __asm__ volatile("ecall" : "+r"(a0) : "r"(a1), "r"(a2), "r"(a7) : "memory");
-    return a0;
-}
 
 static uint32_t seed = 20261223;
 static int8_t sample(void) {

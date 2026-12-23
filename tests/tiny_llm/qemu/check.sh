@@ -11,6 +11,7 @@ for kernel in vdot16_kernels dot_tree scores; do
     "${cc[@]}" -c "$work/$kernel.s" -o "$work/$kernel.o"
 done
 run vdot16 vdot16_test.c "$work/vdot16_kernels.o"
+run guard qemu/guard.c "$work/vdot16_kernels.o"
 for suite in post scale mix; do
     run "$suite" "$suite"_test.c "$suite.S"
 done
