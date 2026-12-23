@@ -1,0 +1,6 @@
+The first instruction of core 0 has commited. Difftest enabled.
+SCALE 10795 3220
+SCALE_PASS
+[PERF ][time=               45727] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x800001cc
+Core-0 instrCnt = 31,830, cycleCnt = 45,724, IPC = 0.696133
+Host time spent: 107,837ms

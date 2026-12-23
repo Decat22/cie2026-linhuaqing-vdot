@@ -1,10 +1,43 @@
-/* Exact signed division by a row invariant, followed by INT8 clipping.
- * VLEN=128. v24..31 hold 16 signed 64-bit products. */
+/* VLEN=128. Take the high 32 product bits, then shift by
+ * (shift - 32). Only the small-divisor path requires a full product. */
     .text
     .balign 64
     .globl cie_scale64
     .type cie_scale64,@function
 cie_scale64:
+    addi t3,a4,-32
+    bltz t3,.Lsmall
+    li t0,-128
+    li t1,127
+    li t2,2
+    li t4,32
+.Lpair:
+    vsetvli zero,t4,e16,m4,ta,ma
+    vl4re16.v v8,(a0)
+    vl2re8.v v4,(a1)
+    addi a0,a0,64
+    addi a1,a1,32
+    vsext.vf2 v12,v4
+    vwmul.vv v16,v8,v12
+    vsetvli zero,t4,e32,m8,ta,ma
+    /* Arithmetic shifts compose. The high word already supplies
+     * 32 shift bits. Restore C truncation with the sign of x*w. */
+    vmulh.vx v24,v16,a3
+    vsrl.vi v8,v16,31
+    vsra.vx v16,v24,t3
+    vadd.vv v16,v16,v8
+    vmax.vx v16,v16,t0
+    vmin.vx v16,v16,t1
+    vsetvli zero,t4,e16,m4,ta,ma
+    vnsra.wi v12,v16,0
+    vsetvli zero,t4,e8,m2,ta,ma
+    vnsra.wi v4,v12,0
+    vs2r.v v4,(a2)
+    addi a2,a2,32
+    addi t2,t2,-1
+    bnez t2,.Lpair
+    ret
+.Lsmall:
     li t0,-128
     li t1,127
     li t2,4
