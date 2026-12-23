@@ -213,11 +213,46 @@ def visible_suites(rows, stats, limit):
     priority = {"RUN ": 0, "FAIL": 1, "WAIT": 2, "PASS": 3}
     indices = sorted(range(len(stats)), key=lambda i: priority[stats[i][1]])
     running = sum(s[1] == "RUN " for s in stats)
-    shown = limit if running >= limit else limit - 1
+    shown = limit if running >= limit or limit == 1 else limit - 1
     result = [rows[i] for i in indices[:shown]]
     if shown < limit:
         result.append(f"{C_SUB}… {len(rows)-shown} more  ·  --once shows all jobs{RESET}")
     return result
+
+
+def fit_line(line, width):
+    """Truncate on visible characters without emitting partial escape sequences."""
+    plain = strip_ansi(line)
+    if len(plain) <= width:
+        return line
+    return plain[:max(0, width - 1)] + "…"
+
+
+def compact_view(cols, height, title, stats, logs, processes, now, resources, event):
+    """Spend the available lines on live workers before history and resource bars."""
+    rows = []
+    for path, (name, status, color, hint, _) in zip(logs, stats):
+        if status == "RUN ":
+            detail = job_details(path, processes, now)
+            if detail:
+                group, pid, elapsed = detail.rsplit(None, 2)
+                hint = f"{group:<7} {elapsed}  {name}  {pid}  {hint}"
+            else:
+                hint = f"{name}  {hint}"
+        else:
+            hint = f"{name}  {hint}"
+        rows.append(f"{color}{status}{RESET} {hint}")
+    limit = max(0, height - 1)
+    lines = [title]
+    if limit:
+        running = sum(s[1] == "RUN " for s in stats)
+        extra = min(2, max(0, limit - max(1, running)))
+        lines.extend(visible_suites(rows, stats, limit - extra))
+        if extra:
+            lines.append(resources)
+        if extra == 2 and event:
+            lines.append(event)
+    return [fit_line(line, cols) for line in lines]
 
 
 def inspect_log(path: str):
@@ -274,8 +309,7 @@ def draw_box(title: str, rows, inner_w: int) -> list:
     bot = f"{C_BORDER}╰" + "─" * inner_w + f"╯{RESET}"
     def cell(row):
         width = inner_w - 2
-        plain = strip_ansi(row)
-        return plain[:width-1] + "…" if len(plain) > width else pad_ansi(row, width)
+        return pad_ansi(fit_line(row, width), width)
     body = [f"{C_BORDER}│{RESET} " + cell(r) + f" {C_BORDER}│{RESET}" for r in rows]
     return [top] + body + [bot]
 
@@ -332,11 +366,13 @@ def main():
                 f"{C_SUB}Active {emu_cnt}  {RESET}{BOLD}{C_YELLOW}{affinity}{RESET}",
                 f"{C_SUB}Done  {RESET}  {grad_bar(done_pct, bar_w, (137, 180, 250), (166, 227, 161))}",
             ]
+            label = directory.parent.name if directory.name == "batch" else directory.name
+            latest = ""
             if events.exists():
                 last = events.read_text().splitlines()[-1:]
-                label = directory.parent.name if directory.name == "batch" else directory.name
                 hdr[1] += f"  ·  {label}"
-                hdr.append(f"{C_SUB}Latest   {RESET}{last[0] if last else 'waiting for slots'}")
+                latest = last[0] if last else "waiting for slots"
+                hdr.append(f"{C_SUB}Latest   {RESET}{latest}")
 
             n_cols = min(4, max(1, inner_w // 32))
             col_w = (inner_w - 4 - (n_cols - 1) * 3) // n_cols
@@ -378,9 +414,13 @@ def main():
             if args.once:
                 print(strip_ansi("\n".join(out[:-1])))
                 break
+            if lines_h < 18 or cols < 70:
+                title = f"{passed}/{len(stats)} PASS  {failed} FAIL  {label}  {timing}"
+                resources = f"CPU {cpu_tot:.0f}%  RAM {mem_used:.1f}/{mem_tot:.1f} GiB  Ctrl+C closes"
+                out = compact_view(cols, lines_h, title, stats, logs, processes, now, resources, latest)
             prefix = CLEAR_HOME if (cols, lines_h) != last_size else HOME
             last_size = (cols, lines_h)
-            sys.stdout.write(prefix + "\n".join(l + CLR_EOL for l in out[:lines_h]) + "\033[J")
+            sys.stdout.write(prefix + "\n".join(fit_line(l, cols) + CLR_EOL for l in out[:lines_h]) + "\033[J")
             sys.stdout.flush()
 
             if not args.follow and stats and emu_cnt == 0 and passed + failed == len(stats):

@@ -69,6 +69,23 @@ class MonitorTests(unittest.TestCase):
                 self.assertEqual(monitor.job_details(job, processes, now),
                                  f"{group} {mask}  pid=101  02:05")
 
+    def test_short_terminal_shows_every_worker_including_mixed_masks(self):
+        stats = [(f"job{i}", status, monitor.C_BLUE, "starting", 0) for i, status in
+                 enumerate(["PASS", "WAIT", "FAIL", "RUN ", "RUN ", "RUN "])]
+        logs = [Path(f"job{i}.log") for i in range(len(stats))]
+        details = ("P 0-3  pid=101  02:31", "E 4-7  pid=102  02:30",
+                   "? MIXED 8-11/0-3  pid=103  02:29")
+        for height in (1, 4, 5, 8, 17):
+            with patch.object(monitor, "job_details", side_effect=details):
+                view = monitor.compact_view(40, height, "1/6 PASS  1 FAIL", stats,
+                                            logs, {}, 0, "CPU 99%", "MOVE job3")
+            self.assertLessEqual(len(view), height)
+            self.assertTrue(all(len(monitor.strip_ansi(line)) <= 40 for line in view))
+            if height >= 4:
+                text = "\n".join(view)
+                for name in ("job3", "job4", "job5", "P 0-3", "E 4-7", "MIXED"):
+                    self.assertIn(name, text)
+
     def test_cycle_count_and_verdict_cache(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "case.log"
