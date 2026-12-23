@@ -2,22 +2,24 @@
 #define TINY_ISQRT_H
 #include <stdint.h>
 
-/* Integer Newton iteration from a power-of-two upper bound. With
- * b = floor(log4(n)), sqrt(n) < 2^(b+1). This needs no CLZ extension.
- * The model uses a minimum divisor of 1. */
+/* Restoring bitwise square root. The fixed 16-step loop has no divide or
+ * CLZ dependency and covers the complete uint32_t domain. The model uses
+ * a minimum divisor of one for the zero-variance case. */
 static inline uint32_t isqrt_u32(uint32_t n) {
-    if (n < 4) return 1;
-    uint32_t high = n, shift = 1;
-    if (high >= 65536) { high >>= 16; shift += 8; }
-    if (high >= 256)   { high >>= 8;  shift += 4; }
-    if (high >= 16)    { high >>= 4;  shift += 2; }
-    if (high >= 4) shift++;
-    uint32_t x = 1u << shift;
-    uint32_t y = (x + (n >> shift)) >> 1;
-    while (y < x) {
-        x = y;
-        y = (x + n / x) >> 1;
+    uint32_t rem = n;
+    uint32_t root = 0;
+    uint32_t bit = 1u << 30;
+    while (bit > rem) bit >>= 2;
+    while (bit != 0) {
+        uint32_t trial = root + bit;
+        if (rem >= trial) {
+            rem -= trial;
+            root = (root >> 1) + bit;
+        } else {
+            root >>= 1;
+        }
+        bit >>= 2;
     }
-    return x;
+    return root ? root : 1u;
 }
 #endif

@@ -96,25 +96,62 @@
 .macro INIT64
     vl4re8.v v0, (a1)
     addi a6, a0, 128
-    addi t2, a0, 256
-    addi t4, a0, 384
     vl8re8.v v8, (a0)
     vl8re8.v v16, (a6)
+    /* A nonempty panel has at least eight rows. */
+    addi t2, a0, 256
+    addi t4, a0, 384
+    ld zero, 256(a0)
+    ld zero, 384(a0)
 .endm
 
 .macro PANEL64
-    vsetivli zero, 16, e8, m1, ta, ma
+    addi a3, a3, -8
     addi a0, a0, 512
     addi a6, a6, 512
     DOT4 24, 0, t2, t4
     addi t2, t2, 512
     addi t4, t4, 512
+    beqz a3, .Llast64\@
+    /* Only fetch from the next panel if another eight rows exist. */
+    ld zero, 256(a0)
+    ld zero, 384(a0)
+    DOT4 25, 0, a0, a6
+    j .Lnext64_ready\@
+.Llast64\@:
     DOT4 25, 0
-    addi a3, a3, -8
-    beqz a3, .Lnext64_ready\@
-    vl8re8.v v8, (a0)
-    vl8re8.v v16, (a6)
 .Lnext64_ready\@:
+.endm
+
+/* A 16-row panel leaves sixteen adjacent int32s in v24..v27.
+ * The caller tests a3 >= 16. On exit a3 may include an eight-row tail. */
+.macro PANEL64_16
+    addi a3, a3, -16
+    ld zero, 512(a0)
+    ld zero, 640(a0)
+    addi a0, a0, 512
+    addi a6, a6, 512
+    DOT4_ROWS 24, 28, 30, 4, 0, t2, t4
+    addi t2, t2, 512
+    addi t4, t4, 512
+    ld zero, 256(a0)
+    ld zero, 384(a0)
+    DOT4_ROWS 25, 29, 31, 5, 0, a0, a6
+    PACK_Q8 24, 25
+    addi a0, a0, 512
+    addi a6, a6, 512
+    DOT4_ROWS 26, 28, 30, 4, 0, t2, t4
+    addi t2, t2, 512
+    addi t4, t4, 512
+    beqz a3, .Llast16\@
+    ld zero, 256(a0)
+    ld zero, 384(a0)
+    DOT4_ROWS 27, 29, 31, 5, 0, a0, a6
+    j .Lpack16\@
+.Llast16\@:
+    DOT4_ROWS 27, 29, 31, 5, 0
+.Lpack16\@:
+    PACK_Q8 26, 27
 .endm
 
 .macro INIT128
@@ -129,7 +166,7 @@
 .endm
 
 .macro PANEL128
-    vsetivli zero, 16, e8, m1, ta, ma
+    addi a3, a3, -8
     addi t2, a0, 64
     addi t3, a5, 64
     addi t4, a6, 64
@@ -140,13 +177,15 @@
     ADVANCE4 t2, t3, t4, t5, 512
     DOT4 25, 0, t2, t3, t4, t5
     ADVANCE4 a0, a5, a6, a7, 512
+    beqz a3, .Llast128\@
+    ld zero, 64(a0)
+    ld zero, 64(a5)
+    ld zero, 64(a6)
+    ld zero, 64(a7)
+    DOT4 25, 4, a0, a5, a6, a7
+    j .Lnext128_ready\@
+.Llast128\@:
     DOT4 25, 4
-    addi a3, a3, -8
-    beqz a3, .Lnext128_ready\@
-    vl4re8.v v8,  (a0)
-    vl4re8.v v12, (a5)
-    vl4re8.v v16, (a6)
-    vl4re8.v v20, (a7)
 .Lnext128_ready\@:
 .endm
 
@@ -183,12 +222,13 @@
 .endm
 
 /* void cie_project64_v16(const int8_t *W, const int8_t *x, int32_t *y, size_t rows)
- * Precondition: rows > 0 && (rows % 8 == 0)
+ * Precondition: rows % 8 == 0
  */
     .balign 64
     .globl cie_project64_v16
     .type cie_project64_v16,@function
 cie_project64_v16:
+    beqz a3, .Lproj64_done
     vsetivli zero, 16, e8, m1, ta, ma
     INIT64
 .Lproj64_loop:
@@ -197,43 +237,26 @@ cie_project64_v16:
     vs2r.v v24, (a2)
     addi a2, a2, 32
     bnez a3, .Lproj64_loop
+.Lproj64_done:
     ret
     .size cie_project64_v16, .-cie_project64_v16
 
 /* void cie_project64_quant_v16(const int8_t *W, const int8_t *x, int8_t *out_i8, size_t rows)
  * Quantize 16 rows together with one e32 to e16 narrowing and an e8 clip.
  * An optional eight-row tail reuses the already loaded first four rows.
- * Precondition: rows > 0 && (rows % 8 == 0)
+ * Precondition: rows % 8 == 0
  */
     .balign 64
-    .globl cie_project64_quant_v16
-    .type cie_project64_quant_v16,@function
-cie_project64_quant_v16:
-    csrr t0, vxsat
+    .globl cie_project64_quant_v16_raw
+    .type cie_project64_quant_v16_raw,@function
+cie_project64_quant_v16_raw:
+    beqz a3, .Lp64q_done
     vsetivli zero, 16, e8, m1, ta, ma
     INIT64
     li t1, 16
     bltu a3, t1, .Lp64q_loop
 .Lp64q_full:
-    addi a0, a0, 512
-    addi a6, a6, 512
-    DOT4_ROWS 24, 28, 30, 4, 0, t2, t4
-    addi t2, t2, 512
-    addi t4, t4, 512
-    DOT4_ROWS 25, 29, 31, 5, 0, a0, a6
-    PACK_Q8 24, 25
-    addi a0, a0, 512
-    addi a6, a6, 512
-    DOT4_ROWS 26, 28, 30, 4, 0, t2, t4
-    addi t2, t2, 512
-    addi t4, t4, 512
-    DOT4_ROWS 27, 29, 31, 5, 0
-    addi a3, a3, -16
-    beqz a3, .Lp64q_pack
-    vl8re8.v v8, (a0)
-    vl8re8.v v16, (a6)
-.Lp64q_pack:
-    PACK_Q8 26, 27
+    PANEL64_16
     vsetivli zero, 16, e16, m2, ta, ma
     vnsra.wi v28, v24, 7
     vsetivli zero, 16, e8, m1, ta, ma
@@ -251,21 +274,30 @@ cie_project64_quant_v16:
     vsetivli zero, 8, e8, mf2, ta, ma
     vnclip.wi v27, v26, 0
     vse8.v v27, (a2)
-    addi a2, a2, 8
-    bnez a3, .Lp64q_loop
 .Lp64q_done:
-    csrw vxsat, t0
     ret
+    .size cie_project64_quant_v16_raw, .-cie_project64_quant_v16_raw
+
+    .balign 64
+    .globl cie_project64_quant_v16
+    .type cie_project64_quant_v16,@function
+cie_project64_quant_v16:
+    csrr t0, vxsat
+    mv t6, ra
+    jal ra, cie_project64_quant_v16_raw
+    csrw vxsat, t0
+    jr t6
     .size cie_project64_quant_v16, .-cie_project64_quant_v16
 
 /* void cie_reuse128_v16(const int8_t *W, const int8_t *x, int32_t *y, size_t rows)
  * Full 128B activation x[0..127] stays resident in v0..v7 (single vl8re8.v).
- * Precondition: rows > 0 && (rows % 8 == 0)
+ * Precondition: rows % 8 == 0
  */
     .balign 64
     .globl cie_reuse128_v16
     .type cie_reuse128_v16,@function
 cie_reuse128_v16:
+    beqz a3, .Lreuse128_done
     vsetivli zero, 16, e8, m1, ta, ma
     INIT128
 .Lreuse128_loop:
@@ -274,6 +306,7 @@ cie_reuse128_v16:
     vs2r.v v24, (a2)
     addi a2, a2, 32
     bnez a3, .Lreuse128_loop
+.Lreuse128_done:
     ret
     .size cie_reuse128_v16, .-cie_reuse128_v16
 
@@ -314,51 +347,89 @@ cie_attention_scores_v16:
     vse16.v v26, (\ptr)
 .endm
 
+.macro RES16_UPDATE ptr
+    vsetivli zero, 16, e16, m2, ta, ma
+    vl2re16.v v28, (\ptr)
+    vnsra.wi v30, v24, 7
+    vsadd.vv v30, v30, v28
+    vs2r.v v30, (\ptr)
+    addi \ptr, \ptr, 32
+    vsetivli zero, 16, e8, m1, ta, ma
+.endm
+
 /* void cie_project64_res_v16(const int8_t *W, const int8_t *x, int16_t *x_res, size_t rows) */
+    .balign 64
+    .globl cie_project64_res_v16_raw
+    .type cie_project64_res_v16_raw,@function
+cie_project64_res_v16_raw:
+    beqz a3, .Lp64r_done
+    vsetivli zero, 16, e8, m1, ta, ma
+    INIT64
+    li t1, 16
+    bltu a3, t1, .Lp64r_tail
+.Lp64r_full:
+    PANEL64_16
+    RES16_UPDATE a2
+    bgeu a3, t1, .Lp64r_full
+    beqz a3, .Lp64r_done
+.Lp64r_tail:
+    PANEL64
+    RES8_UPDATE a2
+.Lp64r_done:
+    ret
+    .size cie_project64_res_v16_raw, .-cie_project64_res_v16_raw
+
     .balign 64
     .globl cie_project64_res_v16
     .type cie_project64_res_v16,@function
 cie_project64_res_v16:
     csrr t0, vxsat
-    vsetivli zero, 16, e8, m1, ta, ma
-    INIT64
-.Lp64r_loop:
-    PANEL64
-    RES8_UPDATE a2
-    addi a2, a2, 16
-    bnez a3, .Lp64r_loop
+    mv t6, ra
+    jal ra, cie_project64_res_v16_raw
     csrw vxsat, t0
-    ret
+    jr t6
     .size cie_project64_res_v16, .-cie_project64_res_v16
 
 /* void cie_reuse128_res_v16(const int8_t *W, const int8_t *x, int16_t *x_res, size_t rows) */
     .balign 64
-    .globl cie_reuse128_res_v16
-    .type cie_reuse128_res_v16,@function
-cie_reuse128_res_v16:
-    csrr t0, vxsat
+    .globl cie_reuse128_res_v16_raw
+    .type cie_reuse128_res_v16_raw,@function
+cie_reuse128_res_v16_raw:
+    beqz a3, .Lr128r_done
     vsetivli zero, 16, e8, m1, ta, ma
     INIT128
 .Lr128r_loop:
     PANEL128
     RES8_UPDATE a2
     addi a2, a2, 16
+    vsetivli zero, 16, e8, m1, ta, ma
     bnez a3, .Lr128r_loop
-    csrw vxsat, t0
+.Lr128r_done:
     ret
+    .size cie_reuse128_res_v16_raw, .-cie_reuse128_res_v16_raw
+
+    .balign 64
+    .globl cie_reuse128_res_v16
+    .type cie_reuse128_res_v16,@function
+cie_reuse128_res_v16:
+    csrr t0, vxsat
+    mv t6, ra
+    jal ra, cie_reuse128_res_v16_raw
+    csrw vxsat, t0
+    jr t6
     .size cie_reuse128_res_v16, .-cie_reuse128_res_v16
 
 /* void cie_ffn_gate_up_v16(const int8_t *w_gate, const int8_t *w_up, const int8_t *x, int8_t *ffn_hid, size_t rows)
  * Set vxrm=RDN for the signed >> 6 in vnclip and restore vxrm/vxsat on return.
  * Compute eight gates, then eight up projections, packing directly into v24..v27.
  * The last four rows, if present, share a single panel between gate and up.
- * Requires a positive multiple of four rows.
+ * Requires a multiple of four rows.
  */
     .balign 64
-    .globl cie_ffn_gate_up_v16
-    .type cie_ffn_gate_up_v16,@function
-cie_ffn_gate_up_v16:
-    csrrwi t0, vcsr, 4
+    .globl cie_ffn_gate_up_v16_raw
+    .type cie_ffn_gate_up_v16_raw,@function
+cie_ffn_gate_up_v16_raw:
+    beqz a4, .Lffn_gu_done
     vsetivli zero, 16, e8, m1, ta, ma
     vl4re8.v v0, (a2)
     addi a6, a0, 128
@@ -373,6 +444,14 @@ cie_ffn_gate_up_v16:
     vl8re8.v v16, (a6)
 .Lffn_gu_loop:
     vsetivli zero, 16, e8, m1, ta, ma
+    addi a4, a4, -8
+    /* Even a final four-row tail has both of these cache lines. */
+    beqz a4, .Lffn_no_prefetch
+    ld zero, 512(a0)
+    ld zero, 640(a0)
+    ld zero, 512(a1)
+    ld zero, 640(a1)
+.Lffn_no_prefetch:
     addi a0, a0, 512
     addi a6, a6, 512
     DOT4_ROWS 24, 28, 30, 4, 0, a5, a7
@@ -385,12 +464,12 @@ cie_ffn_gate_up_v16:
     DOT4_ROWS 26, 28, 30, 4, 0, t3, t4
     addi t3, t3, 512
     addi t4, t4, 512
-    DOT4_ROWS 27, 29, 31, 5, 0
-    addi a4, a4, -8
     bltu a4, t5, .Lffn_gu_last
-    vl8re8.v v8, (a0)
-    vl8re8.v v16, (a6)
+    DOT4_ROWS 27, 29, 31, 5, 0, a0, a6
+    j .Lffn_gu_pack
 .Lffn_gu_last:
+    DOT4_ROWS 27, 29, 31, 5, 0
+.Lffn_gu_pack:
     PACK_Q8 26, 27
     vsetivli zero, 8, e16, m1, ta, ma
     vnsra.wi v6, v24, 7
@@ -418,6 +497,16 @@ cie_ffn_gate_up_v16:
     vnclip.wi v27, v26, 0
     vse8.v v27, (a3)
 .Lffn_gu_done:
-    csrw vcsr, t0
     ret
+    .size cie_ffn_gate_up_v16_raw, .-cie_ffn_gate_up_v16_raw
+
+    .balign 64
+    .globl cie_ffn_gate_up_v16
+    .type cie_ffn_gate_up_v16,@function
+cie_ffn_gate_up_v16:
+    csrrwi t0, vcsr, 4
+    mv t6, ra
+    jal ra, cie_ffn_gate_up_v16_raw
+    csrw vcsr, t0
+    jr t6
     .size cie_ffn_gate_up_v16, .-cie_ffn_gate_up_v16

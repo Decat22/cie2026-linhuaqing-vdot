@@ -5,19 +5,19 @@
  * CIE2026 XiangShan Kunminghu V2 Custom Vector INT8 Dot-Product Intrinsics
  *
  * Supported Custom-0 (opcode = 0x0b, funct3 = 0x0, vm = 1 unmasked) ISA:
- *   1. vdot.vv      vd, vs2, vs1  (funct7 = 0x01)
+ *   1. vdot.vv      vd, vs1, vs2  (funct7 = 0x01)
  *      vd[31:0]   = sum_{i=0..7} sext8(vs1.byte[i]) * sext8(vs2.byte[i])
  *      vd[127:32] = 0
  *
- *   2. vdotacc.vv   vd, vs2, vs1  (funct7 = 0x03)
+ *   2. vdotacc.vv   vd, vs1, vs2  (funct7 = 0x03)
  *      vd[31:0]   = (old_vd[31:0] + sum_{i=0..7} sext8(vs1.byte[i]) * sext8(vs2.byte[i])) mod 2^32
  *      vd[127:32] = 0
  *
- *   3. vdot16.vv    vd, vs2, vs1  (funct7 = 0x05)
+ *   3. vdot16.vv    vd, vs1, vs2  (funct7 = 0x05)
  *      vd[31:0]   = sum_{i=0..15} sext8(vs1.byte[i]) * sext8(vs2.byte[i])
  *      vd[127:32] = 0
  *
- *   4. vdot16acc.vv vd, vs2, vs1  (funct7 = 0x07)
+ *   4. vdot16acc.vv vd, vs1, vs2  (funct7 = 0x07)
  *      vd[31:0]   = (old_vd[31:0] + sum_{i=0..15} sext8(vs1.byte[i]) * sext8(vs2.byte[i])) mod 2^32
  *      vd[127:32] = 0
  *
@@ -137,13 +137,34 @@ static inline vint32m1_t xs_vdotacc_vv_i32m1(vint32m1_t acc, vint8m1_t vs1, vint
     );
     return acc;
 }
+/* 16 terms require SEW=e8, LMUL=m1 and vl=16 at the instruction. */
+static inline vint32m1_t xs_vdot16_vv_i32m1(vint8m1_t vs1, vint8m1_t vs2) {
+    vint32m1_t vd;
+    __asm__ volatile (
+        _XS_EMIT_VREG_SYMS
+        ".word (0x0a00000b | (__xs_reg_%0 << 7) | (__xs_reg_%1 << 15) | (__xs_reg_%2 << 20))"
+        : "=vr"(vd)
+        : "vr"(vs1), "vr"(vs2)
+    );
+    return vd;
+}
+
+static inline vint32m1_t xs_vdot16acc_vv_i32m1(vint32m1_t acc, vint8m1_t vs1, vint8m1_t vs2) {
+    __asm__ volatile (
+        _XS_EMIT_VREG_SYMS
+        ".word (0x0e00000b | (__xs_reg_%0 << 7) | (__xs_reg_%1 << 15) | (__xs_reg_%2 << 20))"
+        : "+vr"(acc)
+        : "vr"(vs1), "vr"(vs2)
+    );
+    return acc;
+}
 #endif /* __riscv_vector */
 
 /*
  * High-level C-callable INT8 dot-product kernels (supports arbitrary K >= 0)
  */
 static inline int32_t xs_dot_i8_rvv(const int8_t *a, const int8_t *b, size_t K) {
-    int32_t out = 0;
+    uint32_t out = 0;
     size_t chunks8 = K >> 3;
     if (chunks8 > 0) {
         __asm__ volatile (
@@ -162,7 +183,7 @@ static inline int32_t xs_dot_i8_rvv(const int8_t *a, const int8_t *b, size_t K) 
             "bnez     %[n], 1b\n\t"
             "vsetivli zero, 1, e32, m1, ta, ma\n\t"
             "vmv.x.s  %[res], v24\n\t"
-            : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks8), [res] "=r"(out)
+            : [pa] "+&r"(a), [pb] "+&r"(b), [n] "+&r"(chunks8), [res] "=r"(out)
             :
             : "v8", "v9", "v10", "v11", "v24", "memory"
         );
@@ -175,7 +196,7 @@ static inline int32_t xs_dot_i8_rvv(const int8_t *a, const int8_t *b, size_t K) 
 }
 
 static inline int32_t xs_dot_i8_vdot(const int8_t *a, const int8_t *b, size_t K) {
-    int32_t out = 0;
+    uint32_t out = 0;
     size_t chunks16 = K >> 4;
     if (chunks16 > 0) {
         __asm__ volatile (
@@ -197,7 +218,7 @@ static inline int32_t xs_dot_i8_vdot(const int8_t *a, const int8_t *b, size_t K)
             "addi     %[n], %[n], -1\n\t"
             "bnez     %[n], 1b\n\t"
             "vmv.x.s  %[res], v24\n\t"
-            : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks16), [res] "=r"(out)
+            : [pa] "+&r"(a), [pb] "+&r"(b), [n] "+&r"(chunks16), [res] "=r"(out)
             :
             : "v8", "v9", "v10", "v11", "v12", "v13", "v24", "memory"
         );
@@ -213,7 +234,7 @@ static inline int32_t xs_dot_i8_vdot(const int8_t *a, const int8_t *b, size_t K)
             XS_ASM_VDOT_VV(v12, v8, v9)
             "vsetivli zero, 1, e32, m1, ta, ma\n\t"
             "vmv.x.s  %[res], v12\n\t"
-            : [pa] "+r"(a), [pb] "+r"(b), [res] "=r"(tail8)
+            : [pa] "+&r"(a), [pb] "+&r"(b), [res] "=r"(tail8)
             :
             : "v8", "v9", "v12", "memory"
         );
@@ -227,7 +248,7 @@ static inline int32_t xs_dot_i8_vdot(const int8_t *a, const int8_t *b, size_t K)
 }
 
 static inline int32_t xs_dot_i8_vdotacc(const int8_t *a, const int8_t *b, size_t K) {
-    int32_t out = 0;
+    uint32_t out = 0;
     size_t chunks16 = K >> 4;
     if (chunks16 > 0) {
         __asm__ volatile (
@@ -257,7 +278,7 @@ static inline int32_t xs_dot_i8_vdotacc(const int8_t *a, const int8_t *b, size_t
             "vsetivli zero, 1, e32, m1, ta, ma\n\t"
             "vadd.vv  v24, v24, v25\n\t"
             "vmv.x.s  %[res], v24\n\t"
-            : [pa] "+r"(a), [pb] "+r"(b), [n] "+r"(chunks16), [res] "=r"(out)
+            : [pa] "+&r"(a), [pb] "+&r"(b), [n] "+&r"(chunks16), [res] "=r"(out)
             :
             : "v8", "v9", "v10", "v11", "v24", "v25", "memory"
         );
@@ -273,7 +294,7 @@ static inline int32_t xs_dot_i8_vdotacc(const int8_t *a, const int8_t *b, size_t
             XS_ASM_VDOT_VV(v24, v8, v9)
             "vsetivli zero, 1, e32, m1, ta, ma\n\t"
             "vmv.x.s  %[res], v24\n\t"
-            : [pa] "+r"(a), [pb] "+r"(b), [res] "=r"(tail8)
+            : [pa] "+&r"(a), [pb] "+&r"(b), [res] "=r"(tail8)
             :
             : "v8", "v9", "v24", "memory"
         );
@@ -284,6 +305,112 @@ static inline int32_t xs_dot_i8_vdotacc(const int8_t *a, const int8_t *b, size_t
         out += (int32_t)a[i] * (int32_t)b[i];
     }
     return out;
+}
+
+/* The 16-term paths never read beyond the last complete vector. Accumulate
+ * scalar tails as unsigned words to match the ISA's wraparound semantics. */
+static inline int32_t xs_dot_i8_vdot16(const int8_t *a, const int8_t *b, size_t K) {
+    uint32_t out = 0;
+    size_t n = K / 16;
+    if (n) {
+        __asm__ volatile (
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.v.i v24, 0\n\t"
+            "1:\n\t"
+            "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+            "vle8.v v8, (%[a])\n\t"
+            "vle8.v v9, (%[b])\n\t"
+            "addi %[a], %[a], 16\n\t"
+            "addi %[b], %[b], 16\n\t"
+            XS_ASM_VDOT16_VV(v10, v8, v9)
+            "addi %[n], %[n], -1\n\t"
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vadd.vv v24, v24, v10\n\t"
+            "bnez %[n], 1b\n\t"
+            "vmv.x.s %[sum], v24\n\t"
+            : [a] "+&r"(a), [b] "+&r"(b), [n] "+&r"(n), [sum] "=r"(out)
+            :: "v8", "v9", "v10", "v24", "memory");
+    }
+    for (size_t i = 0; i < K % 16; ++i) out += (int32_t)a[i] * b[i];
+    return (int32_t)out;
+}
+
+static inline int32_t xs_dot_i8_vdot16acc(const int8_t *a, const int8_t *b, size_t K) {
+    uint32_t out = 0;
+    size_t n = K / 16;
+    if (n) {
+        __asm__ volatile (
+            "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+            "vmv.v.i v24, 0\n\t"
+            "1:\n\t"
+            "vle8.v v8, (%[a])\n\t"
+            "vle8.v v9, (%[b])\n\t"
+            "addi %[a], %[a], 16\n\t"
+            "addi %[b], %[b], 16\n\t"
+            XS_ASM_VDOT16ACC_VV(v24, v8, v9)
+            "addi %[n], %[n], -1\n\t"
+            "bnez %[n], 1b\n\t"
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.x.s %[sum], v24\n\t"
+            : [a] "+&r"(a), [b] "+&r"(b), [n] "+&r"(n), [sum] "=r"(out)
+            :: "v8", "v9", "v24", "memory");
+    }
+    for (size_t i = 0; i < K % 16; ++i) out += (int32_t)a[i] * b[i];
+    return (int32_t)out;
+}
+
+/* Share each x vector across four independent accumulators. */
+static inline void xs_gemv_i8_vdot16acc(
+    const int8_t *W, const int8_t *x, int32_t *y, size_t M, size_t K
+) {
+    size_t m = 0;
+    if (!K) {
+        for (; m < M; ++m) y[m] = 0;
+        return;
+    }
+    for (; K >= 16 && M - m >= 4; m += 4) {
+        const int8_t *w0 = W + m * K, *w1 = w0 + K, *w2 = w1 + K, *w3 = w2 + K;
+        const int8_t *px = x;
+        size_t n = K / 16;
+        uint32_t r0, r1, r2, r3;
+        __asm__ volatile (
+            "vsetivli zero, 16, e8, m1, ta, ma\n\t"
+            "vmv.v.i v24, 0\n\tvmv.v.i v25, 0\n\t"
+            "vmv.v.i v26, 0\n\tvmv.v.i v27, 0\n\t"
+            "1:\n\t"
+            "vle8.v v2, (%[px])\n\t"
+            "vle8.v v8, (%[w0])\n\tvle8.v v9, (%[w1])\n\t"
+            "vle8.v v10, (%[w2])\n\tvle8.v v11, (%[w3])\n\t"
+            "addi %[px], %[px], 16\n\t"
+            XS_ASM_VDOT16ACC_VV(v24, v2, v8)
+            "addi %[w0], %[w0], 16\n\t"
+            XS_ASM_VDOT16ACC_VV(v25, v2, v9)
+            "addi %[w1], %[w1], 16\n\t"
+            XS_ASM_VDOT16ACC_VV(v26, v2, v10)
+            "addi %[w2], %[w2], 16\n\t"
+            XS_ASM_VDOT16ACC_VV(v27, v2, v11)
+            "addi %[w3], %[w3], 16\n\t"
+            "addi %[n], %[n], -1\n\tbnez %[n], 1b\n\t"
+            "vsetivli zero, 1, e32, m1, ta, ma\n\t"
+            "vmv.x.s %[r0], v24\n\tvmv.x.s %[r1], v25\n\t"
+            "vmv.x.s %[r2], v26\n\tvmv.x.s %[r3], v27\n\t"
+            : [px] "+&r"(px), [w0] "+&r"(w0), [w1] "+&r"(w1),
+              [w2] "+&r"(w2), [w3] "+&r"(w3), [n] "+&r"(n),
+              [r0] "=r"(r0), [r1] "=r"(r1), [r2] "=r"(r2), [r3] "=r"(r3)
+            :: "v2", "v8", "v9", "v10", "v11", "v24", "v25", "v26", "v27", "memory");
+        for (size_t i = 0; i < K % 16; ++i) {
+            int32_t xi = px[i];
+            r0 += w0[i] * xi;
+            r1 += w1[i] * xi;
+            r2 += w2[i] * xi;
+            r3 += w3[i] * xi;
+        }
+        y[m] = (int32_t)r0;
+        y[m+1] = (int32_t)r1;
+        y[m+2] = (int32_t)r2;
+        y[m+3] = (int32_t)r3;
+    }
+    for (; m < M; ++m) y[m] = xs_dot_i8_vdot16acc(W + m * K, x, K);
 }
 
 /*
@@ -303,7 +430,7 @@ static inline void xs_gemv_i8_vdotacc(
         const int8_t *w2 = w1 + K;
         const int8_t *w3 = w2 + K;
         const int8_t *px = x;
-        int32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0;
+        uint32_t r0 = 0, r1 = 0, r2 = 0, r3 = 0;
         if (k16 > 0) {
             size_t n16 = k16;
             __asm__ volatile (
@@ -369,8 +496,8 @@ static inline void xs_gemv_i8_vdotacc(
                 "vmv.x.s  %[r1], v26\n\t"
                 "vmv.x.s  %[r2], v28\n\t"
                 "vmv.x.s  %[r3], v30\n\t"
-                : [w0] "+r"(w0), [w1] "+r"(w1), [w2] "+r"(w2), [w3] "+r"(w3),
-                  [px] "+r"(px), [n] "+r"(n16),
+                : [w0] "+&r"(w0), [w1] "+&r"(w1), [w2] "+&r"(w2), [w3] "+&r"(w3),
+                  [px] "+&r"(px), [n] "+&r"(n16),
                   [r0] "=r"(r0), [r1] "=r"(r1), [r2] "=r"(r2), [r3] "=r"(r3)
                 :
                 : "v2", "v3", "v8", "v9", "v10", "v11", "v12", "v13", "v14", "v15",
@@ -394,7 +521,7 @@ static inline void xs_gemv_i8_vdotacc(
         const int8_t *w0 = W + m * K;
         const int8_t *w1 = w0 + K;
         const int8_t *px = x;
-        int32_t r0 = 0, r1 = 0;
+        uint32_t r0 = 0, r1 = 0;
         if (k16 > 0) {
             size_t n16 = k16;
             __asm__ volatile (
@@ -436,7 +563,7 @@ static inline void xs_gemv_i8_vdotacc(
                 "vadd.vv  v26, v26, v27\n\t"
                 "vmv.x.s  %[r0], v24\n\t"
                 "vmv.x.s  %[r1], v26\n\t"
-                : [w0] "+r"(w0), [w1] "+r"(w1), [px] "+r"(px), [n] "+r"(n16),
+                : [w0] "+&r"(w0), [w1] "+&r"(w1), [px] "+&r"(px), [n] "+&r"(n16),
                   [r0] "=r"(r0), [r1] "=r"(r1)
                 :
                 : "v4", "v5", "v8", "v9", "v10", "v11",

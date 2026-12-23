@@ -2,7 +2,7 @@
 
 [2026 CIE 全国 RISC-V 高水平创新及应用大赛 · 香山社区赛道](https://rv.cie.org.cn/direction?id=8)
 
-面向边缘端大语言模型推理，在香山昆明湖 V2 的向量乘加单元（`VIMacU`）中扩展 `vdot.vv` 与 `vdotacc.vv` 两条自定义指令，单条指令完成 8 对有符号 INT8 元素的乘法与归约（`vdotacc.vv` 同步完成 32 位 `old_vd[31:0]` 模 $2^{32}$ 累加）。项目以标准 RVV 指令序列为基线，通过 NEMU 与 RTL 差分测试、百万周期 Verilator 仿真与 5 项 Yosys/ABC 数学形式化证明验证正确性，并在延迟、吞吐、边缘 LLM GEMV 与 45nm 工艺库综合上完成量化评估。
+面向边缘端大语言模型推理，在香山昆明湖 V2 的向量乘加单元（`VIMacU`）中扩展 `vdot.vv`、`vdotacc.vv`、`vdot16.vv` 与 `vdot16acc.vv` 四条自定义指令，单条指令完成 8 对或 16 对有符号 INT8 元素的乘法与归约（`*acc.vv` 同步完成 32 位 `old_vd[31:0]` 模 $2^{32}$ 累加）。项目以标准 RVV 1.0 指令序列为基线，通过 NEMU 与 RTL 27/27 全套差分测试、百万周期 Verilator 仿真、V1/V2 数学形式化证明与 Chisel-SV 全空间等价验证，并在延迟、吞吐、边缘 LLM GEMV、Tiny-LLM 与真实预训练模型 `Stories260K` 上完成量化评估。
 
 ## 赛题要求与评分
 
@@ -16,38 +16,39 @@
 
 ## 指令、微架构与验证
 
-在 `VLEN=128`、`SEW=8`、`LMUL ∈ {m1, mf2}`、`vl ≥ 8`（且 `vm=1`、`vstart=0`、`!vill`、`VS ≠ Off`）条件下，第一代两条指令取 `vs1` 与 `vs2` 的低 8 个有符号 INT8 元素相乘并求和（`dot8`），写入 `vd[31:0]` 并将高 96 位 `vd[127:32]` 清零。最终 GEMV 还加入兼容编码的 16 项 `vdot16.vv` / `vdot16acc.vv`，一次消费完整 128 位操作数并保持相同的 32 位写回语义：
+在 `VLEN=128`、`SEW=8`、`vm=1`、`vstart=0`、`!vill`、`VS ≠ Off` 条件下，四条指令均写入 `vd[31:0]` 并将高 96 位 `vd[127:32]` 清零（`DecodeUnit.scala` 显式拦截 `isCustomVDot && vstart ≠ 0` 并对累加指令注册 `vmaInsts`）：
 
-- `vdot.vv`（`funct7=0x01`，如 `vdot.vv v10, v8, v9` 编码为 `0x0294050B`）：`vd[31:0] = dot8`
-- `vdotacc.vv`（`funct7=0x03`，如 `vdotacc.vv v10, v8, v9` 编码为 `0x0694050B`）：`vd[31:0] = (old_vd[31:0] + dot8) mod 2^32`
+- `vdot.vv`（`funct7=0x01`，`LMUL ∈ {m1, mf2}`、`vl ≥ 8`）：`vd[31:0] = dot8(vs1, vs2)`
+- `vdotacc.vv`（`funct7=0x03`，`LMUL ∈ {m1, mf2}`、`vl ≥ 8`）：`vd[31:0] = (old_vd[31:0] + dot8) mod 2^32`
+- `vdot16.vv`（`funct7=0x05`，`LMUL == m1`、`vl ≥ 16`）：`vd[31:0] = dot16(vs1, vs2)`
+- `vdot16acc.vv`（`funct7=0x07`，`LMUL == m1`、`vl ≥ 16`）：`vd[31:0] = (old_vd[31:0] + dot16) mod 2^32`
 
-在微架构上，[`VIMacU.scala`](rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala)（与 [`vdot_acc_csa_pipe2.v`](docs/synthesis/vdot_acc_csa_pipe2.v) 严格结构同构）采用 **2 级流水融合 Baugh-Wooley + 延时平衡（TDM）Dadda 进位保留树（CSA）+ 全局偏置 `0xFFFC0800` + 单条 29 位 Sklansky 并行前缀加法器（CPA）**（133 个触发器、18 级通用逻辑深度），将 8 路乘法与 32 位 `old_vd` 累加融合为单条进位传播链，在 `CertainLatency(2)` 内完成。
+在微架构上，[`VIMacU.scala`](rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala)（与 [`vdot16_acc_csa_pipe2.v`](docs/synthesis/vdot16_acc_csa_pipe2.v) 通过 Yosys/ABC 全空间等价证明 `CHISEL_VDOT_EQUIV=PASS`）采用 **2 级流水统一 16-term 融合 Baugh-Wooley + `Cut@4` TDM Dadda 进位保留树（Stage 0: 982 FA + 19 HA, 64b `vdotS1Bus`; Stage 1: 27 FA + 3 HA）+ 共享偏置 `0xFFF81000` + 16 位 4 级 Sklansky CPA + 12 位晚进位预选进位选择 + 双向操作数隔离**（**109 FFs**），在 `CertainLatency(2)` 内完成。
 
-- **功能与边界测试**：[基础边界测试](sw/vdot/) 覆盖正数、负数、极值（`8 × (-128) × (-128) = 131072`）、混合符号和高半区干扰；[软件内联头文件](sw/include/xs_vdot.h) 提供 `vdot.vv` / `vdotacc.vv` 封装与向量点积内核。
-- **异常与投机冲刷测试**：[68 组异常与乱序恢复测试](tests/exceptions_and_spec/)（含 `SEW`/`LMUL`/寄存器组未对齐/`vl < 8`/`vstart ≠ 0`/`vill = 1`/`vm = 0`、异常后恢复、$2^{32}$ 回绕及分支误预测投机冲刷）与 [非法 e16 用例](tests/illegal_e16/)。
-- **协同仿真与端到端负载**：NEMU 独立计算参考结果并通过 DiffTest 对照 RTL 提交状态；[6 档边缘 LLM GEMV](tests/gemv/) 与 [2 层 INT8 Llama Mini-LLM 自回归推理基准](tests/tiny_llm/)（固定种子生成 86,848 个 INT8 权重，四步生成包含 41,104 次 `dot8` 等价运算，四后端逐项核对 logits）已集成。
+- **功能与边界测试**：[基础边界测试](sw/vdot/) 与 [软件内联头文件](sw/include/xs_vdot.h) 覆盖全部 4 条指令、`vdot16` 封装与全尾块回归（[tests/tails](tests/tails/)）。
+- **异常与投机冲刷测试**：[124 组异常与乱序恢复测试](tests/exceptions_and_spec/)（覆盖 `VS=Off`、`vill=1`、`vstart≠0`、`vm=0`、`SEW`/`LMUL`/寄存器组未对齐、`vl < 8/16`、$2^{32}$ 回绕、`vd==vs1/vs2` aliasing 及分支误预测投机冲刷）与 [非法 e16 用例](tests/illegal_e16/)。
+- **协同仿真与端到端负载**：27 套香山 RTL × NEMU DiffTest 全部通过（[finals_run](tests/results/)）；含 [6 档边缘 LLM GEMV](tests/gemv/)、[2 层 INT8 Tiny-LLM](tests/tiny_llm/) 与真实预训练模型 [`Stories260K` 36 投影回放](tests/stories/)。
 
 | 实测维度 | 标准 RVV 基线 | 自定义指令 | 加速比 / 收益 |
 | --- | ---: | ---: | --- |
-| [依赖链延迟](tests/results/STEP8A_LATENCY_RUN.log)（`vdot.vv`，周期/次） | 21.69 | 6.03 | **3.60×** |
+| [依赖链延迟](tests/results/STEP8A_LATENCY_SUMMARY.txt)（`vdot` / `vdot16`，周期/次） | 21.69 | 6.03 / 6.03 | **3.60×** |
 | [独立运算稳态开销](tests/results/STEP7D_PERFORMANCE_SAMPLES.csv)（`vdot.vv`，周期/次） | 5.0117 | 1.0508 | **4.77×** |
-| [16×64 INT8 GEMV](tests/results/STEP9_GEMV_SUMMARY.txt)（朴素 / 分块 RVV / `vdot16acc`，周期） | 1340.33 / 637.00 | 128.00 | **10.47× / 4.98×** |
-| [Tiny-LLM 四步生成](tests/results/model/variants/scalar_tile4_pair.txt)（标准 RVV / 融合累加，周期） | 226,409 | 136,772 | **1.66×** |
-| [45nm PPA（纯 `vdot.vv`：`vdot_unit_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（104 FFs，NanGate45 NLDM） | 4,173.54 µm² / 1,829.62 ps | 3,892.91 µm² / 963.69 ps | **估算延迟 −47.3%，面积 −6.7%** |
-| [45nm PPA（`vdot+vdotacc`：`vdot_acc_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（133 FFs，3,437 单元 / 18 级） | 4,173.54 µm² / 1,829.62 ps | 4,271.96 µm² / 1,195.66 ps | **估算延迟 −34.6%，面积 +2.4%** |
+| [16×64 INT8 GEMV](tests/results/STEP9_GEMV_SUMMARY.txt)（朴素 / 分块 / 强宽 RVV / `vdot16acc`，周期） | 1346.33 / 637.67 / 542.67 | 127.67 | **10.55× / 4.99× / 4.25×** |
+| [Tiny-LLM 4-Token 同构建](tests/results/model/finals_pair/summary.txt)（`rvv` / `vdotacc`，周期） | 276,070 | 76,315 | **3.62×**（`15.20×` vs Scalar） |
+| [`Stories260K` 36 投影 RTL](tests/results/stories/replay/run.log)（`RVV_WIDE` / `VDOT16ACC`，周期） | 176,707 | 40,429 | **4.37×**（`2.20×` vs 8-term） |
+| [45nm PPA（V1 8-term：`vdot_acc_csa_pipe2`）](docs/synthesis/SYNTHESIS_ANALYSIS.md)（133 FFs） | 4,173.54 µm² / 1,829.62 ps | 4,271.96 µm² / 1,195.66 ps | **延迟 −34.6%，面积 +2.4%** |
+| [45nm PPA（V2 终版：`vdot16_acc_csa_pipe2`）](docs/synthesis/SYNTHESIS_LIB_RESULT.txt)（109 FFs，`&nf` / `FA_X1`） | 4,173.54 µm² / 1,829.62 ps | 7,786.62 / 6,604.25 µm² · 1,066.25 ps | **延迟 −41.7%（937.9 MHz），能效 2.12 pJ/dot8** |
 
-当前默认 `vdot16acc` 内核将四行点积交错执行，在每行的最后一次累加后预取下一组权重，再将八个结果压入相邻的两个向量寄存器写回。[三次实测](tests/results/gemv_v16/pack.log)均为 128 周期，相对未预取的 143.67 周期下降 10.9%。六个后端均为零误差，完整对比见 [Step 9 汇总](tests/results/STEP9_GEMV_SUMMARY.txt)。
+当前默认 `vdot16acc` GEMV 内核在 `e8,m1,vl=16` 下消除冗余 `vsetivli` 并把偶数/奇数累加器打包写回穿插进计算周期，[三次实测](tests/results/STEP9_GEMV_SUMMARY.txt)均值 **127.67 拍**（`128/126/129`），相对同构最强宽归约 RVV（`542.67` 拍）提速 **4.25×**。
 
-[整模型配对实验](docs/model_optimization.md)中，两组构建均生成 14、31、6、29，四个后端均通过 DiffTest。上表取自第一组。第二组开启标量四行展开后，标准 RVV 和融合累加分别为 262,839 和 139,589 周期（1.88×）。重新链接会影响代码布局，两组分别比较。计时涵盖四步前向传播、KV 缓存更新和贪心选择，不含初始化和结果检查。固定种子模型用于验证整数运算一致性，未测量预训练模型精度。
+[Tiny-LLM 同构建配对实验](tests/results/model/finals_pair/summary.txt)中，四后端（`scalar 1,160,008` / `rvv 276,070` / `vdot 219,932` / `vdotacc 76,315`）均生成 `14, 31, 6, 29` 并与 NEMU/QEMU 16,384 logits 零误差匹配；`vdotacc` 结合 64B 对齐、无除法 `isqrt`/`scale`、外提 `vcsr`、守卫标量预取与 4 头合并 `cie_mix64`，相对同构建 `rvv` 达 **3.62×**。
 
-[调度实验与复现方法](docs/gemv_optimization.md)记录了两轮各七组方案。三个输入种子下，原双行和最终四行融合内核的 18 次配对测量均从 405 降至 276 周期。四档基准和配对测量的输入及调用顺序不同。
+硬件与系统级验证已全量闭环：
 
-基线延迟含向量配置、清零和归约反馈。依赖链还经过写回、旁路和发射环节，因此与[功能单元内部的 2 周期延迟](tests/results/vdot_official8_wave_evidence.txt)口径不同。硬件与系统级验证已闭环：
-
-- **256 组全系统 XiangShan×NEMU 随机差分回归**：[`STEP8B_RANDOM_SUMMARY.txt`](tests/results/STEP8B_RANDOM_SUMMARY.txt)（100% 通过）。
-- **7 变体 1,000,000 周期 Verilator 联合仿真**：[`run_verilator.sh`](docs/synthesis/run_verilator.sh)（覆盖全部 7 个硬件变体，含流式与门控保持核对，`VERILATOR_1M_ALL_PASS`）。
-- **7 变体 Icarus Verilog 功能回归**：[`tb_vdot_units.v`](docs/synthesis/tb_vdot_units.v)（`PASS=1031 FAIL=0`）。
-- **5 项 Yosys + ABC 数学形式化等价证明**：[`run_formal.sh`](docs/synthesis/run_formal.sh) / [`FORMAL_EQUIV_RESULT.txt`](docs/synthesis/FORMAL_EQUIV_RESULT.txt)（`ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT`）。
+- **27/27 全系统 XiangShan × NEMU DiffTest 回归**：覆盖 [124 组异常与投机冲刷](tests/results/FINALS_EXCEPTIONS_AND_SPEC.log)、[256 组×4 指令随机回归](tests/results/STEP8B_RANDOM_SUMMARY.txt)（100% 通过）与全部内核/模型测试。
+- **8 变体 1,000,000 周期 Verilator 联合仿真**：[`run_verilator.sh`](docs/synthesis/run_verilator.sh)（含 `vdot16_acc_csa_pipe2`、`VERILATOR_1M_ALL_PASS`）。
+- **Icarus Verilog 功能回归**：[`tb_vdot_units.v`](docs/synthesis/tb_vdot_units.v)（`PASS=1031 FAIL=0`）+ [`tb_vdot_v2.v`](docs/synthesis/tb_vdot_v2.v)（`PASS=4014 FAIL=0`）。
+- **V1 + V2 形式化证明与 Chisel-SV 等价闭环**：[`run_formal.sh`](docs/synthesis/run_formal.sh)（`ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT`）+ [`run_formal_v2.sh`](scripts/run_formal_v2.sh)（5-Proof 含变异自检 `FORMAL_VDOT16_V2_PROVED=PASS`）+ [`run_formal_chisel_equiv.sh`](scripts/run_formal_chisel_equiv.sh)（`CHISEL_VDOT_EQUIV=PASS`）。
 
 ## 构建与运行
 

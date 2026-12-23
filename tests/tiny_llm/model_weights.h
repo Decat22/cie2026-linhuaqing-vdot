@@ -16,20 +16,20 @@
 #ifdef MODEL_IMAGE
 #include "model_data.inc"
 #else
-/* Model weights (16-byte aligned for full 128-bit vector loads) */
-static int8_t tok_emb[VOCAB_SIZE][D_MODEL]           __attribute__((aligned(16)));
-static int8_t pos_emb[MAX_SEQ][D_MODEL]              __attribute__((aligned(16)));
-static int8_t rms_att_w[N_LAYERS][D_MODEL]           __attribute__((aligned(16)));
-static int8_t w_q[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_k[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_v[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_o[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(16)));
-static int8_t rms_ffn_w[N_LAYERS][D_MODEL]           __attribute__((aligned(16)));
-static int8_t w_gate[N_LAYERS][D_FF][D_MODEL]        __attribute__((aligned(16)));
-static int8_t w_up[N_LAYERS][D_FF][D_MODEL]          __attribute__((aligned(16)));
-static int8_t w_down[N_LAYERS][D_MODEL][D_FF]        __attribute__((aligned(16)));
-static int8_t rms_final_w[D_MODEL]                   __attribute__((aligned(16)));
-static int8_t w_cls[VOCAB_SIZE][D_MODEL]             __attribute__((aligned(16)));
+/* Model weights are 64-byte aligned for the panel and whole-register loads. */
+static int8_t tok_emb[VOCAB_SIZE][D_MODEL]           __attribute__((aligned(64)));
+static int8_t pos_emb[MAX_SEQ][D_MODEL]              __attribute__((aligned(64)));
+static int8_t rms_att_w[N_LAYERS][D_MODEL]           __attribute__((aligned(64)));
+static int8_t w_q[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(64)));
+static int8_t w_k[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(64)));
+static int8_t w_v[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(64)));
+static int8_t w_o[N_LAYERS][D_MODEL][D_MODEL]        __attribute__((aligned(64)));
+static int8_t rms_ffn_w[N_LAYERS][D_MODEL]           __attribute__((aligned(64)));
+static int8_t w_gate[N_LAYERS][D_FF][D_MODEL]        __attribute__((aligned(64)));
+static int8_t w_up[N_LAYERS][D_FF][D_MODEL]          __attribute__((aligned(64)));
+static int8_t w_down[N_LAYERS][D_MODEL][D_FF]        __attribute__((aligned(64)));
+static int8_t rms_final_w[D_MODEL]                   __attribute__((aligned(64)));
+static int8_t w_cls[VOCAB_SIZE][D_MODEL]             __attribute__((aligned(64)));
 
 /* Deterministic structured weight initialization */
 static uint32_t lcg_next(uint32_t *st) {

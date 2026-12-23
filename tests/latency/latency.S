@@ -1,8 +1,8 @@
     .text
-    .align 2
+    .balign 64
 
 /*
- * Three 32-iteration RAW chains. Compare (C-A)/(B-A) using whole
+ * Six 32-iteration RAW chains. Compare (C-A)/(B-A) using whole
  * rdcycle intervals. Equal boundary costs cancel in each difference.
  * Configuration, issue and scheduling effects may remain.
  */
@@ -22,6 +22,7 @@
  * a2 = uint64_t *cycles
  * a3 = int32_t  *result
  */
+    .balign 64
     .globl cie_lat_vadd_chain_256
     .type  cie_lat_vadd_chain_256, @function
 
@@ -65,6 +66,7 @@ cie_lat_vadd_chain_256:
  *   v8 --vdot--> v10 --vadd--> v8 --vdot--> v10 --> ...
  *
  */
+    .balign 64
     .globl cie_lat_vdot_chain_256
     .type  cie_lat_vdot_chain_256, @function
 
@@ -104,6 +106,7 @@ cie_lat_vdot_chain_256:
  *   v8 --vwmul--> v10 --vwredsum--> v14 --vadd--> v8 --> ...
  *
  */
+    .balign 64
     .globl cie_lat_baseline_chain_256
     .type  cie_lat_baseline_chain_256, @function
 
@@ -138,83 +141,45 @@ cie_lat_baseline_chain_256:
 
 
 /* ============================================================
- * Warm-up versions (16 iterations) — 不计入测量
+ * probe F — vdot16.vv dependent chain
  * ============================================================
+ *
+ * The 16-term dot writes v10 and the following byte add feeds v8,
+ * closing the same true RAW dependency used by probe B.
  */
+    .balign 64
+    .globl cie_lat_vdot16_chain_256
+    .type  cie_lat_vdot16_chain_256, @function
 
-    .globl cie_lat_vadd_warmup
-    .type  cie_lat_vadd_warmup, @function
-cie_lat_vadd_warmup:
+cie_lat_vdot16_chain_256:
     CIE_ENABLE_VS
-    vsetivli    zero, 8, e8, m1, ta, ma
+
+    vsetivli    zero, 16, e8, m1, ta, ma
     vle8.v      v8, (a0)
     vle8.v      v9, (a1)
-    vmv.v.v     v10, v8
-    .rept 16
-    vadd.vv     v10, v10, v9
-    .endr
-    /* vl=1：结果缓冲是单个 int32_t（4 字节），vl=4 会越界写 16 字节 */
-    vsetivli    zero, 1, e32, m1, ta, ma
-    vse32.v     v10, (a2)
-    ret
-    .size cie_lat_vadd_warmup, .-cie_lat_vadd_warmup
 
-    .globl cie_lat_vdot_warmup
-    .type  cie_lat_vdot_warmup, @function
-cie_lat_vdot_warmup:
-    CIE_ENABLE_VS
-    vsetivli    zero, 8, e8, m1, ta, ma
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-    .rept 16
-    .word       0x0294050b
+    rdcycle     t0
+
+    .rept 32
+    .word       0x0a94050b
     vadd.vv     v8, v8, v10
     .endr
-    vsetivli    zero, 1, e32, m1, ta, ma
-    vse32.v     v10, (a2)
-    ret
-    .size cie_lat_vdot_warmup, .-cie_lat_vdot_warmup
 
-    .globl cie_lat_baseline_warmup
-    .type  cie_lat_baseline_warmup, @function
-cie_lat_baseline_warmup:
-    CIE_ENABLE_VS
-    vsetivli    zero, 8, e8, mf2, ta, ma
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-    .rept 16
-    vwmul.vv    v10, v8, v9
-    vsetivli    zero, 8, e16, m1, ta, ma
-    vmv.v.i     v12, 0
-    vwredsum.vs v14, v10, v12
-    vsetivli    zero, 8, e8, mf2, ta, ma
-    vadd.vv     v8, v8, v14
-    .endr
+    rdcycle     t3
+    sub         t3, t3, t0
+    sd          t3, 0(a2)
+
     vsetivli    zero, 1, e32, m1, ta, ma
-    vse32.v     v14, (a2)
+    vse32.v     v10, (a3)
     ret
-    .size cie_lat_baseline_warmup, .-cie_lat_baseline_warmup
+
+    .size cie_lat_vdot16_chain_256, .-cie_lat_vdot16_chain_256
 
 
 /* ============================================================
  * probe D — vdotacc.vv self-accumulation RAW chain (old_vd -> vd)
  * ============================================================ */
-    .globl cie_lat_vdotacc_warmup
-    .type  cie_lat_vdotacc_warmup, @function
-cie_lat_vdotacc_warmup:
-    CIE_ENABLE_VS
-    vsetivli    zero, 8, e8, m1, ta, ma
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-    .word       0x0294050b
-    .rept 16
-    .word       0x0694050b
-    .endr
-    vsetivli    zero, 1, e32, m1, ta, ma
-    vse32.v     v10, (a2)
-    ret
-    .size cie_lat_vdotacc_warmup, .-cie_lat_vdotacc_warmup
-
+    .balign 64
     .globl cie_lat_vdotacc_chain_256
     .type  cie_lat_vdotacc_chain_256, @function
 cie_lat_vdotacc_chain_256:
@@ -239,22 +204,7 @@ cie_lat_vdotacc_chain_256:
 /* ============================================================
  * probe E — vdot16acc.vv self-accumulation RAW chain (old_vd -> vd)
  * ============================================================ */
-    .globl cie_lat_vdot16acc_warmup
-    .type  cie_lat_vdot16acc_warmup, @function
-cie_lat_vdot16acc_warmup:
-    CIE_ENABLE_VS
-    vsetivli    zero, 16, e8, m1, ta, ma
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-    .word       0x0a94050b
-    .rept 16
-    .word       0x0e94050b
-    .endr
-    vsetivli    zero, 1, e32, m1, ta, ma
-    vse32.v     v10, (a2)
-    ret
-    .size cie_lat_vdot16acc_warmup, .-cie_lat_vdot16acc_warmup
-
+    .balign 64
     .globl cie_lat_vdot16acc_chain_256
     .type  cie_lat_vdot16acc_chain_256, @function
 cie_lat_vdot16acc_chain_256:

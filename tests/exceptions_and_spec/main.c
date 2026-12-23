@@ -23,6 +23,11 @@ extern void cie_exec_expect_trap(
     uint32_t op_kind, TrapRecord *rec
 );
 
+extern void cie_exec_expect_trap_vs_off(
+    uint64_t vtype_raw, uint64_t req_vl, uint64_t vstart_val,
+    uint32_t op_kind, TrapRecord *rec
+);
+
 extern void cie_speculative_branch_stress(
     const int8_t *a, const int8_t *b, uint32_t *out_words
 );
@@ -45,7 +50,7 @@ static const uint32_t SENTINEL[4] = {
     0x11223344u, 0x55667788u, 0x99aabbccu, 0xddeeff00u
 };
 
-static const uint32_t OP_INSTR[10] = {
+static const uint32_t OP_INSTR[] = {
     0x0294050bu,
     0x0694050bu,
     0x02a4048bu,
@@ -55,19 +60,25 @@ static const uint32_t OP_INSTR[10] = {
     0x0280080bu,
     0x0680080bu,
     0x0a94050bu,
-    0x0e94050bu
+    0x0e94050bu,
+    0x0894050bu, 0x0c94050bu,  /* vm=0 */
+    0x0a80080bu, 0x0e80080bu,  /* v16, v0, v8 */
+    0x0aa4048bu, 0x0ea4048bu   /* v9, v8, v10 */
 };
 
 static int total_cases = 0;
 static int passed_cases = 0;
 
-static void check_illegal_case(
+static void check_trap(
     const char *tag, uint64_t vtype_raw, uint64_t req_vl,
-    uint64_t vstart_val, uint32_t op_kind, int expect_decode_mtval
+    uint64_t vstart_val, uint32_t op_kind, int expect_decode_mtval, int vs_off
 ) {
     TrapRecord rec;
     total_cases++;
-    cie_exec_expect_trap(vtype_raw, req_vl, vstart_val, op_kind, &rec);
+    if (vs_off)
+        cie_exec_expect_trap_vs_off(vtype_raw, req_vl, vstart_val, op_kind, &rec);
+    else
+        cie_exec_expect_trap(vtype_raw, req_vl, vstart_val, op_kind, &rec);
 
     uint64_t exp_mtval = expect_decode_mtval ? (uint64_t)OP_INSTR[op_kind] : 0ULL;
     int vd_preserved = 1;
@@ -88,11 +99,42 @@ static void check_illegal_case(
     if (ok) {
         passed_cases++;
     } else {
-        printf("[FAIL] %s: trapped=%d mcause=%d mepc=0x%lx(exp 0x%lx) mtval=0x%lx(exp 0x%lx) vd_ok=%d\n",
-               tag, (int)rec.trapped, (int)rec.mcause,
+        printf("[FAIL] %s op=%d type=%x vl=%d vstart=%d trapped=%d mcause=%d mepc=0x%lx(exp 0x%lx) mtval=0x%lx(exp 0x%lx) vd_ok=%d\n",
+               tag, (int)op_kind, (unsigned)vtype_raw, (int)req_vl, (int)vstart_val,
+               (int)rec.trapped, (int)rec.mcause,
                (unsigned long)rec.mepc, (unsigned long)rec.expected_pc,
                (unsigned long)rec.mtval, (unsigned long)exp_mtval, vd_preserved);
     }
+}
+
+static void check_illegal_case(const char *tag, uint64_t type, uint64_t vl,
+                               uint64_t start, uint32_t op, int decode) {
+    check_trap(tag, type, vl, start, op, decode, 0);
+}
+
+static void check_vdot16_exceptions(void) {
+    const uint8_t lmul[] = {LMUL_M2, LMUL_M4, LMUL_M8, LMUL_MF4, LMUL_MF8};
+    const uint8_t vl[] = {0, 1, 7, 15};
+    for (unsigned acc = 0; acc < 2; ++acc) {
+        unsigned op = 8 + acc;
+        for (unsigned sew = SEW_E16; sew <= SEW_E64; ++sew)
+            check_illegal_case("sew16", MK_VTYPE(sew, LMUL_M1), 16 >> sew, 0, op, 0);
+        for (unsigned i = 0; i < sizeof(lmul); ++i) {
+            uint64_t type = MK_VTYPE(SEW_E8, lmul[i]);
+            check_illegal_case("lmul16", type, 16, 0, 12 + acc, 0);
+            if (i < 3) check_illegal_case("unaligned_vs2_16", type, 16, 0, op, 1);
+            if (i < 2) check_illegal_case("unaligned_vd_16", type, 16, 0, 14 + acc, 1);
+        }
+        for (unsigned i = 0; i < sizeof(vl); ++i)
+            check_illegal_case("short_vl16", MK_VTYPE(SEW_E8, LMUL_M1), vl[i], 0, op, 0);
+        check_illegal_case("vstart16", MK_VTYPE(SEW_E8, LMUL_M1), 16, 1, op, 1);
+        check_illegal_case("vstart16", MK_VTYPE(SEW_E8, LMUL_M1), 16, 7, op, 1);
+        check_illegal_case("vill16", 0x200, 16, 0, op, 1);
+        check_illegal_case("masked16", MK_VTYPE(SEW_E8, LMUL_M1), 16, 0, 10 + acc, 1);
+    }
+    const uint8_t ops[] = {0, 1, 8, 9};
+    for (unsigned i = 0; i < sizeof(ops); ++i)
+        check_trap("vs_off", MK_VTYPE(SEW_E8, LMUL_M1), 16, 0, ops[i], 1, 1);
 }
 
 static void check_post_trap_legal_recovery(void) {
@@ -210,6 +252,39 @@ static void check_post_trap_legal_recovery(void) {
     else printf("[FAIL] legal_vdot16acc_m1: got %u\n", dump[0]);
 }
 
+static void check_alias_and_tail(void) {
+    static const int8_t a[16] __attribute__((aligned(16))) = {
+        1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16
+    };
+    static const int8_t b[16] __attribute__((aligned(16))) = {
+        1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1
+    };
+    static const uint32_t init[4] __attribute__((aligned(16))) = {
+        0xfffffff0u, 0xdeadbeefu, 0xdeadbeefu, 0xdeadbeefu
+    };
+    uint32_t out[4] __attribute__((aligned(16)));
+#define CHECK16(tag, policy, dest, op, expected) do { \
+        __asm__ volatile ( \
+            "vsetivli zero, 16, e8, m1, " #policy ", ma\n\t" \
+            "vle8.v v8, (%0)\n\tvle8.v v9, (%1)\n\tvl1re32.v v10, (%2)\n\t" \
+            op "vs1r.v " #dest ", (%3)\n\t" \
+            :: "r"(a), "r"(b), "r"(init), "r"(out) : "v8", "v9", "v10", "memory"); \
+        ++total_cases; \
+        if (out[0] == (uint32_t)(expected) && !(out[1] | out[2] | out[3])) ++passed_cases; \
+        else printf("[FAIL] %s got=%x high=%x\n", tag, out[0], out[1]|out[2]|out[3]); \
+    } while (0)
+    CHECK16("wrap32", ta, v10, XS_ASM_VDOT16ACC_VV(v10,v8,v9), 120u);
+    CHECK16("vd_vs1", ta, v8, XS_ASM_VDOT16_VV(v8,v8,v9), 136u);
+    CHECK16("vd_vs2", ta, v9, XS_ASM_VDOT16_VV(v9,v8,v9), 136u);
+    CHECK16("vs1_vs2", ta, v10, XS_ASM_VDOT16_VV(v10,v8,v8), 1496u);
+    CHECK16("acc_vd_vs1", ta, v8, XS_ASM_VDOT16ACC_VV(v8,v8,v9), 0x04030201u + 136u);
+    CHECK16("acc_vd_vs2", ta, v9, XS_ASM_VDOT16ACC_VV(v9,v8,v9), 0x01010101u + 136u);
+    CHECK16("acc_vs1_vs2", ta, v10, XS_ASM_VDOT16ACC_VV(v10,v8,v8), 0xfffffff0u + 1496u);
+    CHECK16("tu", tu, v10, XS_ASM_VDOT16_VV(v10,v8,v9), 136u);
+    CHECK16("acc_tu", tu, v10, XS_ASM_VDOT16ACC_VV(v10,v8,v9), 120u);
+#undef CHECK16
+}
+
 int main(void) {
     xs_enable_vector();
     printf("===== CIE2026 Finals Exception & Speculative-Flush Suite =====\n");
@@ -287,16 +362,18 @@ int main(void) {
     check_illegal_case("vl_lt16_vdot16acc",  MK_VTYPE(SEW_E8, LMUL_M1),  8, 0, 9, 0);
 
     /* 9. Post-trap legal execution & 2^32 modular wraparound recovery */
+    check_vdot16_exceptions();
     check_post_trap_legal_recovery();
+    check_alias_and_tail();
 
-    /* 10. OoO Branch-Misprediction Speculative Cancellation Stress = 2 cases */
+    /* 10. OoO Branch-Misprediction Speculative Cancellation Stress */
     static const int8_t spec_a[16] __attribute__((aligned(16))) = {
         2, -3, 4, -5, 6, -7, 8, -9, 127, 127, 127, 127, 127, 127, 127, 127
     };
     static const int8_t spec_b[16] __attribute__((aligned(16))) = {
         5,  5, 5,  5, 5,  5, 5,  5, 127, 127, 127, 127, 127, 127, 127, 127
     };
-    uint32_t spec_out[9] __attribute__((aligned(16))) = {0};
+    uint32_t spec_out[17] __attribute__((aligned(16))) = {0};
     cie_speculative_branch_stress(spec_a, spec_b, spec_out);
 
     uint32_t exp_v10 = (uint32_t)(-1280);
@@ -311,11 +388,20 @@ int main(void) {
                spec_out[0], exp_v10, spec_out[4], exp_v11);
     }
 
+    const uint32_t dot16 = 8 * 127 * 127 - 20;
     total_cases++;
-    if (spec_out[8] == 0u) {
+    if (spec_out[8] == 64 * dot16 && spec_out[12] == 0xfffffff0u + 63 * dot16 &&
+        !(spec_out[9] | spec_out[10] | spec_out[11] | spec_out[13] | spec_out[14] | spec_out[15])) {
         passed_cases++;
     } else {
-        printf("[FAIL] spec_wrong_path_trap_squash: unexpected trap flag=%u\n", spec_out[8]);
+        printf("[FAIL] spec_branch_rollback16 v12=%x v13=%x\n", spec_out[8], spec_out[12]);
+    }
+
+    total_cases++;
+    if (spec_out[16] == 0u) {
+        passed_cases++;
+    } else {
+        printf("[FAIL] spec_wrong_path_trap_squash: unexpected trap flag=%u\n", spec_out[16]);
     }
 
     printf("TOTAL_CASES=%d\n", total_cases);

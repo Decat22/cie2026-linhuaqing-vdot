@@ -8,6 +8,7 @@ cd "$ROOT"
 : "${AM_HOME:?请先加载 xs-env 环境}"
 source "$ROOT/scripts/xs_runtime.sh"
 xs_find_runtime
+python3 tests/stories/prepare_step.py
 OUT_DIR="${XS_RESULTS:-$ROOT/tests/results/finals_run}"
 mkdir -p "$OUT_DIR"
 OUT_DIR=$(cd "$OUT_DIR" && pwd)
@@ -35,13 +36,16 @@ build_suite vdot_boundary       56000 sw/vdot
 build_suite illegal_e16         43000 tests/illegal_e16
 build_suite exceptions_and_spec 42000 tests/exceptions_and_spec
 build_suite rvv_baseline        66000 tests/baseline
+build_suite counter             40000 tests/counter
 build_suite benchmark          207000 tests/benchmark
 build_suite latency            113000 tests/latency
+build_suite acc_chain           60000 tests/latency Makefile.acc
 mkdir "$work/random"
 cp tests/random/{Makefile,main_random.c,vdot.S} "$work/random/"
 python3 scripts/gen_cases.py 256 20261127 > "$work/random/random_cases.h" 2> "$work/random_generate.log"
 build_suite random              57000 "$work/random"
 build_suite gemv               181000 tests/gemv
+build_suite stories            900000 tests/stories
 
 if [[ "${RUN_KERNEL_TESTS:-0}" == 1 ]]; then
     build_suite edge        45000 tests/gemv Makefile.edge
@@ -94,6 +98,7 @@ if ((status)); then echo "DiffTest failed. See $work/batch" >&2; exit 1; fi
 python3 scripts/parse_latency.py "$work/batch/latency.log" | tee "$work/STEP8A_LATENCY_SUMMARY.txt"
 python3 scripts/summarize_random.py "$work/batch/random.log" 256 20261127 0 | tee "$work/STEP8B_RANDOM_SUMMARY.txt"
 python3 scripts/summarize_gemv.py "$work/batch/gemv.log" | tee "$work/STEP9_GEMV_SUMMARY.txt"
+python3 scripts/summarize_probes.py "$work/batch" | tee "$work/PROBES_SUMMARY.txt"
 for file in "$work"/*_SUMMARY.txt; do ln -sfn "$file" "$OUT_DIR/"; done
 
 if ((shared_model)); then

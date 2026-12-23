@@ -1,6 +1,6 @@
-# `vdot.vv` / `vdotacc.vv` 设计取舍与扩展路径分析
+# `vdot` / `vdotacc` / `vdot16` / `vdot16acc` 设计取舍与扩展路径分析
 
-本文说明香山昆明湖 V2 中 `vdot.vv` 与 `vdotacc.vv` 实现的微架构取舍、合法性约束、物理综合表现，以及向其他向量指令与更高 SEW/VLEN 扩展的可行路径。
+本文说明香山昆明湖 V2 中 4 条自定义点积指令（第一代 8-term `vdot.vv`/`vdotacc.vv` 演进至第二代 16-term 统一全宽 `vdot16.vv`/`vdot16acc.vv`）的微架构取舍、合法性约束、物理综合表现，以及向更高 SEW/VLEN 扩展的可行路径。
 
 ---
 
@@ -26,7 +26,8 @@
 | `vdot_unit`（单拍平衡树） | 15 | 4,192 | 45 | 4,248.29 | 1,300.11（`&nf`） |
 | `vdot_unit_pipe2`（朴素两级流水） | 15 | 4,469 | 31 | 5,023.94 | 1,016.66（`&nf`） |
 | `vdot_unit_csa_pipe2`（纯 `vdot.vv` 两级融合 CSA，104 FFs） | **1** | **3,340** | **18** | **3,892.91** | **963.69**（1.04 GHz） |
-| **`vdot_acc_csa_pipe2`（`VIMacU.scala` 终版 `vdot+vdotacc`，133 FFs）** | **1** | **3,623** | **18** | **4,271.96** | **1,195.66**（836 MHz） |
+| **`vdot_acc_csa_pipe2`（V1 8-term 融合，133 FFs）** | **1** | **3,623** | **18** | **4,271.96** | **1,195.66**（836 MHz） |
+| **`vdot16_acc_csa_pipe2`（`VIMacU.scala` V2 终版，109 FFs）** | **1** | — | — | **7,786.62 (`&nf`) / 6,604.25 (`FA_X1`)** | **1,066.25**（937.9 MHz） |
 
 结构收益清晰：**把 15 条进位传播链压成 1 条**，同时通过 TDM（按信号到达深度排序的 Dadda 压缩）对齐到达时间，使通用门级路径深度从 62 级降至 **18 级（−71.0%）**。统一复跑流程下，纯 `vdot` 与融合累加版本的 NanGate45 NLDM 估算延迟分别为 **963.69 ps** 和 **1,195.66 ps**；后者面积为 **4,271.96 µm²**，比纯点积两级 CSA 高 **9.7%**。该估算不包含布线寄生与时钟不确定度。`VIMacU.scala` 实施双向操作数门控：非点积周期冻结 `vdot` CSA 输入，点积周期门控 `VIMac64b` 的 `fire` 信号。
 
@@ -77,7 +78,7 @@ io.out.bits.ctrl.exceptionVec.get(ExceptionNO.illegalInstr) := Mux(
 - `VDOT_VV` 配置 `src3 = SrcType.X`（不读旧目的寄存器，避免虚假写后读依赖）；
 - `VDOTACC_VV` 配置 `src3 = SrcType.vp`（强制读取 `old_vd` 参与乱序重命名与唤醒，保证 `vdotacc.vv` 累加链的 RAW 依赖正确性）。
 
-同时，合法性检查在**译码阶段**（`VecDecoder` 捕获 `VS == Off`、`vill == 1`、`vm == 0`、`vstart != 0` 与 `LMUL > m1` 寄存器组未对齐，上报 `mtval = instr`）与**执行写回阶段**（`VIMacU` 捕获 `SEW != e8`、`LMUL ∉ {m1, mf2}`、`vl < 8`，上报 `mtval = 0`）严格分层，与 `sim/NEMU_PHASE3_VDOT_FINAL.patch` 逐项对齐，并通过 `tests/exceptions_and_spec/` 的 62 组异常与乱序分支投机冲刷测试验证。
+同时，合法性检查在**译码阶段**（`DecodeUnit`/`VecDecoder` 捕获 `VS == Off`、`vill == 1`、`vm == 0`、`isCustomVDot && vstart != 0` 与 `LMUL > m1` 寄存器组未对齐，上报 `mtval = instr`）与**执行写回阶段**（`VIMacU` 捕获 `SEW != e8`、非法 `LMUL`、`vl < 8/16`，上报 `mtval = 0`）严格分层，与 `sim/NEMU_PHASE3_VDOT_FINAL.patch` 逐项对齐，并通过 `tests/exceptions_and_spec/` 的 **124 组**异常与乱序分支投机冲刷测试验证。
 
 ---
 
@@ -113,10 +114,10 @@ io.out.bits.ctrl.exceptionVec.get(ExceptionNO.illegalInstr) := Mux(
 
 ## 4. 当前边界与工程说明
 
-1. **架构契约严格限定于 `SEW=e8`、`LMUL ∈ {m1, mf2}`、`vl ≥ 8`、无掩码（`vm=1`）、`vstart=0`**：超出契约的组合均按非法指令触发精确异常（已由 `tests/exceptions_and_spec/` 62 组用例与 `NEMU_PHASE3_VDOT_FINAL.patch` 联合验证）。
-2. **形式化与百万周期仿真验证范围**：7 个硬件变体（含 `vdot_acc_csa_pipe2`）已通过 1,000,000 周期 Verilator 联合仿真（`VERILATOR_1M_ALL_PASS`）、1,031 组 Icarus Verilog 回归（`PASS=1031 FAIL=0`），以及 Yosys SAT + ABC CEC 的 5 项数学形式化等价证明（`docs/synthesis/FORMAL_EQUIV_RESULT.txt`：`ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT`）。
-3. **45nm 工艺综合口径**：`docs/synthesis/SYNTHESIS_ANALYSIS.md` 给出了 NanGate45 标准单元库面积与 ABC NLDM `stime -p` 静态时序（`WireLoad = "none"`，不含后端布线寄生与时钟不确定度）。
-4. **软件端 GEMV 与 Mini-LLM 实测**：第一代 4 档 GEMV 对比数据（`1349.00 / 638.33 / 489.33 / 275.33` 周期）与 2 层 INT8 Llama Mini-LLM（`tests/tiny_llm/`，`226,409` vs `136,772` 周期）保留为历史对照。第二代 16-term `vdot16.vv` / `vdot16acc.vv` 已在 `fedora` 的 `emu_t4` + NEMU DiffTest 上复测，三次 `vdot16acc` 为 `144 / 143 / 144`，平均 `143.67` 周期，六个 GEMV 后端均零误差。
+1. **架构契约严格限定**：`SEW=e8`、`vm=1`、`vstart=0`、`LMUL ∈ {m1, mf2}, vl ≥ 8`（8-term）或 `LMUL == m1, vl ≥ 16`（16-term）；超出契约的组合均触发精确异常（已由 `tests/exceptions_and_spec/` **124 组**用例与 `NEMU_PHASE3_VDOT_FINAL.patch` 联合验证）。
+2. **形式化与百万周期仿真验证范围**：V1 7 变体与 V2 `vdot16_acc_csa_pipe2` 已通过 8 变体 1,000,000 周期 Verilator 联合仿真（`VERILATOR_1M_ALL_PASS`）、Icarus Verilog 回归（`1031 + 4014` 组 `FAIL=0`）、V1 5 项证明 + V2 5-Proof（`FORMAL_VDOT16_V2_PROVED=PASS`）及 Chisel-SV 全空间等价验证（`CHISEL_VDOT_EQUIV=PASS`）。
+3. **45nm 工艺综合口径**：`docs/synthesis/SYNTHESIS_ANALYSIS.md` 与 `SYNTHESIS_V2_ABLATION.md` 给出了 NanGate45 双轨（`&nf` 与 `FA_X1` 映射）面积与 ABC NLDM `stime -p` 静态时序（`WireLoad = "none"`，不含后端布线寄生与时钟不确定度）。
+4. **软件端 GEMV、Tiny-LLM 与 `Stories260K` 终版实测**：`16×64` INT8 GEMV 6 档实测 `vdot16acc` 均值 **`127.67` 拍**（`4.25×` vs 强宽归约 RVV `542.67` 拍、`4.99×` vs 分块、`10.55×` vs 朴素）；2 层 Tiny-LLM 同构建 4 后端实测 `vdotacc` 达 **`76,315` 拍**（`3.62×` vs RVV `276,070` 拍、`15.20×` vs Scalar）；真实预训练模型 `Stories260K` 36 投影香山 RTL 实测 `VDOT16ACC` 达 **`40,429` 拍**（`4.37×` vs `RVV_WIDE` `176,707` 拍），全套 27/27 DiffTest 零误差通过。
 
 ---
 

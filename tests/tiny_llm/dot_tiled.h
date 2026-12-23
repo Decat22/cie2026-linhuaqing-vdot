@@ -7,6 +7,15 @@
  * ============================================================ */
 static void gemv_vdot_only(const int8_t *W, const int8_t *x, int32_t *y, size_t M, size_t K) {
     for (size_t m = 0; m < M; m += 2) {
+        if (m + 1 >= M || K < 16 || (K & 15u)) {
+            for (size_t r = m; r < M && r < m + 2; ++r) {
+                int32_t sum = 0;
+                for (size_t k = 0; k < K; ++k)
+                    sum += (int32_t)W[r * K + k] * (int32_t)x[k];
+                y[r] = sum;
+            }
+            continue;
+        }
         const int8_t *w0 = W + m * K;
         const int8_t *w1 = w0 + K;
         const int8_t *px = x;

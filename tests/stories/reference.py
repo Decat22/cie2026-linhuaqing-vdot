@@ -56,15 +56,19 @@ def rotate(x, pos):
     return np.stack((a*c - b*s, a*s + b*c), axis=-1).reshape(-1, 8)
 
 
-def infer(w, steps, linear=np.matmul, inputs=None):
-    """Greedy from BOS, or teacher force every position with supplied IDs."""
+def infer(w, steps, linear=np.matmul, inputs=None, *, prefix=None):
+    """Greedy from BOS or a supplied prefix, or teacher force every input."""
     if not 1 <= steps <= 512 or (inputs is not None and len(inputs) != steps):
         raise ValueError("invalid context length")
+    if prefix is not None and (inputs is not None or not 1 <= len(prefix) <= steps):
+        raise ValueError("invalid greedy prefix")
     keys, values = np.empty((2, 5, steps, 4, 8), np.float32)
     token = 1
     for pos in range(steps):
         if inputs is not None:
             token = inputs[pos]
+        elif prefix is not None and pos < len(prefix):
+            token = prefix[pos]
         if not 0 <= token < 512:
             raise ValueError("invalid token")
         x = w["embedding"][token].copy()

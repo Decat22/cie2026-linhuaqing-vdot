@@ -1,12 +1,12 @@
     .text
-    .align 2
+    .balign 64
 
 /*
  * CIE2026 Phase3.3 VDOT performance benchmark
  *
- * Fixed architectural operation:
+ * Architectural operation:
  *
- *   sum(a[i] * b[i]), i=0..7
+ *   sum(a[i] * b[i]), i=0..7 or 0..15
  *
  * signed INT8 inputs -> signed INT32 result
  *
@@ -23,79 +23,6 @@
 
 
 /* ============================================================
- * Warm-up: custom VDOT, 16 operations
- * ============================================================
- *
- * a0 = A
- * a1 = B
- * a2 = output
- */
-    .globl cie_custom_compute_warmup
-    .type  cie_custom_compute_warmup, @function
-
-cie_custom_compute_warmup:
-    CIE_ENABLE_VS
-
-    /*
-     * Custom VDOT only requires SEW=e8.
-     *
-     * VL=8 means both implementations load exactly the
-     * same eight signed INT8 source elements.
-     */
-    vsetivli zero, 8, e8, m1, ta, ma
-
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-
-    .rept 16
-    .word 0x0294050b
-    .endr
-
-    vsetivli zero, 1, e32, m1, ta, ma
-    vse32.v     v10, (a2)
-
-    ret
-
-    .size cie_custom_compute_warmup, .-cie_custom_compute_warmup
-
-
-/* ============================================================
- * Warm-up: standard RVV baseline, 16 operations
- * ============================================================
- */
-    .globl cie_baseline_compute_warmup
-    .type  cie_baseline_compute_warmup, @function
-
-cie_baseline_compute_warmup:
-    CIE_ENABLE_VS
-
-    vsetivli zero, 8, e8, mf2, ta, ma
-
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-
-    .rept 16
-    vwmul.vv    v10, v8, v9
-    vsetivli    zero, 8, e16, m1, ta, ma
-    vmv.v.i     v12, 0
-    vwredsum.vs v14, v10, v12
-
-    /*
-     * Restore the precondition required by the next
-     * mathematically identical dot-product invocation.
-     */
-    vsetivli    zero, 8, e8, mf2, ta, ma
-    .endr
-
-    vsetivli zero, 1, e32, m1, ta, ma
-    vse32.v     v14, (a2)
-
-    ret
-
-    .size cie_baseline_compute_warmup, .-cie_baseline_compute_warmup
-
-
-/* ============================================================
  * Compute-only custom benchmark, 256 operations
  * ============================================================
  *
@@ -105,6 +32,7 @@ cie_baseline_compute_warmup:
  * a3 = cycle delta pointer
  * a4 = instret delta pointer
  */
+    .balign 64
     .globl cie_custom_compute_256
     .type  cie_custom_compute_256, @function
 
@@ -149,6 +77,7 @@ cie_custom_compute_256:
  * Compute-only standard RVV baseline, 256 operations
  * ============================================================
  */
+    .balign 64
     .globl cie_baseline_compute_256
     .type  cie_baseline_compute_256, @function
 
@@ -195,60 +124,10 @@ cie_baseline_compute_256:
 
 
 /* ============================================================
- * End-to-end custom warm-up, 16 operations
- * ============================================================
- */
-    .globl cie_custom_e2e_warmup
-    .type  cie_custom_e2e_warmup, @function
-
-cie_custom_e2e_warmup:
-    CIE_ENABLE_VS
-
-    .rept 16
-    vsetivli zero, 8, e8, m1, ta, ma
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-    .word       0x0294050b
-    vsetivli    zero, 1, e32, m1, ta, ma
-    vse32.v     v10, (a2)
-    .endr
-
-    ret
-
-    .size cie_custom_e2e_warmup, .-cie_custom_e2e_warmup
-
-
-/* ============================================================
- * End-to-end baseline warm-up, 16 operations
- * ============================================================
- */
-    .globl cie_baseline_e2e_warmup
-    .type  cie_baseline_e2e_warmup, @function
-
-cie_baseline_e2e_warmup:
-    CIE_ENABLE_VS
-
-    .rept 16
-    vsetivli    zero, 8, e8, mf2, ta, ma
-    vle8.v      v8, (a0)
-    vle8.v      v9, (a1)
-    vwmul.vv    v10, v8, v9
-    vsetivli    zero, 8, e16, m1, ta, ma
-    vmv.v.i     v12, 0
-    vwredsum.vs v14, v10, v12
-    vsetivli    zero, 1, e32, m1, ta, ma
-    vse32.v     v14, (a2)
-    .endr
-
-    ret
-
-    .size cie_baseline_e2e_warmup, .-cie_baseline_e2e_warmup
-
-
-/* ============================================================
  * End-to-end custom benchmark, 256 operations
  * ============================================================
  */
+    .balign 64
     .globl cie_custom_e2e_256
     .type  cie_custom_e2e_256, @function
 
@@ -285,6 +164,7 @@ cie_custom_e2e_256:
  * End-to-end standard RVV baseline, 256 operations
  * ============================================================
  */
+    .balign 64
     .globl cie_baseline_e2e_256
     .type  cie_baseline_e2e_256, @function
 
@@ -318,3 +198,104 @@ cie_baseline_e2e_256:
     ret
 
     .size cie_baseline_e2e_256, .-cie_baseline_e2e_256
+
+/* Full-128b vdot16 compute-only path. Rotate v16..v23 to avoid WAW/RAW. */
+    .balign 64
+    .globl cie_vdot16_compute_256
+    .type cie_vdot16_compute_256,@function
+cie_vdot16_compute_256:
+    CIE_ENABLE_VS
+    vsetivli zero,16,e8,m1,ta,ma
+    vle8.v v8,(a0)
+    vle8.v v9,(a1)
+    rdcycle t0
+    rdinstret t1
+    .rept 32
+    .word 0x0a94080b
+    .word 0x0a94088b
+    .word 0x0a94090b
+    .word 0x0a94098b
+    .word 0x0a940a0b
+    .word 0x0a940a8b
+    .word 0x0a940b0b
+    .word 0x0a940b8b
+    .endr
+    rdinstret t2
+    rdcycle t3
+    sub t3,t3,t0
+    sub t2,t2,t1
+    sd t3,0(a3)
+    sd t2,0(a4)
+    vsetivli zero,1,e32,m1,ta,ma
+    vse32.v v16,(a2)
+    ret
+    .size cie_vdot16_compute_256,.-cie_vdot16_compute_256
+
+/* Full-128b vdot16acc path with eight independently rotating accumulators. */
+    .balign 64
+    .globl cie_vdot16acc_compute_256
+    .type cie_vdot16acc_compute_256,@function
+cie_vdot16acc_compute_256:
+    CIE_ENABLE_VS
+    vsetivli zero,16,e8,m1,ta,ma
+    vle8.v v8,(a0)
+    vle8.v v9,(a1)
+    .word 0x0a94080b
+    .word 0x0a94088b
+    .word 0x0a94090b
+    .word 0x0a94098b
+    .word 0x0a940a0b
+    .word 0x0a940a8b
+    .word 0x0a940b0b
+    .word 0x0a940b8b
+    rdcycle t0
+    rdinstret t1
+    .rept 32
+    .word 0x0e94080b
+    .word 0x0e94088b
+    .word 0x0e94090b
+    .word 0x0e94098b
+    .word 0x0e940a0b
+    .word 0x0e940a8b
+    .word 0x0e940b0b
+    .word 0x0e940b8b
+    .endr
+    rdinstret t2
+    rdcycle t3
+    sub t3,t3,t0
+    sub t2,t2,t1
+    sd t3,0(a3)
+    sd t2,0(a4)
+    vsetivli zero,1,e32,m1,ta,ma
+    vse32.v v16,(a2)
+    ret
+    .size cie_vdot16acc_compute_256,.-cie_vdot16acc_compute_256
+
+/* Standard RVV 16-term baseline, kept separate from the 8-term path. */
+    .balign 64
+    .globl cie_baseline16_compute_256
+    .type cie_baseline16_compute_256,@function
+cie_baseline16_compute_256:
+    CIE_ENABLE_VS
+    vsetivli zero,16,e8,m1,ta,ma
+    vle8.v v8,(a0)
+    vle8.v v9,(a1)
+    rdcycle t0
+    rdinstret t1
+    .rept 256
+    vwmul.vv v16,v8,v9
+    vsetivli zero,16,e16,m2,ta,ma
+    vmv.v.i v20,0
+    vwredsum.vs v24,v16,v20
+    vsetivli zero,16,e8,m1,ta,ma
+    .endr
+    rdinstret t2
+    rdcycle t3
+    sub t3,t3,t0
+    sub t2,t2,t1
+    sd t3,0(a3)
+    sd t2,0(a4)
+    vsetivli zero,1,e32,m1,ta,ma
+    vse32.v v24,(a2)
+    ret
+    .size cie_baseline16_compute_256,.-cie_baseline16_compute_256

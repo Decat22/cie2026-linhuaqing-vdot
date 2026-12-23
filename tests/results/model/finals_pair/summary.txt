@@ -1,0 +1,5 @@
+backend cycles instret speedup_vs_rvv
+scalar 1160008 957456 0.2380
+rvv 276070 55984 1.0000
+vdot 219932 143318 1.2553
+vdotacc 76315 46144 3.6175

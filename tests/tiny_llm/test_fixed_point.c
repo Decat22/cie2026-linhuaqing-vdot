@@ -31,6 +31,12 @@ int main(void) {
     for (int d = 1; d <= 32768; ++d) {
         int64_t m = row_reciprocal(d);
         int shift = scale_shift(d);
+        for (int bits = 30; bits <= 38; bits += (bits == 30 ? 2 : 6)) {
+            if (scale_reciprocal(d, bits) != (UINT64_C(1) << bits) / d + 1) {
+                fprintf(stderr, "reciprocal mismatch d=%d shift=%d\n", d, bits);
+                return 1;
+            }
+        }
         int expected = d <= 2 ? 30 : d <= 1023 ? 32 : 38;
         if (shift != expected || (INT64_C(1) << shift) <= (int64_t)limit * d ||
             (INT64_C(1) << shift) / d + 1 != scale_multiplier(d, shift)) {

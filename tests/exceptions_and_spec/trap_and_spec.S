@@ -4,15 +4,8 @@
 /*
  * CIE2026 Finals — Cross-Exception, Register-Preservation & Speculative-Flush Harness
  *
- * op_kind encodings:
- *   0 = vdot.vv    v10, v9,  v8  (0x0294050b: odd vs2=v9 -> unaligned for m2/m4/m8)
- *   1 = vdotacc.vv v10, v9,  v8  (0x0694050b: odd vs2=v9 -> unaligned for m2/m4/m8)
- *   2 = vdot.vv    v9,  v10, v8  (0x02a4048b: odd vd=v9  -> unaligned for m2/m4/m8)
- *   3 = vdotacc.vv v9,  v10, v8  (0x06a4048b: odd vd=v9  -> unaligned for m2/m4/m8)
- *   4 = vdot.vv    v10, v9,  v8, v0.t (0x0094050b: masked vm=0 -> Decode illegal)
- *   5 = vdotacc.vv v10, v9,  v8, v0.t (0x0494050b: masked vm=0 -> Decode illegal)
- *   6 = vdot.vv    v16, v8,  v0  (0x0280080b: 8-aligned regs -> reaches VIMacU for m2/m4/m8!)
- *   7 = vdotacc.vv v16, v8,  v0  (0x0680080b: 8-aligned regs -> reaches VIMacU for m2/m4/m8!)
+ * The op_kind index selects a fixed eight-byte slot in .L_ops. Source
+ * operands in these macros are ordered as vd, vs1, vs2 (encoding order).
  */
 
 .macro VDOT_VV vd, vs1, vs2
@@ -23,9 +16,26 @@
     .word   (3 << 25) | (\vs2 << 20) | (\vs1 << 15) | (0 << 12) | (\vd << 7) | 0x0b
 .endm
 
+.macro VDOT16_VV vd, vs1, vs2
+    .word (5 << 25) | (\vs2 << 20) | (\vs1 << 15) | (\vd << 7) | 0x0b
+.endm
+
+.macro VDOT16ACC_VV vd, vs1, vs2
+    .word (7 << 25) | (\vs2 << 20) | (\vs1 << 15) | (\vd << 7) | 0x0b
+.endm
+
+    .globl cie_exec_expect_trap_vs_off
+    .type cie_exec_expect_trap_vs_off, @function
+cie_exec_expect_trap_vs_off:
+    li      a5, 1
+    j       .L_setup
+    .size cie_exec_expect_trap_vs_off, .-cie_exec_expect_trap_vs_off
+
     .globl cie_exec_expect_trap
     .type  cie_exec_expect_trap, @function
 cie_exec_expect_trap:
+    li      a5, 0
+.L_setup:
     addi    sp, sp, -48
     sd      s0, 0(sp)
     sd      s1, 8(sp)
@@ -40,6 +50,8 @@ cie_exec_expect_trap:
     sd      zero, 24(s1)
     sd      zero, 32(s1)
 
+    csrr    s2, mstatus
+    andi    s2, s2, 0x600
     li      t0, 0x600
     csrs    mstatus, t0
 
@@ -62,105 +74,27 @@ cie_exec_expect_trap:
     vsetvl  t0, a1, a0
     csrw    vstart, a2
 
-    li      t3, 0
-    beq     a3, t3, .L_op0
-    li      t3, 1
-    beq     a3, t3, .L_op1
-    li      t3, 2
-    beq     a3, t3, .L_op2
-    li      t3, 3
-    beq     a3, t3, .L_op3
-    li      t3, 4
-    beq     a3, t3, .L_op4
-    li      t3, 5
-    beq     a3, t3, .L_op5
-    li      t3, 6
-    beq     a3, t3, .L_op6
-    li      t3, 7
-    beq     a3, t3, .L_op7
-    li      t3, 8
-    beq     a3, t3, .L_op8
-    j       .L_op9
-
-    .balign 4
-.L_op0:
-    la      t4, .L_pc0
+    la      t4, .L_ops
+    slli    t3, a3, 3
+    add     t4, t4, t3
     sd      t4, 32(s1)
-.L_pc0:
-    .word   0x0294050b
-    j       .L_after_op
+    beqz    a5, 1f
+    li      t0, 0x600
+    csrc    mstatus, t0
+    csrr    t1, mstatus
+    andi    t1, t1, 0x600
+    bnez    t1, .L_after_op
+1:  jr      t4
 
+    .option push
+    .option norvc
     .balign 4
-.L_op1:
-    la      t4, .L_pc1
-    sd      t4, 32(s1)
-.L_pc1:
-    .word   0x0694050b
+.L_ops:
+    .irp insn, 0x0294050b, 0x0694050b, 0x02a4048b, 0x06a4048b, 0x0094050b, 0x0494050b, 0x0280080b, 0x0680080b, 0x0a94050b, 0x0e94050b, 0x0894050b, 0x0c94050b, 0x0a80080b, 0x0e80080b, 0x0aa4048b, 0x0ea4048b
+    .word   \insn
     j       .L_after_op
-
-    .balign 4
-.L_op2:
-    la      t4, .L_pc2
-    sd      t4, 32(s1)
-.L_pc2:
-    .word   0x02a4048b
-    j       .L_after_op
-
-    .balign 4
-.L_op3:
-    la      t4, .L_pc3
-    sd      t4, 32(s1)
-.L_pc3:
-    .word   0x06a4048b
-    j       .L_after_op
-
-    .balign 4
-.L_op4:
-    la      t4, .L_pc4
-    sd      t4, 32(s1)
-.L_pc4:
-    .word   0x0094050b
-    j       .L_after_op
-
-    .balign 4
-.L_op5:
-    la      t4, .L_pc5
-    sd      t4, 32(s1)
-.L_pc5:
-    .word   0x0494050b
-    j       .L_after_op
-
-    .balign 4
-.L_op6:
-    la      t4, .L_pc6
-    sd      t4, 32(s1)
-.L_pc6:
-    .word   0x0280080b          /* vdot.vv v16, v8, v0 (8-aligned) */
-    j       .L_after_op
-
-    .balign 4
-.L_op7:
-    la      t4, .L_pc7
-    sd      t4, 32(s1)
-.L_pc7:
-    .word   0x0680080b          /* vdotacc.vv v16, v8, v0 (8-aligned) */
-    j       .L_after_op
-
-    .balign 4
-.L_op8:
-    la      t4, .L_pc8
-    sd      t4, 32(s1)
-.L_pc8:
-    .word   0x0a94050b          /* vdot16.vv v10, v9, v8 */
-    j       .L_after_op
-
-    .balign 4
-.L_op9:
-    la      t4, .L_pc9
-    sd      t4, 32(s1)
-.L_pc9:
-    .word   0x0e94050b          /* vdot16acc.vv v10, v9, v8 */
-    j       .L_after_op
+    .endr
+    .option pop
 
     .balign 4
 .L_trap_entry:
@@ -178,6 +112,9 @@ cie_exec_expect_trap:
 
     .balign 4
 .L_after_op:
+    /* No vector CSR or instruction can run until VS is enabled again. */
+    li      t0, 0x600
+    csrs    mstatus, t0
     csrw    vstart, zero
     vsetivli t0, 4, e32, m1, ta, ma
     addi    t1, s1, 40
@@ -188,6 +125,9 @@ cie_exec_expect_trap:
     vse32.v v16, (t1)
 
     csrw    mtvec, s0
+    li      t0, 0x600
+    csrc    mstatus, t0
+    csrs    mstatus, s2
     ld      s0, 0(sp)
     ld      s1, 8(sp)
     ld      s2, 16(sp)
@@ -223,9 +163,11 @@ cie_speculative_branch_stress:
     vle8.v  v9, (a1)
 
     VDOT_VV 10, 8, 9
+    VDOT16_VV 12, 8, 9
     vsetivli zero, 4, e32, m1, ta, ma
     la      t1, .L_wrap_init
     vle32.v v11, (t1)
+    vle32.v v13, (t1)
     vsetivli zero, 16, e8, m1, ta, ma
 
     li      t2, 64
@@ -239,8 +181,14 @@ cie_speculative_branch_stress:
 
     VDOTACC_VV 10, 8, 9
     VDOTACC_VV 11, 8, 9
+    VDOT16ACC_VV 12, 8, 9
+    VDOT16ACC_VV 13, 8, 9
 
     bnez    t4, .L_spec_next
+    VDOT16_VV 12, 8, 9
+    VDOT16ACC_VV 13, 8, 9
+    .word   0x0894050b
+    .word   0x0c94050b
     .word   0x0094050b
     .word   0x0494050b
 
@@ -253,7 +201,11 @@ cie_speculative_branch_stress:
     vse32.v v10, (a2)
     addi    t1, a2, 16
     vse32.v v11, (t1)
-    sw      s1, 32(a2)
+    addi    t1, a2, 32
+    vse32.v v12, (t1)
+    addi    t1, a2, 48
+    vse32.v v13, (t1)
+    sw      s1, 64(a2)
 
     csrw    mtvec, s0
     ld      s0, 0(sp)

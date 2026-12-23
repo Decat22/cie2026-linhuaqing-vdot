@@ -36,13 +36,19 @@ static __attribute__((noinline)) int run_tests(void) {
         for (int d = 0; d < 64; ++d)
             values[t][d] = d%16 == 0 ? -128 : d%16 == 1 ? 127 : (int8_t)(t*73+d*19);
     for (int count = 1; count <= 8; ++count) {
+        uint32_t flat[8*4];
+        int32_t inv[4];
+        int8_t expected[64], mixed[96] __attribute__((aligned(64)));
+        mixed[15] = mixed[80] = 93;
         uint64_t cycles[2] = {0};
         for (int h = 0; h < 4; ++h) {
             uint32_t total = 0;
             for (int t = 0; t < count; ++t) {
                 weights[t] = h == 0 || t == count-1 ? 1024 : h == 1 ? 1 : (t*37+h*11);
                 total += weights[t];
+                flat[t*4+h] = weights[t];
             }
+            inv[h] = scale_multiplier(total, 38);
             for (int k = 0; k < 2; ++k) {
                 int vec = (h+k)&1;
                 cycles[vec] += run(vec, h, count, total);
@@ -51,9 +57,14 @@ static __attribute__((noinline)) int run_tests(void) {
             for (int i = 0; i < 16; ++i) {
                 int n = 0;
                 for (int t = 0; t < count; ++t) n += (int)weights[t]*values[t][16*h+i];
+                expected[16*h+i] = n/(int)total;
                 if (out[0][16+i] != n/(int)total || out[1][16+i] != n/(int)total) return 1;
             }
         }
+        cie_mix64(&values[0][0], flat, count, mixed+16, inv);
+        if (mixed[15] != 93 || mixed[80] != 93) return 2;
+        for (int i = 0; i < 64; ++i)
+            if (mixed[16+i] != expected[i]) return 3;
         printf("MIX %d %d %d\n", count, (int)cycles[0], (int)cycles[1]);
     }
     printf("MIX_PASS\n");

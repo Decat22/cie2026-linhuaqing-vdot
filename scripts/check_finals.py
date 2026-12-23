@@ -1,4 +1,5 @@
 """Check the guest verdict, sample completeness and DiffTest termination."""
+import argparse
 from pathlib import Path
 import re
 import sys
@@ -8,6 +9,9 @@ MARKERS = {
     "illegal_e16": "VDOT_NON_E8_ILLEGAL_PASS",
     "exceptions_and_spec": "EXCEPTIONS_AND_SPEC_ALL_PASS",
     "rvv_baseline": "RVV_BASELINE_ALL_PASS",
+    "counter": "PERF_COUNTER_SANITY_PASS",
+    "acc_chain": "ACC_CHAIN_PASS",
+    "stories": "STORIES_PROJECTIONS_PASS 36",
     "benchmark": "VDOT_PERF_FUNCTIONAL_RESULT_PASS",
     "latency": "VDOT_LATENCY_RUN_COMPLETE",
     "random": "RANDOM_ALL_PASS",
@@ -24,7 +28,7 @@ MARKERS = {
     "post": "POST_PASS",
     "sum_pair": "SUM_PAIR_PASS",
     "scores": "SCORES_PASS",
-    "tails": "TAIL_PASS dots=198 gemv=88",
+    "tails": "TAIL_PASS dots=330 gemv=176",
     "tiny_llm": "TINY_LLM_ALL_PASS",
     "edge": "EDGE_PASS cases=19",
 }
@@ -72,10 +76,24 @@ def gemv_samples(text):
     return data
 
 
-def check_exception_counts(text, expected=68):
+def check_exception_counts(text, expected=124):
     for key in ("TOTAL_CASES", "PASSED_CASES"):
         if re.findall(rf"^{key}=(.*)$", text, re.M) != [str(expected)]:
             raise ValueError(f"expected {key}={expected}")
+
+
+def counter_samples(text):
+    values = {}
+    for line in text.splitlines():
+        if line.startswith(("CYCLE_DELTA_", "INSTRET_DELTA_")):
+            key, _, value = line.partition("=")
+            if key in values or not re.fullmatch("[1-9][0-9]*", value):
+                raise ValueError(f"invalid or repeated counter {key}")
+            values[key] = int(value)
+    expected = {f"{name}_DELTA_{n}" for name in ("CYCLE", "INSTRET") for n in (16, 64)}
+    if values.keys() != expected or values["INSTRET_DELTA_64"] <= values["INSTRET_DELTA_16"]:
+        raise ValueError("incomplete or inconsistent performance counters")
+    return values
 
 
 def check(name, text):
@@ -83,8 +101,21 @@ def check(name, text):
         raise ValueError("trap at pc=0xe before AM exit")
     if "HIT GOOD TRAP" not in text or re.search(r"HIT BAD TRAP|ABORT|different at pc|_FAIL\b", text):
         raise ValueError("missing good trap or DiffTest failure")
+    if name not in MARKERS:
+        raise ValueError(f"unknown suite {name!r}, use --suite to specify one")
+    if name == "tails" and re.findall(r"^TAIL_PASS.*$", text, re.M) != [MARKERS[name]]:
+        raise ValueError("missing or invalid tail coverage")
     if MARKERS[name] not in text:
         raise ValueError(f"missing {MARKERS[name]}")
+    if name == "stories":
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/stories"))
+        try:
+            from check_replay import measurements
+        finally:
+            sys.path.pop(0)
+        return measurements(text)
+    if name == "counter" and ("CYCLE_DELTA_" in text or "INSTRET_DELTA_" in text):
+        return counter_samples(text)
     if name in ("wide", "tree", "wide4", "tree4"):
         count = 4 if name.endswith("4") else 8
         tag = name.rstrip("4").upper()
@@ -141,6 +172,13 @@ def check(name, text):
         for key in ("RESULT_MISMATCH_COUNT", "UPPER_NOT_CLEARED_COUNT"):
             if re.findall(rf"^{key}=(\d+)$", text, re.M) != ["0"]:
                 raise ValueError(key)
+    if name == "acc_chain" and "ACC_CHAIN16" in text:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/tiny_llm"))
+        try:
+            from check_kernel_pair import chain_pairs
+        finally:
+            sys.path.pop(0)
+        return chain_pairs(text)
     if name == "latency":
         from parse_latency import samples
         samples(text, require_acc=True)
@@ -150,22 +188,42 @@ def check(name, text):
         return gemv_samples(text)
     if name in SERIES:
         count, kernels = SERIES[name]
+        if name == "benchmark" and re.search(r"(?:VDOT16(?:ACC)?|BASELINE16)_COMPUTE_", text):
+            results = {"VDOT16_COMPUTE": -61333, "VDOT16ACC_COMPUTE": 33 * -61333,
+                       "BASELINE16_COMPUTE": -61333}
+            for kernel, result in results.items():
+                if re.findall(rf"^{kernel}_RESULT=(-?\d+)$", text, re.M) != [str(result)]:
+                    raise ValueError(f"invalid {kernel} result")
+            kernels = [*kernels, *results]
         for kernel in kernels:
             for metric in ("CYCLES", "INSTRET"):
                 key = f"{kernel}_{metric}"
-                pairs = re.findall(r"SAMPLE_(\d+)_" + key + r"=(\d+)", text)
+                pairs = re.findall(r"^SAMPLE_(\d+)_" + key + r"=(\d+)$", text, re.M)
                 if [int(i) for i, _ in pairs] != list(range(count)) or any(int(n) <= 0 for _, n in pairs):
                     raise ValueError(f"incomplete or invalid {key}")
 
 
-if __name__ == "__main__":
+def infer_suite(path):
+    return re.sub(r"(?:_run)?\.log$", "", path.name, flags=re.IGNORECASE).lower()
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--suite", choices=sorted(MARKERS),
+                        help="override the suite inferred from NAME.log or NAME_run.log")
+    parser.add_argument("logs", nargs="+", type=Path)
+    args = parser.parse_args(argv)
     failed = False
-    for path in map(Path, sys.argv[1:]):
-        suite = path.name.split("_run.log")[0]
+    for path in args.logs:
+        suite = args.suite or infer_suite(path)
         try:
             check(suite, path.read_text(errors="replace"))
             print(suite, "PASS")
-        except (KeyError, ValueError, OSError) as exc:
+        except (ValueError, OSError) as exc:
             print(suite, "FAIL", exc)
             failed = True
-    sys.exit(failed or len(sys.argv) == 1)
+    return int(failed)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

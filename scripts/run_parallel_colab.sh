@@ -9,8 +9,8 @@ export XIANG_SHAN_HOME="${XIANG_SHAN_HOME:-$NOOP_HOME}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-EMU="$NOOP_HOME/build/emu"
-REF="$NEMU_HOME/build/riscv64-nemu-interpreter-so"
+source "$ROOT/scripts/xs_runtime.sh"
+xs_find_runtime
 OUT="$ROOT/tests/results/finals_run"
 mkdir -p "$OUT"
 
@@ -23,6 +23,8 @@ SUITES=(
   "gemv:tests/gemv"
   "latency:tests/latency"
   "counter:tests/counter"
+  "acc_chain:tests/latency"
+  "tails:tests/tails"
   "tiny_llm:tests/tiny_llm"
 )
 
@@ -31,9 +33,20 @@ echo ">>> [1/3] Building suites..."
 for pair in "${SUITES[@]}"; do
   name="${pair%%:*}"; dir="${pair##*:}"
   echo "    - build $name"
-  image=$(awk '$1=="NAME" {print $3; exit}' "$dir/Makefile")
-  BINS+=("$dir/build/$image-riscv64-xs.bin")
-  make -C "$dir" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" > "$OUT/${name}_build.log" 2>&1
+  image="$OUT/$name/$name.bin"
+  mkdir -p "$OUT/$name"
+  BINS+=("$image")
+  makefile=Makefile
+  flags=()
+  case "$name" in
+    acc_chain) makefile=Makefile.acc ;;
+    # Use the four-backend entry that emits TINY_LLM_ALL_PASS.
+    tiny_llm) flags=(MODEL_IMAGE=0 RVV_QK=1 RMS_SUM_PAIR=1 USE_VDOT16=1) ;;
+  esac
+  XS_IMAGE_OUT="$image" xs_build "$dir" "$makefile" "${flags[@]}" > "$OUT/${name}_build.log" 2>&1 || {
+    tail -30 "$OUT/${name}_build.log" >&2
+    exit 1
+  }
 done
 
 echo ">>> [2/3] Launching ${#SUITES[@]} DiffTest suites in parallel..."
@@ -41,8 +54,7 @@ PIDS=()
 for pair in "${SUITES[@]}"; do
   name="${pair%%:*}"; dir="${pair##*:}"
   bin="${BINS[${#PIDS[@]}]}"
-  "$EMU" -i "$bin" --ram-size=256MB --no-snapshot --diff="$REF" \
-    > "$OUT/${name}_run.log" 2>&1 &
+  xs_difftest "$name" "$bin" "$OUT/${name}_run.log" &
   PIDS+=("$!")
 done
 

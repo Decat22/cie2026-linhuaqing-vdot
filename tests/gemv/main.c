@@ -41,16 +41,16 @@ extern void cie_gemv_rvv_naive(
     uint64_t *cycles, uint64_t *instret
 );
 
-static int8_t W_mat[GEMV_M][GEMV_K] __attribute__((aligned(16)));
-static int8_t x_vec[GEMV_K]         __attribute__((aligned(16)));
+static int8_t W_mat[GEMV_M][GEMV_K] __attribute__((aligned(64)));
+static int8_t x_vec[GEMV_K]         __attribute__((aligned(64)));
 
-static int32_t y_ref[GEMV_M]        __attribute__((aligned(16)));
-static int32_t y_naive[GEMV_M]      __attribute__((aligned(16)));
-static int32_t y_tiled[GEMV_M]      __attribute__((aligned(16)));
-static int32_t y_vdot[GEMV_M]       __attribute__((aligned(16)));
-static int32_t y_vdotacc[GEMV_M]    __attribute__((aligned(16)));
-static int32_t y_rvv_wide[GEMV_M]   __attribute__((aligned(16)));
-static int32_t y_vdot16acc[GEMV_M]  __attribute__((aligned(16)));
+static int32_t y_ref[GEMV_M]        __attribute__((aligned(64)));
+static int32_t y_naive[GEMV_M]      __attribute__((aligned(64)));
+static int32_t y_tiled[GEMV_M]      __attribute__((aligned(64)));
+static int32_t y_vdot[GEMV_M]       __attribute__((aligned(64)));
+static int32_t y_vdotacc[GEMV_M]    __attribute__((aligned(64)));
+static int32_t y_rvv_wide[GEMV_M]   __attribute__((aligned(64)));
+static int32_t y_vdot16acc[GEMV_M]  __attribute__((aligned(64)));
 
 static uint64_t naive_cycles[SAMPLES],     naive_instret[SAMPLES];
 static uint64_t tiled_cycles[SAMPLES],     tiled_instret[SAMPLES];

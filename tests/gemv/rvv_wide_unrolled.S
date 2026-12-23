@@ -9,8 +9,8 @@
     vsetvli t2, zero, e8, m4, ta, ma
     vl4re8.v v8, (\p0)
     vwmul.vv v16, v8, v0
-    vl4re8.v v8, (\p1)
-    vwmul.vv v24, v8, v0
+    vl4re8.v v4, (\p1)
+    vwmul.vv v24, v4, v0
     vsetvli zero, zero, e16, m8, ta, ma
     vwredsum.vs v\acc0, v16, v14
     vwredsum.vs v\acc1, v24, v14

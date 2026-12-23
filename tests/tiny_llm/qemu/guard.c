@@ -81,6 +81,15 @@ int main(void) {
     xs_enable_vector();
     if (protect(arena.lower) || protect(arena.middle) || protect(arena.upper) ||
         protect(arena.gap) || protect(arena.end)) return 1;
+    /* Zero rows must not touch even the activation or an output sentinel. */
+    int8_t *bad = arena.lower;
+    cie_project64_v16(bad, bad, (int32_t *)bad, 0);
+    cie_project64_quant_v16(bad, bad, bad, 0);
+    cie_project64_res_v16(bad, bad, (int16_t *)bad, 0);
+    cie_reuse128_v16(bad, bad, (int32_t *)bad, 0);
+    cie_reuse128_res_v16(bad, bad, (int16_t *)bad, 0);
+    cie_ffn_gate_up_v16(bad, bad, bad, bad, 0);
+    cie_attention_scores_v16(bad, bad, (int32_t *)bad, 0);
     for (int left = 0; left < 2; ++left) {
         for (int n = 4; n <= N; n += 4) {
             if (n % 8 == 0) {

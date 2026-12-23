@@ -216,7 +216,7 @@ gtkwave vadd_15000_17000.fst
 - 可以看到：指令按序提交、PC 与编码对应、写使能行为正确。
 - 看不到：译码后的 uop 拆分、功能单元分派、执行级的多拍运算、寄存器堆的实际写端口。
 
-若要观察执行级细节，需要把采样窗口对准指令进入发射队列或功能单元的时刻，并抓取 `VFuType`、`virtu`、`decodedVFuOpType` 等信号。这部分在第二阶段分析 `vdot.vv` 时已补充（见 ``）。
+若要观察执行级细节，需要把采样窗口对准指令进入发射队列或功能单元的时刻，并抓取 `VFuType`、`virtu`、`decodedVFuOpType` 等信号。这部分在第二阶段分析 `vdot.vv` 时已补充（见 [vdot_official8_vimac_input_23844.png](vdot_official8_vimac_input_23844.png) 与 [DCIE2026_总决赛技术报告.md](DCIE2026_总决赛技术报告.md)）。
 
 ---
 
@@ -261,10 +261,10 @@ gtkwave vadd_15000_17000.fst
 |---|---|---|
 | 译码 | `VecDecoder` → `OPIVV(vialuF, vadd_vv)` | `VecDecoder` 新增条目 → `OPIVV(vimac, VDotType.vdot)` |
 | 功能单元 | 向量 ALU | `VIMacU` |
-| 数据通路 | 逐 lane 并行加 | 8 项 int8 乘 + 三级归约树 |
+| 数据通路 | 逐 lane 并行加 | 8/16 项 INT8 Baugh-Wooley + TDM Dadda CSA 融合归约树 |
 | 写回 | 整个向量寄存器（全 lane） | 仅 `vd[31:0]`，`vd[127:32]` 清零 |
 
-关键差异在于**写回粒度**：`vadd.vv` 写满 VLEN，而 `vdot.vv` 只写低 32 位。这正是阶段二 RTL 中需要特殊处理的地方——不能直接复用原有 MGU 的逐元素写回逻辑（见 `02_phase2/rtl/.../VIMacU.scala` 中的 `Mux(outIsVDot, vdotResult, mgu.io.out.vd)`），这也是第二阶段设计文档中需要说明的取舍点。
+关键差异在于**写回粒度**：`vadd.vv` 写满 VLEN，而 `vdot.vv` 只写低 32 位。这正是阶段二 RTL 中需要特殊处理的地方——不能直接复用原有 MGU 的逐元素写回逻辑（见 [VIMacU.scala](../rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala) 中的 `Mux(outIsVDot, vdotResult, mgu.io.out.vd)`），这也是第二阶段设计文档中需要说明的取舍点。
 
 ---
 

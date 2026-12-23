@@ -3,6 +3,20 @@ from check_kernel_pair import compare
 
 
 class PairTests(unittest.TestCase):
+    def test_two_accumulator_widths(self):
+        from check_kernel_pair import samples, recurrence
+        rows = [f"{tag} {i} 80 {n}" for i in range(8)
+                for tag, n in (("ACC_CHAIN", 144), ("ACC_CHAIN16", 176))]
+        log = "\r\n".join(["Difftest enabled", *rows, "ACC_CHAIN16_PASS", "ACC_CHAIN_PASS",
+                           "HIT GOOD TRAP"])
+        result = samples(log, "0", "ACC_CHAIN")
+        self.assertEqual(recurrence(result["ACC_CHAIN"]), 2)
+        self.assertEqual(recurrence(result["ACC_CHAIN16"]), 3)
+        for bad in (log.replace(rows[1], ""), log.replace(rows[1], rows[3]),
+                    log.replace("ACC_CHAIN16_PASS", ""), log + "\nPAIR 64 0 3 4"):
+            with self.assertRaises(ValueError):
+                samples(bad, "0", "ACC_CHAIN")
+
     def test_compare(self):
         for tag in ("SUM_PAIR", "PAIR", "PANEL"):
             prefixes = ["PAIR 64", "PAIR 128"] if tag == "PAIR" else [tag]

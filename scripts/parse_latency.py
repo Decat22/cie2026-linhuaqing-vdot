@@ -29,8 +29,10 @@ ITER = 32.0
 
 
 def samples(text, *, require_acc=False):
-    """Read the original three probes or all five probes from current runs."""
+    """Read legacy chains and the optional full-width dot and accumulator probes."""
     probes = ["VADD", "VDOT", "BASELINE"]
+    if "VDOT16_CHAIN_CYCLES" in text:
+        probes.append("VDOT16")
     if require_acc or "ACC_CHAIN_CYCLES" in text:
         probes.extend(("VDOTACC", "VDOT16ACC"))
     if (re.findall(r"^SAMPLES=(\d+)$", text, re.M) != ["3"] or
@@ -88,6 +90,9 @@ def main():
         if key in raw:
             print(f"RAW_{key}_CHAIN_CYCLES={raw[key]}")
             print(f"L_{key}_CYCLES={statistics.median(raw[key])/ITER:.2f}")
+    if "VDOT16" in raw:
+        print(f"RAW_VDOT16_CHAIN_CYCLES={raw['VDOT16']}")
+        print(f"L_VDOT16_CYCLES={statistics.median(raw['VDOT16'])/ITER - a:.2f}")
     print()
 
     if l_vdot > 0:

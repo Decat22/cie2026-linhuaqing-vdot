@@ -1,126 +1,115 @@
 #!/usr/bin/env python3
-"""
-Quantitative Static Leakage & Dynamic Switching Power Estimator
-using Nangate45_typ.lib (TT 1.1V, 25C) and Yosys cell counts.
-"""
-
+"""Estimate pin switching and leakage from Nangate45 TT and Yosys stat."""
+import argparse
+import json
 import re
-import sys
 from pathlib import Path
 
-VDD = 1.1  # Nangate45 typical nominal voltage (V)
-FREQ_HZ = 1.0e9  # 1.0 GHz reference clock
+VDD = 1.1
+FREQ_HZ = 1.0e9
+ALPHA_COMB = 0.25
+ALPHA_RANGE = (0.20, 0.35)
+SYN = Path(__file__).resolve().parents[1] / "docs/synthesis"
+TARGETS = ("baseline_unit", "vdot_unit_csa_pipe2", "vdot_acc_csa_pipe2", "vdot16_acc_csa_pipe2")
+NUMBER = r"([0-9.eE+-]+)"
+
+
+def blocks(text, name):
+    """Yield named Liberty groups including nested timing tables."""
+    head = re.compile(rf'\b{name}\s*\(\s*"?([\w.]+)"?\s*\)\s*\{{')
+    tokens = re.compile(r'"(?:\\.|[^"\\])*"|[{}]', re.S)
+    for group in head.finditer(text):
+        depth = 1
+        for mark in tokens.finditer(text, group.end()):
+            if mark[0] == "{":
+                depth += 1
+            elif mark[0] == "}":
+                depth -= 1
+                if not depth:
+                    yield group[1], text[group.end():mark.start()]
+                    break
+        else:
+            raise ValueError(f"unterminated {name} {group[1]}")
 
 
 def parse_liberty(lib_path: Path):
-    """Parse cell area, cell_leakage_power (nW), and total input pin capacitance (pF->fF)."""
-    text = lib_path.read_text(errors="ignore")
+    text = re.sub(r"/\*.*?\*/|//[^\n]*", "", lib_path.read_text(), flags=re.S)
+    unit = re.search(r"capacitive_load_unit\s*\(\s*"+NUMBER+r'\s*,\s*"?(\w+)', text)
+    scale = float(unit[1]) * {"ff": 1, "pf": 1000}[unit[2].lower()] if unit else 1
+    leakage = re.search(r'leakage_power_unit\s*:\s*"?'+NUMBER+r"(\w+)", text)
+    leak_scale = float(leakage[1]) * {"nw": 1, "uw": 1000, "pw": .001}[leakage[2].lower()] if leakage else 1
     cells = {}
-    # Split by `cell (` blocks
-    parts = re.split(r"\n\s*cell\s*\(\s*\"?([A-Za-z0-9_]+)\"?\s*\)\s*\{", text)
-    for i in range(1, len(parts), 2):
-        cname = parts[i]
-        body = parts[i + 1]
-        m_area = re.search(r"area\s*:\s*([0-9.eE+-]+)\s*;", body)
-        m_leak = re.search(r"cell_leakage_power\s*:\s*([0-9.eE+-]+)\s*;", body)
-        caps = [float(x) for x in re.findall(r"capacitance\s*:\s*([0-9.eE+-]+)\s*;", body)]
-        # Exclude output pin max_capacitance; input pin capacitance is typically < 1.0 (in pF or fF; Nangate45 uses fF!)
-        # In Nangate45_typ.lib, capacitance unit is 1ff (let's verify unit header).
-        in_caps = [c for c in caps if c < 50.0]
-        avg_in_cap = sum(in_caps) / len(in_caps) if in_caps else 1.5
-        cells[cname] = {
-            "area": float(m_area.group(1)) if m_area else 0.0,
-            "leak_nw": float(m_leak.group(1)) if m_leak else 0.0,
-            "cin_ff": avg_in_cap,
-        }
+    for cname, body in blocks(text, "cell"):
+        area = re.search(r"\barea\s*:\s*"+NUMBER+r"\s*;", body)
+        leak = re.search(r"\bcell_leakage_power\s*:\s*"+NUMBER+r"\s*;", body)
+        data, clock = [], []
+        for name, pin in blocks(body, "pin"):
+            if not re.search(r'\bdirection\s*:\s*"?input"?\s*;', pin):
+                continue
+            cap = re.search(r"(?<![a-zA-Z0-9_])capacitance\s*:\s*([0-9.eE+-]+)\s*;", pin)
+            if cap:
+                is_clock = re.search(r"\bclock\s*:\s*true\s*;", pin) or (
+                    "DFF" in cname and name in {"CK", "CLK", "CP"})
+                (clock if is_clock else data).append(float(cap[1]) * scale)
+        cells[cname] = dict(area=float(area[1]) if area else 0.0,
+                            leak_nw=float(leak[1])*leak_scale if leak else 0.0,
+                            cin_ff=sum(data)/len(data) if data else 0.0,
+                            clock_ff=sum(clock))
     return cells
 
 
 def parse_yosys_cells(log_path: Path):
-    """Parse cell counts from Yosys stat -liberty output (`count  area  CELL_NAME`)."""
-    text = log_path.read_text(errors="ignore")
-    idx = text.rfind("cells")
-    if idx == -1:
-        return {}
-    sub = text[idx:]
-    counts = {}
-    for m in re.finditer(r"^\s+(\d+)\s+[0-9.eE+-]+\s+([A-Z0-9_]+)\s*$", sub, re.M):
-        counts[m.group(2)] = int(m.group(1))
+    text = log_path.read_text()
+    stats = list(re.finditer(r"^\s*(\d+)\s+(?:[\d.eE+-]+\s+)?cells\s*$", text, re.M))
+    if not stats:
+        raise ValueError(f"no Yosys stat cell total in {log_path}")
+    counts = {name: int(n) for n, name in re.findall(
+        r"^\s*(\d+)\s+[\d.eE+-]+\s+([A-Za-z0-9_]+)\s*$", text[stats[-1].end():], re.M)}
+    if not counts or sum(counts.values()) != int(stats[-1][1]):
+        raise ValueError(f"incomplete cell breakdown in {log_path}")
     return counts
 
 
-def analyze_module(name: str, counts: dict, lib_cells: dict, alpha: float, ops_per_cycle: int):
-    total_cells = sum(counts.values())
-    total_area = sum(cnt * lib_cells.get(c, {}).get("area", 0.0) for c, cnt in counts.items())
-    leak_nw = sum(cnt * lib_cells.get(c, {}).get("leak_nw", 0.0) for c, cnt in counts.items())
-    # Estimate switched node capacitance: each cell output drives ~1.8x average input cap + wire estimate (1.2 fF)
-    cap_ff = sum(cnt * (lib_cells.get(c, {}).get("cin_ff", 1.5) * 1.8 + 1.2) for c, cnt in counts.items())
-    # P_dyn = alpha * C_total * V^2 * f  (C in fF = 1e-15 F, f = 1e9 Hz -> 1e-6 W = uW)
-    dyn_uw = alpha * cap_ff * (VDD ** 2) * (FREQ_HZ * 1e-15) * 1e6
-    leak_uw = leak_nw * 1e-3
-    total_mw = (dyn_uw + leak_uw) * 1e-3
-    # Energy per dot8 equivalent @ 1 GHz (1 ns cycle)
-    pj_per_dot8 = (total_mw * 1.0) / ops_per_cycle  # mW * ns = pJ
-    return {
-        "name": name,
-        "cells": total_cells,
-        "area": total_area,
-        "leak_uw": leak_uw,
-        "dyn_mw": dyn_uw * 1e-3,
-        "total_mw": total_mw,
-        "pj_per_dot8": pj_per_dot8,
-    }
+def analyze_module(name, counts, lib_cells, alpha=ALPHA_COMB, ops_per_cycle=1):
+    def total(field):
+        return sum(n * lib_cells[cell][field] for cell, n in counts.items())
+
+    # One node per cell with estimated fanout 1.8 and 1.2 fF wire load.
+    # CK has one charging transition per cycle. Exclude CK from data averages.
+    node_ff = 1.8 * total("cin_ff") + 1.2 * sum(counts.values())
+    mw_per_ff = VDD**2 * FREQ_HZ * 1e-12
+    clock_mw = total("clock_ff") * mw_per_ff
+    leak_uw = total("leak_nw") * 1e-3
+    data_mw = alpha * node_ff * mw_per_ff
+    total_mw = data_mw + clock_mw + leak_uw * 1e-3
+    return dict(name=name, cells=sum(counts.values()), area=total("area"), leak_uw=leak_uw,
+                data_mw=data_mw, clock_mw=clock_mw, dyn_mw=data_mw + clock_mw,
+                total_mw=total_mw, pj_per_dot8=total_mw*1e9/FREQ_HZ/ops_per_cycle,
+                total_range_mw=[a*node_ff*mw_per_ff + clock_mw + leak_uw*1e-3 for a in ALPHA_RANGE])
 
 
 def main():
-    syn = Path(__file__).resolve().parent.parent / "docs" / "synthesis"
-    lib_path = syn / "Nangate45_typ.lib"
-    lib_cells = parse_liberty(lib_path)
-
-    targets = [
-        ("baseline_unit (8-term serial)", syn / "baseline_unit_lib.log", 0.30, 1),
-        ("vdot_unit_csa_pipe2 (8-term)", syn / "vdot_unit_csa_pipe2_lib.log", 0.32, 1),
-        ("vdot_acc_csa_pipe2 (8-term+acc)", syn / "vdot_acc_csa_pipe2_lib.log", 0.32, 1),
-    ]
-    # Also synthesize vdot16_acc_csa_pipe2 to a temp log if not present
-    v16_log = Path("/tmp/vdot16_power_lib.log")
-    if v16_log.exists():
-        targets.append(("vdot16_acc_csa_pipe2 (16-term+acc)", v16_log, 0.32, 2))
-
-    rows = []
-    for label, lp, alpha, ops in targets:
-        if lp.exists():
-            cnts = parse_yosys_cells(lp)
-            if cnts:
-                rows.append(analyze_module(label, cnts, lib_cells, alpha, ops))
-
-    out_lines = [
-        "# DCIE2026 NanGate 45nm 定量功耗与能效评估报告",
-        "",
-        "> **工艺参数**：`Nangate45_typ.lib`（TT 1.1V, 25°C），参考主频 `1.0 GHz`，有效翻转率 `α = 0.30–0.32`（含输入寄存器与组合节点平均负载电容模型 $C_{\\text{node}} = 1.8\\,C_{\\text{in}} + 1.2\\text{ fF}$）。",
-        "",
-        "## 1. 满载点积与能效对比（1.0 GHz）",
-        "",
-        "| 硬件变体 | 标准单元数 | 面积 (`µm²`) | 静态漏电 (`µW`) | 动态功耗 (`mW`) | 总功耗 (`mW`) | 能效 (`pJ / dot8`) |",
-        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-    ]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--synth-dir", type=Path, default=SYN)
+    parser.add_argument("--lib", type=Path)
+    parser.add_argument("--fa-map", action="store_true")
+    parser.add_argument("--json", action="store_true")
+    args = parser.parse_args()
+    suffix = "_fa_lib.log" if args.fa_map else "_lib.log"
+    counts = {name: parse_yosys_cells(args.synth_dir / (name + suffix)) for name in TARGETS}
+    cells = parse_liberty(args.lib or args.synth_dir / "Nangate45_typ.lib")
+    rows = [analyze_module(name, count, cells, ops_per_cycle=2 if name.startswith("vdot16") else 1)
+            for name, count in counts.items()]
+    if args.json:
+        print(json.dumps(dict(vdd=VDD, hz=FREQ_HZ, alpha_comb=ALPHA_COMB, alpha_range=ALPHA_RANGE, rows=rows)))
+        return
+    print("Nangate45 TT 1.1 V, 1 GHz, alpha_comb=0.25 [0.20, 0.35], alpha_CK=1")
+    print("module cells area_um2 leakage_uW data_mW clock_mW total_mW range_mW pJ/dot8")
     for r in rows:
-        out_lines.append(
-            f"| {r['name']} | {r['cells']:,} | {r['area']:,.2f} | {r['leak_uw']:.2f} | "
-            f"{r['dyn_mw']:.3f} | {r['total_mw']:.3f} | **{r['pj_per_dot8']:.3f}** |"
-        )
-    out_lines.extend([
-        "",
-        "## 2. 双向操作数隔离与时钟门控收益（Operand Isolation & Clock Gating）",
-        "",
-        "- **术语严谨化**：`VIMacU.scala` 采用的是数据通路**双向操作数隔离（Operand Isolation）与寄存器使能时钟门控（`RegEnable`）**，而非关断电源域的 MTCMOS Power Gating。",
-        "- **非 `vdot` 指令期间（如 `vadd` / `vmacc`）**：`vdotA` 与 `vdotB` 全部 16 路（256 bit）均被 `inIsVDot` 门控置 0，且 `vdotS1Bus`/`vdotAccHiS1`/`vdotSum32S2` 全部 112 个触发器使能关闭，**`vdot` 阵列动态翻转功耗降为 ~0 mW**（仅余上述静态漏电）。",
-        "- **执行 `vdot*` 指令期间**：通过 `!inIsVDot` 隔离 `vs2Split`/`vs1Split`/`oldVdSplit` 送入两颗 64 位 `VIMac64b` 的输入向量，阻止了标准乘加组合阵列的无效翻转。",
-        "- **16-term 架构能效红利**：`vdot16_acc_csa_pipe2` 单周期完成 2 组 `dot8`（16 对 INT8 MAC），且彻底消除 `vslidedown.vi` 造成的 `VPPU` 与 VRF 读写功耗，单位 `dot8` 计算能耗降至 `pJ/dot8` 新低。",
-    ])
-    out_path = syn / "POWER_ANALYSIS.md"
-    out_path.write_text("\n".join(out_lines) + "\n")
-    print(out_path.read_text())
+        low, high = r["total_range_mw"]
+        print(f"{r['name']} {r['cells']} {r['area']:.3f} {r['leak_uw']:.3f} "
+              f"{r['data_mw']:.4f} {r['clock_mw']:.4f} {r['total_mw']:.4f} "
+              f"[{low:.4f},{high:.4f}] {r['pj_per_dot8']:.4f}")
 
 
 if __name__ == "__main__":

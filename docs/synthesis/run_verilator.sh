@@ -1,22 +1,25 @@
 #!/usr/bin/env bash
 # ============================================================
 # CIE2026 — Verilator 1,000,000-Cycle Equivalence & Streaming Stress Test
-# Verifies all 7 datapath variants:
+# Verifies all 8 datapath variants:
 #   1. baseline_unit       (serial ripple-CPA chain)
 #   2. vdot_unit           (1-stage balanced CPA tree)
 #   3. vdot_unit_csa_comb  (1-stage fused Baugh-Wooley + Dadda-CSA + 16b Sklansky)
 #   4. vdot_unit_pipe2     (2-stage multiplier + CPA tree)
 #   5. vdot_unit_csa_pipe2 (2-stage fused Baugh-Wooley + Dadda-CSA + 16b Sklansky)
 #   6. vdot_acc_csa_comb   (1-stage fused vdot.vv + vdotacc.vv + 29b Sklansky)
-#   7. vdot_acc_csa_pipe2  (2-stage fused vdot.vv + vdotacc.vv + 29b Sklansky, mirrors VIMacU.scala)
+#   7. vdot_acc_csa_pipe2  (2-stage fused vdot.vv + vdotacc.vv + 29b Sklansky)
+#   8. vdot16_acc_csa_pipe2 (8/16 active lanes, optional accumulation)
 # ============================================================
 set -euo pipefail
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
-BUILD_DIR="/tmp/cie2026_verilator_sim"
-/bin/rm -rf "$BUILD_DIR"
-mkdir -p "$BUILD_DIR"
+BUILD_DIR="$(mktemp -d "${TMPDIR:-/tmp}/vdot-verilator.XXXXXXXX")"
+trap '/bin/rm -rf "$BUILD_DIR"' EXIT
+# Keep generated Makefile paths independent of punctuation in the checkout.
+cp "$HERE"/*.v "$BUILD_DIR/"
+cd "$BUILD_DIR"
 
 cat << 'EOF' > "$BUILD_DIR/sim_main.cpp"
 #include "Vvdot_all_variants_top.h"
@@ -63,6 +66,7 @@ int main(int argc, char **argv) {
     top->rst_n = 0;
     top->in_is_vdot = 0;
     top->in_is_vdotacc = 0;
+    top->in_is_vdot16 = 0;
     set_w128(top->vs1, 0, 0);
     set_w128(top->vs2, 0, 0);
     set_w128(top->old_vd, 0, 0);
@@ -78,6 +82,7 @@ int main(int argc, char **argv) {
     bool s1_valid = false, out_ever_valid = false;
     uint32_t s1_exp_dot = 0, held_exp_dot = 0;
     uint32_t s1_exp_acc = 0, held_exp_acc = 0;
+    uint32_t s1_unified = 0, held_unified = 0;
     uint64_t comb_checks = 0, pipe_checks = 0, hold_checks = 0;
 
     const uint64_t corners_a[8] = {
@@ -99,7 +104,7 @@ int main(int argc, char **argv) {
 
     for (int cyc = 0; cyc < TOTAL_CYCLES; cyc++) {
         uint64_t a_lo, b_lo, a_hi, b_hi, old_lo, old_hi;
-        bool valid_in, is_acc;
+        bool valid_in, is_acc, is16;
 
         if (cyc < 8) {
             a_lo = corners_a[cyc];
@@ -110,6 +115,7 @@ int main(int argc, char **argv) {
             old_hi = 0xa5a5a5a55a5a5a5aull ^ cyc;
             valid_in = true;
             is_acc = (cyc >= 2);
+            is16 = (cyc & 1);
         } else {
             a_lo = xorshift64(rng);
             b_lo = xorshift64(rng);
@@ -126,12 +132,14 @@ int main(int argc, char **argv) {
             old_hi = xorshift64(rng) | 1ull;
             valid_in = ((xorshift64(rng) & 3ull) != 0ull);
             is_acc = ((xorshift64(rng) & 1ull) != 0ull);
+            is16 = (xorshift64(rng) & 1ull);
         }
 
         // Drive inputs before rising edge
         top->clk = 0;
         top->in_is_vdot = valid_in ? 1 : 0;
-        top->in_is_vdotacc = is_acc ? 1 : 0;
+        top->in_is_vdotacc = is_acc;
+        top->in_is_vdot16 = is16;
         set_w128(top->vs1, a_lo, a_hi);
         set_w128(top->vs2, b_lo, b_hi);
         set_w128(top->old_vd, old_lo, old_hi);
@@ -158,21 +166,26 @@ int main(int argc, char **argv) {
         if (s1_valid) {
             held_exp_dot = s1_exp_dot;
             held_exp_acc = s1_exp_acc;
+            held_unified = s1_unified;
             out_ever_valid = true;
             if (!check_w128(top->vd_pipe2, held_exp_dot) ||
                 !check_w128(top->vd_csa_pipe2, held_exp_dot) ||
-                !check_w128(top->vd_acc_csa_pipe2, held_exp_acc)) {
+                !check_w128(top->vd_acc_csa_pipe2, held_exp_acc) ||
+                !check_w128(top->vd16_acc_csa_pipe2, held_unified)) {
                 std::fprintf(stderr, "PIPE2 MISMATCH at cyc=%d exp_dot=0x%08x exp_acc=0x%08x got_acc=0x%08x\n",
                              cyc, held_exp_dot, held_exp_acc, top->vd_acc_csa_pipe2[0]);
+                std::fprintf(stderr, "unified expected=%08x got=%08x\n", held_unified, top->vd16_acc_csa_pipe2[0]);
                 std::exit(1);
             }
             pipe_checks++;
         } else if (out_ever_valid) {
             if (!check_w128(top->vd_pipe2, held_exp_dot) ||
                 !check_w128(top->vd_csa_pipe2, held_exp_dot) ||
-                !check_w128(top->vd_acc_csa_pipe2, held_exp_acc)) {
+                !check_w128(top->vd_acc_csa_pipe2, held_exp_acc) ||
+                !check_w128(top->vd16_acc_csa_pipe2, held_unified)) {
                 std::fprintf(stderr, "HOLD MISMATCH at cyc=%d held_acc=0x%08x got_acc=0x%08x\n",
                              cyc, held_exp_acc, top->vd_acc_csa_pipe2[0]);
+                std::fprintf(stderr, "unified expected=%08x got=%08x\n", held_unified, top->vd16_acc_csa_pipe2[0]);
                 std::exit(1);
             }
             hold_checks++;
@@ -182,10 +195,11 @@ int main(int argc, char **argv) {
         if (valid_in) {
             s1_exp_dot = exp_dot;
             s1_exp_acc = exp_acc;
+            s1_unified = exp_acc + (is16 ? uint32_t(golden_dot8(a_hi, b_hi)) : 0u);
         }
     }
 
-    std::printf("===== VERILATOR 7-VARIANT 1M-CYCLE SUMMARY =====\n");
+    std::printf("===== VERILATOR 8-VARIANT 1M-CYCLE SUMMARY =====\n");
     std::printf("COMB_CHECKS=%llu\n", static_cast<unsigned long long>(comb_checks));
     std::printf("PIPE2_STREAM_CHECKS=%llu\n", static_cast<unsigned long long>(pipe_checks));
     std::printf("PIPE2_ISOLATION_HOLD_CHECKS=%llu\n", static_cast<unsigned long long>(hold_checks));
@@ -198,17 +212,17 @@ EOF
 verilator --cc --exe --build -O3 -Wall \
     -Wno-DECLFILENAME -Wno-WIDTHEXPAND -Wno-UNUSEDSIGNAL \
     --Mdir "$BUILD_DIR/obj_dir" \
-    "$HERE/baseline_unit.v" \
-    "$HERE/vdot_unit.v" \
-    "$HERE/vdot_unit_csa_comb.v" \
-    "$HERE/vdot_unit_pipe2.v" \
-    "$HERE/vdot_unit_csa_pipe2.v" \
-    "$HERE/vdot_acc_csa_comb.v" \
-    "$HERE/vdot_acc_csa_pipe2.v" \
-    "$HERE/vdot_all_variants_top.v" \
+    "./baseline_unit.v" \
+    "./vdot_unit.v" \
+    "./vdot_unit_csa_comb.v" \
+    "./vdot_unit_pipe2.v" \
+    "./vdot_unit_csa_pipe2.v" \
+    "./vdot_acc_csa_comb.v" \
+    "./vdot_acc_csa_pipe2.v" \
+    "./vdot16_acc_csa_pipe2.v" \
+    "./vdot_all_variants_top.v" \
     --top-module vdot_all_variants_top \
     "$BUILD_DIR/sim_main.cpp" \
     -o Vvdot_sim >/dev/null
 
 "$BUILD_DIR/obj_dir/Vvdot_sim"
-/bin/rm -rf "$BUILD_DIR"

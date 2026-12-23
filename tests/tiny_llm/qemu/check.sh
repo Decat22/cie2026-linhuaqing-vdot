@@ -12,9 +12,13 @@ for kernel in vdot16_kernels dot_tree scores; do
 done
 run vdot16 vdot16_test.c "$work/vdot16_kernels.o"
 run guard qemu/guard.c "$work/vdot16_kernels.o"
-for suite in post scale mix; do
+"${cc[@]}" -S qemu/tiled.c -o - | substitute_dots > "$work/tiled.s"
+grep -q '^    TEST_DOT ' "$work/tiled.s"
+run tiled "$work/tiled.s"
+for suite in post mix; do
     run "$suite" "$suite"_test.c "$suite.S"
 done
+run scale -DFULL_DIVISOR_SWEEP scale_test.c scale.S
 run sum_pair sum_pair_test.c post.S sum_pair.S
 python3 oracle.py --prompts "$work/prompt_data.inc"
 "${cc[@]}" -DMODEL_PROMPTS=1 -DRVV_QK=1 -DRMS_SUM_PAIR=1 -DUSE_VDOT16=1 \

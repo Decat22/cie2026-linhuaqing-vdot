@@ -1,8 +1,30 @@
 diff --git a/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala b/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala
-index 5b1419eaa..c1a2ea089 100644
+index 5b1419eaa..c17794f82 100644
 --- a/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala
 +++ b/src/main/scala/xiangshan/backend/decode/DecodeUnit.scala
-@@ -965,6 +965,7 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
+@@ -880,6 +880,11 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
+   private val isAmocasQ = FuType.FuTypeOrR(decodedInst.fuType, FuType.mou) && decodedInst.fuOpType === LSUOpType.amocas_q
+   private val isAmocasQIllegal = isAmocasQ && (inst.RD(0) === 1.U || inst.RS2(0) === 1.U)
+
++  private val isCustomVDot =
++    (VecDecoder.VDOT_VV === inst.ALL) || (VecDecoder.VDOTACC_VV === inst.ALL) ||
++    (VecDecoder.VDOT16_VV === inst.ALL) || (VecDecoder.VDOT16ACC_VV === inst.ALL)
++  private val vstartIsNotZero = io.enq.vstart =/= 0.U
++
+   private val exceptionII =
+     decodedInst.selImm === SelImm.INVALID_INSTR ||
+     io.fromCSR.illegalInst.sfenceVMA  && FuType.FuTypeOrR(decodedInst.fuType, FuType.fence) && decodedInst.fuOpType === FenceOpType.sfence  ||
+@@ -903,7 +908,8 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
+     (io.fromCSR.illegalInst.cboCF || !HasCMO.B) && (isCboClean || isCboFlush) ||
+     (io.fromCSR.illegalInst.cboI  || !HasCMO.B) && isCboInval ||
+     isAes64ks1iIllegal ||
+-    isAmocasQIllegal
++    isAmocasQIllegal ||
++    (isCustomVDot && vstartIsNotZero)
+
+   private val exceptionVI =
+     io.fromCSR.virtualInst.sfenceVMA  && FuType.FuTypeOrR(decodedInst.fuType, FuType.fence) && decodedInst.fuOpType === FenceOpType.sfence ||
+@@ -965,6 +971,7 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
    private val vmaInsts = Seq(
      VMACC_VV, VMACC_VX, VNMSAC_VV, VNMSAC_VX, VMADD_VV, VMADD_VX, VNMSUB_VV, VNMSUB_VX,
      VWMACCU_VV, VWMACCU_VX, VWMACC_VV, VWMACC_VX, VWMACCSU_VV, VWMACCSU_VX, VWMACCUS_VX,
@@ -10,17 +32,23 @@ index 5b1419eaa..c1a2ea089 100644
    )
    private val wfflagsInsts = Seq(
      // opfff
-@@ -1071,7 +1072,9 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
+@@ -1051,7 +1058,6 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
+   val isWritePartVd = decodedInst.uopSplitType === UopSplitType.VEC_VRED || decodedInst.uopSplitType === UopSplitType.VEC_0XV || decodedInst.uopSplitType === UopSplitType.VEC_VWW
+   val isVma = vmaInsts.map(_ === inst.ALL).reduce(_ || _)
+   val emulIsFrac = Cat(~decodedInst.vpu.vlmul(2), decodedInst.vpu.vlmul(1, 0)) +& decodedInst.vpu.veew < 4.U +& decodedInst.vpu.vsew
+-  val vstartIsNotZero = io.enq.vstart =/= 0.U
+   decodedInst.vpu.isNarrow := isNarrow
+   decodedInst.vpu.isDstMask := isDstMask
+   decodedInst.vpu.isOpMask := isOpMask
+@@ -1071,7 +1077,7 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
    decodedInst.srcType(4) := SrcType.vp // vconfig
- 
+
    val uopInfoGen = Module(new UopInfoGen)
 -  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith
-+  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith ||
-+    (VecDecoder.VDOT_VV === inst.ALL) || (VecDecoder.VDOTACC_VV === inst.ALL) ||
-+    (VecDecoder.VDOT16_VV === inst.ALL) || (VecDecoder.VDOT16ACC_VV === inst.ALL)
++  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith || isCustomVDot
    uopInfoGen.io.in.preInfo.isVecMem := inst.isVecStore || inst.isVecLoad
    uopInfoGen.io.in.preInfo.isAmoCAS := inst.isAMOCAS
- 
+
 diff --git a/src/main/scala/xiangshan/backend/decode/VDotType.scala b/src/main/scala/xiangshan/backend/decode/VDotType.scala
 new file mode 100644
 index 000000000..110716c49
@@ -78,7 +106,7 @@ index 376419107..94c46a6b0 100644
 +++ b/src/main/scala/xiangshan/backend/decode/VecDecoder.scala
 @@ -185,7 +185,25 @@ case class VST(src2: BitPat, fuOp: BitPat, strided: Boolean = false, indexed: Bo
  }
- 
+
  object VecDecoder extends DecodeConstants {
 +  // CIE2026 custom vector dot-product instructions (custom-0 = 0001011, funct3 = 000):
 +  //   vdot.vv      : funct7 = 0000001 (vm=1, unmasked), 8-term  INT8 dot -> vd[31:0]
@@ -101,9 +129,9 @@ index 376419107..94c46a6b0 100644
 +      UopSplitType.VEC_VVV, src3 = SrcType.vp),
      VADD_VV         -> OPIVV(FuType.vialuF, VialuFixType.vadd_vv, T, F, F),
      VSUB_VV         -> OPIVV(FuType.vialuF, VialuFixType.vsub_vv, T, F, F),
- 
+
 diff --git a/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala b/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala
-index 27eb8012e..6d74fa553 100644
+index 27eb8012e..91949091b 100644
 --- a/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala
 +++ b/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala
 @@ -5,10 +5,11 @@ import chisel3._
@@ -119,15 +147,15 @@ index 27eb8012e..6d74fa553 100644
  import yunsuan.VialuFixType
  import yunsuan.encoding.Opcode.VimacOpcode
  import yunsuan.encoding.{VdType, Vs1IntType, Vs2IntType}
-@@ -64,6 +65,199 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
+@@ -64,6 +65,204 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
    private val vimacs = Seq.fill(numVecModule)(Module(new VIMac64b))
    private val mgu = Module(new Mgu(dataWidth))
- 
+
 +  // ==========================================================
 +  // CIE2026 unified vdot.vv / vdotacc.vv / vdot16.vv / vdot16acc.vv datapath:
 +  //   2-Stage Fused Baugh-Wooley + Cut@4 Delay-Balanced (TDM) Dadda
 +  //   Carry-Save Tree (with direct oldVd[31:0] CSA injection)
-+  //   + Split 17-bit Sklansky CPA + 12-bit {-1, 0, +1} Carry-Select
++  //   + Split 16-bit Sklansky CPA + 12-bit {-1, 0, +1} Carry-Select
 +  //
 +  // Architectural semantics for VLEN = 128, SEW = 8:
 +  //   vdot.vv / vdotacc.vv     (LMUL in {m1, mf2}, vl >= 8) : 8-term  INT8 dot
@@ -140,9 +168,9 @@ index 27eb8012e..6d74fa553 100644
 +  //      into one unified 32-bit Baugh-Wooley CSA array (global constant
 +  //      0xFFF81000 = 2^32 - 2^19 + 2^12), shared across 8-term & 16-term
 +  //      modes without extra bias muxes (gated upper 8 lanes emit 8*32512).
-+  //   2. Stage 0 compresses cols 0..19 down to height <= 4 (112 total FFs);
-+  //      Stage 1 runs 2 Dadda steps (3 -> 2) on cols 0..19, a 17-bit Sklansky
-+  //      CPA on cols 3..19, and a parallel 12-bit {-1,0,+1} carry-select on
++  //   2. Stage 0 compresses cols 0..19 down to height <= 4 (109 total FFs);
++  //      Stage 1 runs 2 Dadda steps (3 -> 2) on cols 0..19, a 16-bit Sklansky
++  //      CPA on cols 4..19, and a parallel 12-bit {-1,0,+1} carry-select on
 +  //      acc_hi[31:20] (eliminating the 14-col upper HA ripple).
 +  //   3. Bidirectional operand isolation & clock gating: gates both vs1 & vs2
 +  //      inputs to unused vdot lanes and isolates VIMac64b split inputs when
@@ -160,11 +188,11 @@ index 27eb8012e..6d74fa553 100644
 +  private val s1IsVDot    = RegNext(inIsVDot, false.B)
 +
 +  private val vdotA = (0 until vdotTerms).map { m =>
-+    val laneEn = if (m < 8) inIsVDot else (inIsVDot && inIsVDot16)
++    val laneEn = if (m < 8) inIsVDot else inIsVDot16
 +    Mux(laneEn, vs1(8 * m + 7, 8 * m), 0.U(8.W))
 +  }
 +  private val vdotB = (0 until vdotTerms).map { m =>
-+    val laneEn = if (m < 8) inIsVDot else (inIsVDot && inIsVDot16)
++    val laneEn = if (m < 8) inIsVDot else inIsVDot16
 +    Mux(laneEn, vs2(8 * m + 7, 8 * m), 0.U(8.W))
 +  }
 +  private val vdotAccIn = Mux(inIsVDotAcc, oldVd(31, 0), 0.U(32.W))
@@ -249,7 +277,7 @@ index 27eb8012e..6d74fa553 100644
 +  private val vdotMaxH0 = vdotS0Init.map(_.length).max
 +  private val vdotS0Sched = vdotDaddaBase.filter(h => h >= 4 && h < vdotMaxH0)
 +  private val vdotS0Cols = vdotS0Sched.zipWithIndex.foldLeft(vdotS0Init.map(_.toSeq)) {
-+    case (cols, (th, idx)) => vdotDaddaStep(cols, vdotS0Width, th, math.min(idx, 3))
++    case (cols, (th, idx)) => vdotDaddaStep(cols, vdotS0Width, th, math.min(idx, 4))
 +  }
 +  require(vdotS0Cols(vdotSplitCol).isEmpty, s"Stage 0 spilled into split col $vdotSplitCol")
 +
@@ -269,20 +297,23 @@ index 27eb8012e..6d74fa553 100644
 +  }
 +
 +  private val vdotS1Cols = Seq(3, 2).foldLeft(vdotS1Init.map(_.toSeq)) {
-+    case (cols, th) => vdotDaddaStep(cols, vdotS1Width, th, if (th == 2) 3 else 0)
++    case (cols, th) => vdotDaddaStep(cols, vdotS1Width, th, if (th == 2) 4 else 0)
 +  }
 +  require(vdotS1Cols(vdotSplitCol).length <= 1, s"Stage 1 generated ${vdotS1Cols(vdotSplitCol).length} carries into split col")
 +  private val vdotCarryCsa = if (vdotS1Cols(vdotSplitCol).nonEmpty) vdotS1Cols(vdotSplitCol)(0)._1 else false.B
 +
-+  // Columns 0..2 are already single-bit final sums; run 17-bit Sklansky prefix CPA on columns 3..19
-+  private val vdotCpaStart = 3
++  // Columns 0..3 are already single-bit final sums; run 16-bit Sklansky prefix CPA on columns 4..19
++  private val vdotCpaStart = 4
 +  private val vdotCpaWidth = vdotSplitCol - vdotCpaStart
++  private val vdotCpaSteps = log2Ceil(vdotCpaWidth)
++  require((0 until vdotCpaStart).forall(w => vdotS1Cols(w).length == 1))
++  require((vdotCpaStart until vdotSplitCol).forall(w => vdotS1Cols(w).length <= 2))
 +  private val vdotX = (vdotCpaStart until vdotSplitCol).map(w => if (vdotS1Cols(w).nonEmpty) vdotS1Cols(w)(0)._1 else false.B)
 +  private val vdotY = (vdotCpaStart until vdotSplitCol).map(w => if (vdotS1Cols(w).length >= 2) vdotS1Cols(w)(1)._1 else false.B)
 +
 +  private val vdotP0 = (0 until vdotCpaWidth).map(i => vdotX(i) ^ vdotY(i))
 +  private val vdotG0 = (0 until vdotCpaWidth).map(i => vdotX(i) & vdotY(i))
-+  private val (_, vdotGFinal) = (0 until 5).foldLeft((vdotP0, vdotG0)) {
++  private val (_, vdotGFinal) = (0 until vdotCpaSteps).foldLeft((vdotP0, vdotG0)) {
 +    case ((pCur, gCur), step) =>
 +      val half = 1 << step
 +      val block = half << 1
@@ -293,7 +324,7 @@ index 27eb8012e..6d74fa553 100644
 +        if (loIdx < vdotCpaWidth) {
 +          for (hiIdx <- (base + half) until math.min(base + block, vdotCpaWidth)) {
 +            gNext(hiIdx) = gCur(hiIdx) | (pCur(hiIdx) & gCur(loIdx))
-+            if (step < 4) {
++            if (step < vdotCpaSteps - 1) {
 +              pNext(hiIdx) = pCur(hiIdx) & pCur(loIdx)
 +            }
 +          }
@@ -307,7 +338,9 @@ index 27eb8012e..6d74fa553 100644
 +  private val vdotCarryCpa = vdotGFinal(vdotCpaWidth - 1)
 +  private val vdotAccHiM1  = vdotAccHiS1 - 1.U(vdotAccHiWidth.W)
 +  private val vdotAccHiP1  = vdotAccHiS1 + 1.U(vdotAccHiWidth.W)
-+  private val vdotSumHi    = Mux(vdotCarryCsa ^ vdotCarryCpa, vdotAccHiS1, Mux(vdotCarryCpa, vdotAccHiP1, vdotAccHiM1))
++  private val vdotHiIfCpa0 = Mux(vdotCarryCsa, vdotAccHiS1, vdotAccHiM1)
++  private val vdotHiIfCpa1 = Mux(vdotCarryCsa, vdotAccHiP1, vdotAccHiS1)
++  private val vdotSumHi    = Mux(vdotCarryCpa, vdotHiIfCpa1, vdotHiIfCpa0)
 +  private val vdotSum32S1  = Cat(vdotSumHi, Cat((vdotLowBits ++ vdotHighBits).reverse))
 +  private val vdotSum32S2  = RegEnable(vdotSum32S1, s1IsVDot)
 +
@@ -319,7 +352,7 @@ index 27eb8012e..6d74fa553 100644
    /**
      * [[typeMod]]'s in connection
      */
-@@ -77,9 +271,10 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
+@@ -77,9 +276,10 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
    /**
      * In connection of [[vs2Split]], [[vs1Split]] and [[oldVdSplit]]
      */
@@ -330,22 +363,39 @@ index 27eb8012e..6d74fa553 100644
 +  vs2Split.io.inVecData   := Mux(macInEn, vs2, 0.U(dataWidth.W))
 +  vs1Split.io.inVecData   := Mux(macInEn, vs1, 0.U(dataWidth.W))
 +  oldVdSplit.io.inVecData := Mux(macInEn, oldVd, 0.U(dataWidth.W))
- 
+
    /**
      * [[vimacs]]'s in connection
-@@ -98,7 +293,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
- 
+@@ -98,7 +298,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
+
    vimacs.zipWithIndex.foreach {
      case (mod, i) =>
 -      mod.io.fire        := io.in.valid
-+      mod.io.fire        := io.in.valid && !inIsVDot
++      mod.io.fire        := macInEn
        mod.io.info.vm     := vm
        mod.io.info.ma     := vma
        mod.io.info.ta     := vta
-@@ -145,7 +340,36 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
+@@ -123,6 +323,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
+   /**
+     * [[mgu]]'s in connection
+     */
++  private val outIsVDot = VDotType.isVDot(outCtrl.fuOpType)
+   private val outVd = Cat(vimacs.reverse.map(_.io.vd))
+   private val outFormat = VimacType.getFormat(outCtrl.fuOpType)
+   private val outWiden = outFormat === VimacType.FMT.VVW
+@@ -136,7 +337,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
+   mgu.io.in.info.ma := outVecCtrl.vma
+   mgu.io.in.info.vl := outVl
+   mgu.io.in.info.vlmul := outVecCtrl.vlmul
+-  mgu.io.in.info.valid := io.out.valid
++  mgu.io.in.info.valid := io.out.valid && !outIsVDot
+   mgu.io.in.info.vstart := outVecCtrl.vstart
+   mgu.io.in.info.eew := outEew
+   mgu.io.in.info.vsew := outVecCtrl.vsew
+@@ -145,7 +346,35 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
    mgu.io.in.info.dstMask := 0.B
    mgu.io.in.isIndexedVls := false.B
- 
+
 -  io.out.bits.res.data := mgu.io.out.vd
 -  io.out.bits.res.vxsat.get := (outVxsat & mgu.io.out.active).orR
 -  io.out.bits.ctrl.exceptionVec.get(ExceptionNO.illegalInstr) := mgu.io.out.illegal
@@ -354,7 +404,6 @@ index 27eb8012e..6d74fa553 100644
 +  // Dynamic legality contract (vill, vstart != 0, vm == 0, reg misalignment caught at Decode):
 +  //   8-term  (vdot.vv / vdotacc.vv)     : SEW == e8, LMUL in {m1, mf2}, vl >= 8
 +  //   16-term (vdot16.vv / vdot16acc.vv) : SEW == e8, LMUL == m1,        vl >= 16
-+  private val outIsVDot = VDotType.isVDot(outCtrl.fuOpType)
 +  private val outIsVDot16 = VDotType.isVDot16(outCtrl.fuOpType)
 +  private val outVDotLmulLegal = Mux(
 +    outIsVDot16,

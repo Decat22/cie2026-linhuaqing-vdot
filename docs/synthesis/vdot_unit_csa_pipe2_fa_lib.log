@@ -1,0 +1,39 @@
+18. Printing statistics.
+
+=== vdot_unit_csa_pipe2 ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        |
+     1961        - wires
+     2631        - wire bits
+     1452        - public wires
+     2122        - public wire bits
+        6        - ports
+      387        - port bits
+     1424  3493.91 cells
+      574  610.736   AND2_X1
+        7    7.448   AOI21_X1
+        1    1.596   AOI221_X1
+        2    1.596   BUF_X1
+      103  465.766   DFF_X1
+      483 2.06E+03   FA_X1
+       32    85.12   HA_X1
+      100     53.2   INV_X1
+       99  184.338   MUX2_X1
+        4    3.192   NAND2_X1
+        2    1.596   NOR2_X1
+        6    6.384   OAI21_X1
+        1     1.33   OAI22_X1
+        6    9.576   XNOR2_X1
+        4    6.384   XOR2_X1
+
+   Chip area for module '\vdot_unit_csa_pipe2': 3493.910000
+     of which used for sequential elements: 465.766000 (13.33%)
+
+19. Executing JSON backend.
+
+End of script. Logfile hash: ad7efa6af2, time: 0.92s, user: 0.86s, system: 0.02s, MEM: 45.47 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 49% 2x extract_fa (0 sec), 13% 4x read_verilog (0 sec), ...
+vdot_unit_csa_pipe2 FA_MAP_ABC_CEC=PASS

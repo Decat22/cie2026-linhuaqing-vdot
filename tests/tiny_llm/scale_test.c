@@ -38,8 +38,8 @@ static uint64_t run(int vec, uint32_t d) {
     }
     return ticks()-start;
 }
-int main(void) {
-    xs_enable_vector();
+/* GCC may read vlenb in the prologue to allocate vector spill slots. */
+static __attribute__((noinline)) int run_tests(void) {
     const uint32_t divisors[] = {37,1,2,3,37,127,128,129,255,1023,1024,1025,32767,32768};
     unsigned long saved = read_vcsr();
     uint64_t cycles[2] = {0};
@@ -66,7 +66,38 @@ int main(void) {
                 if (out[k][16+i] != clip(x[i]*w[i]/d)) return 1;
         }
     }
+    /* Exercise both narrowing stages against the signed division oracle. */
+#ifdef FULL_DIVISOR_SWEEP
+    for (int d = 1; d <= 32768; ++d) {
+        int shift = scale_shift(d);
+        write_vcsr(d & 7);
+        cie_scale64_raw(x, w, out[1]+16, scale_multiplier(d, shift), shift);
+        if (out[1][15] != 93 || out[1][80] != 93) return 2;
+        for (int i = 0; i < 64; ++i)
+            if (out[1][16+i] != clip(x[i]*w[i]/d)) return 3;
+    }
+#else
+    const int raw_divisors[] = {
+        1, 2, 3, 4, 7, 8, 15, 16, 31, 32, 37, 63, 64, 127, 128, 129,
+        255, 256, 511, 512, 1023, 1024, 1025, 2047, 2048, 4095, 4096,
+        8191, 8192, 16383, 16384, 32767, 32768
+    };
+    for (int idx = 0; idx < (int)(sizeof(raw_divisors)/sizeof(raw_divisors[0])); ++idx) {
+        int d = raw_divisors[idx];
+        int shift = scale_shift(d);
+        write_vcsr(d & 7);
+        cie_scale64_raw(x, w, out[1]+16, scale_multiplier(d, shift), shift);
+        if (out[1][15] != 93 || out[1][80] != 93) return 2;
+        for (int i = 0; i < 64; ++i)
+            if (out[1][16+i] != clip(x[i]*w[i]/d)) return 3;
+    }
+#endif
     write_vcsr(saved);
     printf("SCALE %d %d\nSCALE_PASS\n", (int)cycles[0], (int)cycles[1]);
     return 0;
+}
+
+int main(void) {
+    xs_enable_vector();
+    return run_tests();
 }

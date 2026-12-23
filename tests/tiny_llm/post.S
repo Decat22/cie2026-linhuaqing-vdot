@@ -96,18 +96,17 @@ cie_sum_sq64:
     .globl cie_emb_add64
     .type cie_emb_add64,@function
 cie_emb_add64:
-    .rept 4
-    vsetivli zero,16,e8,m1,ta,ma
+    li t0,32
+    .rept 2
+    vsetvli zero,t0,e8,m2,ta,ma
     vle8.v v8,(a0)
     vle8.v v10,(a1)
-    addi a0,a0,16
-    addi a1,a1,16
-    vsetivli zero,16,e16,m2,ta,ma
-    vsext.vf2 v12,v8
-    vsext.vf2 v16,v10
-    vadd.vv v12,v12,v16
+    addi a0,a0,32
+    addi a1,a1,32
+    vwadd.vv v12,v8,v10
+    vsetvli zero,t0,e16,m4,ta,ma
     vse16.v v12,(a2)
-    addi a2,a2,32
+    addi a2,a2,64
     .endr
     ret
     .size cie_emb_add64,.-cie_emb_add64

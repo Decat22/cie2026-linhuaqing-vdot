@@ -22,18 +22,41 @@
     .word ((0x07 << 25) | (\vs2 << 20) | (\vs1 << 15) | (\vd << 7) | 0x0b)
 .endm
 
+/* Keep e8,m1,VL=16. Offset 4 joins pairs of words, offset 8 joins pairs
+ * of pairs. Pack and retire a group while the opposite registers are live. */
+.macro PACK_EVEN
+    vslideup.vi v24, v26, 4
+    vslideup.vi v28, v30, 4
+    vslideup.vi v24, v28, 8
+.endm
+
+.macro PACK_ODD
+    vslideup.vi v25, v27, 4
+    vslideup.vi v29, v31, 4
+    vslideup.vi v25, v29, 8
+.endm
+
 /* Four independent accumulators, one per weight row. Refill each
  * row on its last use, except for rows 12..15 at the end of W. */
-.macro DOT64_4ROW acc, p0, p1, p2, p3
+.macro DOT64_4ROW acc, pack, prev, p0, p1, p2, p3
     VDOT16_VV    \acc,     0, 4
     VDOT16_VV    (\acc+2), 0, 8
     VDOT16_VV    (\acc+4), 0, 12
     VDOT16_VV    (\acc+6), 0, 16
+    .ifnb \pack
+        \pack
+    .endif
     .irp k, 1, 2
         VDOT16ACC_VV \acc,     \k, (4+\k)
         VDOT16ACC_VV (\acc+2), \k, (8+\k)
         VDOT16ACC_VV (\acc+4), \k, (12+\k)
         VDOT16ACC_VV (\acc+6), \k, (16+\k)
+        .if \k == 1
+            .ifnb \prev
+                vs1r.v \prev, (a2)
+                addi a2, a2, 16
+            .endif
+        .endif
     .endr
     VDOT16ACC_VV \acc, 3, 7
     .ifnb \p0
@@ -53,19 +76,6 @@
     .endif
 .endm
 
-/* Pack even and odd registers into adjacent v24 and v25. The last
- * slides overwrite lanes 2 and 3, allowing one VL for all six slides. */
-.macro PACK8_STORE ptr
-    vsetivli zero, 4, e32, m1, ta, ma
-    vslideup.vi v24, v26, 1
-    vslideup.vi v28, v30, 1
-    vslideup.vi v25, v27, 1
-    vslideup.vi v29, v31, 1
-    vslideup.vi v24, v28, 2
-    vslideup.vi v25, v29, 2
-    vs2r.v v24, (\ptr)
-.endm
-
     .globl cie_gemv_vdot16acc
     .type cie_gemv_vdot16acc,@function
 cie_gemv_vdot16acc:
@@ -76,45 +86,33 @@ cie_gemv_vdot16acc:
 
     vsetivli zero, 16, e8, m1, ta, ma
     vl4re8.v v0, (a1)
-
-    /* Prepare staggered row pointers for 8-row group 0 */
+    vl4re8.v v4, (a0)
     addi a5, a0, 64
     addi a6, a0, 128
     addi a7, a0, 192
-    addi t2, a0, 256
-    addi t3, a0, 320
-    addi t4, a0, 384
-    addi t6, a0, 448
-
-    vl4re8.v v4,  (a0)
     vl4re8.v v8,  (a5)
     vl4re8.v v12, (a6)
     vl4re8.v v16, (a7)
-
-    /* Advance base pointer to row 8 */
-    addi a0, a0, 512
-
-    DOT64_4ROW 24, t2, t3, t4, t6
-
-    /* Pointer setup for rows 8..15 follows the first tail prefetch. */
-    addi a5, a0, 64
-    addi a6, a0, 128
-    addi a7, a0, 192
     addi t2, a0, 256
     addi t3, a0, 320
     addi t4, a0, 384
     addi t6, a0, 448
+    addi a0, a0, 512
+    DOT64_4ROW 24, , , t2, t3, t4, t6
 
-    DOT64_4ROW 25, a0, a5, a6, a7
+    addi a5, a0, 64
+    addi a6, a0, 128
+    addi a7, a0, 192
+    DOT64_4ROW 25, PACK_EVEN, v24, a0, a5, a6, a7
 
-    PACK8_STORE a2
-    addi a2, a2, 32
-
-    vsetivli zero, 16, e8, m1, ta, ma
-    DOT64_4ROW 24, t2, t3, t4, t6
-    DOT64_4ROW 25
-
-    PACK8_STORE a2
+    addi t2, a0, 256
+    addi t3, a0, 320
+    addi t4, a0, 384
+    addi t6, a0, 448
+    DOT64_4ROW 24, PACK_ODD, v25, t2, t3, t4, t6
+    DOT64_4ROW 25, PACK_EVEN, v24
+    PACK_ODD
+    vs1r.v v25, (a2)
 
     rdcycle t5
     rdinstret t6

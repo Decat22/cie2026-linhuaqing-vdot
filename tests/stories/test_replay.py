@@ -26,6 +26,8 @@ KERNEL(cie_rvv64, 64)
 KERNEL(cie_project64, 64)
 KERNEL(cie_rvv128, 128)
 KERNEL(cie_reuse128, 128)
+KERNEL(cie_project64_v16, 64)
+KERNEL(cie_reuse128_v16, 128)
 """
 
 
@@ -45,3 +47,12 @@ class Replay(unittest.TestCase):
                             "replay.c", "-o", "check"], cwd=folder, check=True)
             self.assertEqual(subprocess.check_output([folder / "check"]),
                              b"STORIES_PROJECTIONS_PASS 36\n")
+            for symbol, width in (("cie_project64_v16", 64), ("cie_reuse128_v16", 128)):
+                with self.subTest(symbol=symbol):
+                    bad = HOST.replace(f"KERNEL({symbol}, {width})", f"KERNEL({symbol}, 1)")
+                    (folder / "klib.h").write_text(bad)
+                    subprocess.run(["cc", "-I.", "-I", source.parent, "replay.c", "-o", "check"],
+                                   cwd=folder, check=True)
+                    proc = subprocess.run([folder / "check"], capture_output=True)
+                    self.assertEqual(proc.returncode, 1)
+                    self.assertRegex(proc.stdout, rb"^STORIES_FAIL [0-9]+ 2 [0-9]+")

@@ -23,7 +23,9 @@
 | `vdot_unit_csa_comb` | 融合 Baugh-Wooley + Dadda-CSA + 16b Sklansky（单拍 `vdot`） | **1** | **3,172** | 31 | 2,785 | **3,242.01** | 1,402.44 | 713.0 MHz |
 | **`vdot_unit_csa_pipe2`** | **两级融合 Baugh-Wooley + TDM Dadda-CSA + 16b Sklansky（104 FFs，纯 `vdot`）** | **1** | **3,340** | **18** | 3,195 | **3,892.91** | **963.69** | **1,037.7 MHz** |
 | `vdot_acc_csa_comb` | 融合 Baugh-Wooley + `old_vd` CSA 注入 + 29b Sklansky（单拍 `vdot+vdotacc`） | **1** | 3,440 | 33 | 2,976 | 3,465.18 | 1,686.46 | 593.0 MHz |
-| **`vdot_acc_csa_pipe2`** | **两级融合 Baugh-Wooley + `old_vd` CSA + 29b Sklansky（133 FFs，`VIMacU.scala` 终版）** | **1** | **3,623** | **18** | 3,437 | **4,271.96** | **1,195.66** | **836.4 MHz** |
+| **`vdot_acc_csa_pipe2`** | **两级融合 Baugh-Wooley + `old_vd` CSA + 29b Sklansky（133 FFs，V1 8-term 终版）** | **1** | **3,623** | **18** | 3,437 | **4,271.96** | **1,195.66** | **836.4 MHz** |
+
+> 注：以上为第一代 8-term 7 变体基线对比；第二代统一全宽 16-term 终版（`vdot16_acc_csa_pipe2`，109 FFs，`&nf` `7,786.62 µm² / 1,066.25 ps`，`FA_X1` 映射 `6,604.25 µm²`，以及 Chisel-SV 全空间等价验证）请见 [SYNTHESIS_V2_ABLATION.md](SYNTHESIS_V2_ABLATION.md)、[SYNTHESIS_LIB_RESULT.txt](SYNTHESIS_LIB_RESULT.txt) 与 [POWER_ANALYSIS.md](POWER_ANALYSIS.md)。
 
 > 口径说明：表中全部工艺库数据由仓库内 `run_synth_lib.sh` 同一流程复跑。延迟来自 ABC `stime -p` 的 NanGate45 NLDM 估算，`WireLoad = "none"`，不含后端布线寄生和时钟不确定度。频率列只是 `1 / delay` 的换算，不代表已完成布局布线或硅片时序签核。
 > 2. `run_synth_lib.sh` 默认面积导向映射（`&nf` + `stime -p`）在 `SYNTHESIS_LIB_RESULT.txt` 中给出 7 变体基准：`baseline_unit`（`3,630` cells / `4,173.54 µm²` / `1,829.62 ps`）、`vdot_unit`（`3,632` / `4,248.29 µm²` / `1,300.11 ps`）、`vdot_unit_pipe2`（`4,018` / `5,023.94 µm²` / `1,016.66 ps`）、`vdot_unit_csa_comb`（`2,785` / `3,242.01 µm²` / `1,402.44 ps`）、`vdot_unit_csa_pipe2`（`3,195` / `3,892.91 µm²` / `963.69 ps`）、`vdot_acc_csa_comb`（`2,976` / `3,465.18 µm²` / `1,686.46 ps`）、`vdot_acc_csa_pipe2`（`3,437` / `4,271.96 µm²` / `1,195.66 ps`）。

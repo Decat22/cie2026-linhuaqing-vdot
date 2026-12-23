@@ -293,7 +293,11 @@ def run_batches(emu, batches, listener=None):
         nonlocal last_reserved
         if not active and not queued:
             return
-        reserved = external.reserve(selector, {r.proc.pid for r in active}) if listener else set()
+        unavailable = (
+            {str(c) for c in range(12) if c not in os.sched_getaffinity(0)}
+            if listener and hasattr(os, "sched_getaffinity") else set()
+        )
+        reserved = unavailable | (external.reserve(selector, {r.proc.pid for r in active}) if listener else set())
         if reserved != last_reserved:
             mask = ",".join(sorted(reserved, key=int)) or "none"
             for batch in batches:
@@ -443,8 +447,9 @@ def main():
     names = [job.name for job in args.jobs]
     if not names or len(names) != len(set(names)) or min(args.e_cps, args.single_max) < 0:
         parser.error("provide unique jobs and non-negative --e-cps and --single-max")
-    if not hasattr(os, "pidfd_open") or not set(range(12)) <= os.sched_getaffinity(0):
-        parser.error("requires Linux pidfds and Fedora CPU groups 0-3,4-7,8-11")
+    allowed = os.sched_getaffinity(0) if hasattr(os, "sched_getaffinity") else set()
+    if not hasattr(os, "pidfd_open") or not any(set(range(i, i + 4)) <= allowed for i in (0, 4, 8)):
+        parser.error("requires Linux pidfds and at least one 4-CPU group in 0-3,4-7,8-11")
     emu = Path(os.environ.get("EMU_T4", Path.home() / "xs-env/XiangShan/build/emu_t4"))
     ref = Path(os.environ.get("NEMU_SO", Path.home() / "xs-env/NEMU/build/riscv64-nemu-interpreter-so"))
     if not emu.is_file() or not os.access(emu, os.X_OK) or not ref.is_file():

@@ -91,7 +91,7 @@ def emit(path):
             while isinstance(part, list):
                 dims += f"[{len(part)}]"
                 part = part[0]
-            print(f"static int8_t {name}{dims} __attribute__((aligned(16))) = {initializer(data)};", file=f)
+            print(f"static int8_t {name}{dims} __attribute__((aligned(64))) = {initializer(data)};", file=f)
         print("static const int golden_tokens[GEN_STEPS] =", initializer(tokens) + ";", file=f)
         print("static const int32_t golden_logits[GEN_STEPS][VOCAB_SIZE] =", initializer(logits) + ";", file=f)
     print("Greedy tokens", *tokens)

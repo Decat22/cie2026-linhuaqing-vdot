@@ -1,7 +1,10 @@
-baseline_unit|lib=Nangate45_typ.lib|cells=3630|area_um2=4173.540000|delay_ps=1829.62|fmax_mhz=546.6
-vdot_unit|lib=Nangate45_typ.lib|cells=3632|area_um2=4248.286000|delay_ps=1300.11|fmax_mhz=769.2
-vdot_unit_pipe2|lib=Nangate45_typ.lib|cells=4018|area_um2=5023.942000|delay_ps=1016.66|fmax_mhz=983.6
-vdot_unit_csa_comb|lib=Nangate45_typ.lib|cells=2785|area_um2=3242.008000|delay_ps=1402.44|fmax_mhz=713.0
-vdot_unit_csa_pipe2|lib=Nangate45_typ.lib|cells=3195|area_um2=3892.910000|delay_ps=963.69|fmax_mhz=1037.7
-vdot_acc_csa_comb|lib=Nangate45_typ.lib|cells=2976|area_um2=3465.182000|delay_ps=1686.46|fmax_mhz=593.0
-vdot_acc_csa_pipe2|lib=Nangate45_typ.lib|cells=3437|area_um2=4271.960000|delay_ps=1195.66|fmax_mhz=836.4
+baseline_unit|lib=Nangate45_typ.lib|cells=3630|area_um2=4173.540000|delay_ps=1829.62|fmax_mhz=546.6|fa_cells=1832|fa_area_um2=4134.970000|fa_leakage_uw=84.350405|fa_cec=PASS
+vdot_unit|lib=Nangate45_typ.lib|cells=3632|area_um2=4248.286000|delay_ps=1300.11|fmax_mhz=769.2|fa_cells=1808|fa_area_um2=4067.406000|fa_leakage_uw=82.767058|fa_cec=PASS
+vdot_unit_pipe2|lib=Nangate45_typ.lib|cells=4018|area_um2=5023.942000|delay_ps=1016.66|fmax_mhz=983.6|fa_cells=2180|fa_area_um2=5077.940000|fa_leakage_uw=101.451319|fa_cec=PASS
+vdot_unit_csa_comb|lib=Nangate45_typ.lib|cells=2785|area_um2=3242.008000|delay_ps=1402.44|fmax_mhz=713.0|fa_cells=1155|fa_area_um2=2771.986000|fa_leakage_uw=53.580796|fa_cec=PASS
+vdot_unit_csa_pipe2|lib=Nangate45_typ.lib|cells=3195|area_um2=3892.910000|delay_ps=963.69|fmax_mhz=1037.7|fa_cells=1424|fa_area_um2=3493.910000|fa_leakage_uw=67.005880|fa_cec=PASS
+vdot_acc_csa_comb|lib=Nangate45_typ.lib|cells=2976|area_um2=3465.182000|delay_ps=1686.46|fmax_mhz=593.0|fa_cells=1270|fa_area_um2=2963.506000|fa_leakage_uw=57.653436|fa_cec=PASS
+vdot_acc_csa_pipe2|lib=Nangate45_typ.lib|cells=3437|area_um2=4271.960000|delay_ps=1195.66|fmax_mhz=836.4|fa_cells=1612|fa_area_um2=3873.758000|fa_leakage_uw=74.738883|fa_cec=PASS
+vdot_acc_csa_pipe2_opt|lib=Nangate45_typ.lib|cells=3447|area_um2=4207.056000|delay_ps=1055.89|fmax_mhz=947.1|fa_cells=1623|fa_area_um2=3774.274000|fa_leakage_uw=73.235862|fa_cec=PASS
+vdot16_acc_csa_pipe2_cut6|lib=Nangate45_typ.lib|cells=6527|area_um2=7820.400000|delay_ps=1101.24|fmax_mhz=908.1|fa_cells=2833|fa_area_um2=6773.424000|fa_leakage_uw=130.553108|fa_cec=PASS
+vdot16_acc_csa_pipe2|lib=Nangate45_typ.lib|cells=6390|area_um2=7786.618000|delay_ps=1066.25|fmax_mhz=937.9|fa_cells=2779|fa_area_um2=6604.248000|fa_leakage_uw=127.506501|fa_cec=PASS

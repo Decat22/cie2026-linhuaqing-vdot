@@ -32,5 +32,7 @@ class KernelSources(unittest.TestCase):
                 self.assertEqual(tar.extractfile(str(STEP)).read(), b"fixture")
                 self.assertIn("tests/stories/project64.S", tar.getnames())
                 self.assertIn("tests/stories/check_replay.py", tar.getnames())
+                self.assertIn("tests/stories/vdot16_kernels.S", tar.getnames())
+                self.assertIn("tests/tiny_llm/vdot16_kernels.S", tar.getnames())
             with self.assertRaises(FileExistsError):
                 pack(dest, files)

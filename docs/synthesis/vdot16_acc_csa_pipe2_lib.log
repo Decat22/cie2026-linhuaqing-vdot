@@ -1,0 +1,499 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+
+-- Executing script file `-' --
+
+-- Executing script file `common.ys' --
+
+1. Executing Verilog-2005 frontend: vdot16_acc_csa_pipe2.v
+Parsing Verilog input from `vdot16_acc_csa_pipe2.v' to AST representation.
+Generating RTLIL representation for module `\vdot16_acc_csa_pipe2'.
+Successfully finished Verilog frontend.
+
+2. Executing HIERARCHY pass (managing design hierarchy).
+
+2.1. Analyzing design hierarchy..
+Top module:  \vdot16_acc_csa_pipe2
+
+2.2. Analyzing design hierarchy..
+Top module:  \vdot16_acc_csa_pipe2
+Removed 0 unused modules.
+
+3. Executing PROC pass (convert processes to netlists).
+
+3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Marked 1 switch rules as full_case in process $vdot16_acc_csa_pipe2.v:4058$proc$6232 in module vdot16_acc_csa_pipe2.
+Removed a total of 0 dead cases.
+
+3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 1 redundant assignment.
+Promoted 0 assignments to connections.
+
+3.4. Executing PROC_INIT pass (extract init attributes).
+
+3.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~3 debug messages>
+
+3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4265$proc$6515'.
+     1/1: $0\sum32_s2[31:0]
+Creating decoders for process `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4058$proc$6232'.
+     1/3: $0\s1_is_vdot[0:0]
+     2/3: $0\acc_hi_s1[11:0]
+     3/3: $0\s1_bus[63:0]
+
+3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `\vdot16_acc_csa_pipe2.\sum32_s2' using process `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4265$proc$6515'.
+  created $dff cell `$procdff$6525' with positive edge clock.
+Creating register for signal `\vdot16_acc_csa_pipe2.\s1_is_vdot' using process `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4058$proc$6232'.
+  created $dff cell `$procdff$6526' with positive edge clock.
+Creating register for signal `\vdot16_acc_csa_pipe2.\s1_bus' using process `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4058$proc$6232'.
+  created $dff cell `$procdff$6527' with positive edge clock.
+Creating register for signal `\vdot16_acc_csa_pipe2.\acc_hi_s1' using process `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4058$proc$6232'.
+  created $dff cell `$procdff$6528' with positive edge clock.
+
+3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 1 empty switch in `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4265$proc$6515'.
+Removing empty process `vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4265$proc$6515'.
+Found and cleaned up 2 empty switches in `\vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4058$proc$6232'.
+Removing empty process `vdot16_acc_csa_pipe2.$vdot16_acc_csa_pipe2.v:4058$proc$6232'.
+Cleaned up 3 empty switches.
+
+3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+<suppressed ~3 debug messages>
+
+4. Executing FLATTEN pass (flatten design).
+
+5. Executing OPT pass (performing simple optimizations).
+
+5.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+
+5.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6520 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+5.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot16_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~77 debug messages>
+
+5.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot16_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+5.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6520 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+5.6. Executing OPT_DFF pass (perform DFF optimizations).
+Adding EN signal on $procdff$6528 ($dff) from module vdot16_acc_csa_pipe2 (D = $vdot16_acc_csa_pipe2.v:13$ternary$2_Y [31:20], Q = \acc_hi_s1).
+Adding SRST signal on $auto$ff.cc:337:slice$6531 ($dffe) from module vdot16_acc_csa_pipe2 (D = \old_vd [31:20], Q = \acc_hi_s1, rval = 12'000000000000).
+Adding EN signal on $procdff$6525 ($dff) from module vdot16_acc_csa_pipe2 (D = { $vdot16_acc_csa_pipe2.v:4262$ternary$6514_Y $vdot16_acc_csa_pipe2.v:4255$xor$6509_Y $vdot16_acc_csa_pipe2.v:4254$xor$6508_Y $vdot16_acc_csa_pipe2.v:4253$xor$6507_Y $vdot16_acc_csa_pipe2.v:4252$xor$6506_Y $vdot16_acc_csa_pipe2.v:4251$xor$6505_Y $vdot16_acc_csa_pipe2.v:4250$xor$6504_Y $vdot16_acc_csa_pipe2.v:4249$xor$6503_Y $vdot16_acc_csa_pipe2.v:4248$xor$6502_Y $vdot16_acc_csa_pipe2.v:4247$xor$6501_Y $vdot16_acc_csa_pipe2.v:4246$xor$6500_Y $vdot16_acc_csa_pipe2.v:4245$xor$6499_Y $vdot16_acc_csa_pipe2.v:4244$xor$6498_Y $vdot16_acc_csa_pipe2.v:4243$xor$6497_Y $vdot16_acc_csa_pipe2.v:4242$xor$6496_Y $vdot16_acc_csa_pipe2.v:4241$xor$6495_Y $vdot16_acc_csa_pipe2.v:4153$xor$6375_Y \s1_bus [3:0] }, Q = \sum32_s2).
+Adding SRST signal on $procdff$6526 ($dff) from module vdot16_acc_csa_pipe2 (D = \in_is_vdot, Q = \s1_is_vdot, rval = 1'0).
+Adding EN signal on $procdff$6527 ($dff) from module vdot16_acc_csa_pipe2 (D = { $vdot16_acc_csa_pipe2.v:13$ternary$2_Y [19] 1'1 $vdot16_acc_csa_pipe2.v:13$ternary$2_Y [18] $vdot16_acc_csa_pipe2.v:4054$or$6231_Y $vdot16_acc_csa_pipe2.v:3971$or$6094_Y $vdot16_acc_csa_pipe2.v:4053$xor$6228_Y $vdot16_acc_csa_pipe2.v:4051$or$6226_Y $vdot16_acc_csa_pipe2.v:4048$or$6221_Y $vdot16_acc_csa_pipe2.v:4050$xor$6223_Y $vdot16_acc_csa_pipe2.v:4047$xor$6218_Y $vdot16_acc_csa_pipe2.v:4045$or$6216_Y $vdot16_acc_csa_pipe2.v:4042$or$6211_Y $vdot16_acc_csa_pipe2.v:4044$xor$6213_Y $vdot16_acc_csa_pipe2.v:4041$xor$6208_Y $vdot16_acc_csa_pipe2.v:4039$or$6206_Y $vdot16_acc_csa_pipe2.v:4036$or$6201_Y $vdot16_acc_csa_pipe2.v:4038$xor$6203_Y $vdot16_acc_csa_pipe2.v:4035$xor$6198_Y $vdot16_acc_csa_pipe2.v:4033$or$6196_Y $vdot16_acc_csa_pipe2.v:4030$or$6191_Y $vdot16_acc_csa_pipe2.v:4032$xor$6193_Y $vdot16_acc_csa_pipe2.v:4029$xor$6188_Y $vdot16_acc_csa_pipe2.v:4027$or$6186_Y $vdot16_acc_csa_pipe2.v:4024$or$6181_Y $vdot16_acc_csa_pipe2.v:4026$xor$6183_Y $vdot16_acc_csa_pipe2.v:4023$xor$6178_Y $vdot16_acc_csa_pipe2.v:4021$or$6176_Y $vdot16_acc_csa_pipe2.v:4018$or$6171_Y $vdot16_acc_csa_pipe2.v:4020$xor$6173_Y $vdot16_acc_csa_pipe2.v:4017$xor$6168_Y $vdot16_acc_csa_pipe2.v:4015$or$6166_Y $vdot16_acc_csa_pipe2.v:4012$or$6161_Y $vdot16_acc_csa_pipe2.v:4014$xor$6163_Y $vdot16_acc_csa_pipe2.v:4011$xor$6158_Y $vdot16_acc_csa_pipe2.v:4009$or$6156_Y $vdot16_acc_csa_pipe2.v:4006$or$6151_Y $vdot16_acc_csa_pipe2.v:4008$xor$6153_Y $vdot16_acc_csa_pipe2.v:4005$xor$6148_Y $vdot16_acc_csa_pipe2.v:4003$or$6146_Y $vdot16_acc_csa_pipe2.v:4000$or$6141_Y $vdot16_acc_csa_pipe2.v:4002$xor$6143_Y $vdot16_acc_csa_pipe2.v:3999$xor$6138_Y $vdot16_acc_csa_pipe2.v:3997$or$6136_Y $vdot16_acc_csa_pipe2.v:3994$or$6131_Y $vdot16_acc_csa_pipe2.v:3996$xor$6133_Y $vdot16_acc_csa_pipe2.v:3993$xor$6128_Y $vdot16_acc_csa_pipe2.v:3991$or$6126_Y $vdot16_acc_csa_pipe2.v:3988$or$6121_Y $vdot16_acc_csa_pipe2.v:3990$xor$6123_Y $vdot16_acc_csa_pipe2.v:3987$xor$6118_Y $vdot16_acc_csa_pipe2.v:3985$or$6116_Y $vdot16_acc_csa_pipe2.v:3982$or$6111_Y $vdot16_acc_csa_pipe2.v:3984$xor$6113_Y $vdot16_acc_csa_pipe2.v:3981$xor$6108_Y $vdot16_acc_csa_pipe2.v:3979$and$6106_Y $vdot16_acc_csa_pipe2.v:3977$or$6104_Y $vdot16_acc_csa_pipe2.v:3858$or$5907_Y $vdot16_acc_csa_pipe2.v:3978$xor$6105_Y $vdot16_acc_csa_pipe2.v:3976$xor$6101_Y $vdot16_acc_csa_pipe2.v:3974$or$6099_Y $vdot16_acc_csa_pipe2.v:3973$xor$6096_Y $vdot16_acc_csa_pipe2.v:3854$xor$5901_Y $vdot16_acc_csa_pipe2.v:3464$xor$5255_Y $vdot16_acc_csa_pipe2.v:2580$xor$3783_Y }, Q = \s1_bus).
+Adding SRST signal on $auto$ff.cc:337:slice$6535 ($dffe) from module vdot16_acc_csa_pipe2 (D = \old_vd [19:18], Q = { \s1_bus [63] \s1_bus [61] }, rval = 2'00).
+Setting constant 1-bit at position 61 on $auto$ff.cc:337:slice$6537 ($dffe) from module vdot16_acc_csa_pipe2.
+
+5.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot16_acc_csa_pipe2..
+Removed 12 unused cells and 4259 unused wires.
+<suppressed ~20 debug messages>
+
+5.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+<suppressed ~2 debug messages>
+
+5.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+5.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot16_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~70 debug messages>
+
+5.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot16_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+5.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6508 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+5.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+5.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot16_acc_csa_pipe2..
+Removed 0 unused cells and 1 unused wires.
+<suppressed ~1 debug messages>
+
+5.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+
+5.16. Rerunning OPT passes. (Maybe there is more to do..)
+
+5.17. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot16_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~70 debug messages>
+
+5.18. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot16_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+5.19. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6508 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+5.20. Executing OPT_DFF pass (perform DFF optimizations).
+
+5.21. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot16_acc_csa_pipe2..
+
+5.22. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+
+5.23. Finished fast OPT passes. (There is nothing left to do.)
+
+6. Executing TECHMAP pass (map to technology primitives).
+
+6.1. Executing Verilog-2005 frontend: /opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v
+Parsing Verilog input from `/opt/homebrew/Cellar/yosys/0.71/bin/../share/yosys/techmap.v' to AST representation.
+Generating RTLIL representation for module `\_90_simplemap_bool_ops'.
+Generating RTLIL representation for module `\_90_simplemap_reduce_ops'.
+Generating RTLIL representation for module `\_90_simplemap_logic_ops'.
+Generating RTLIL representation for module `\_90_simplemap_compare_ops'.
+Generating RTLIL representation for module `\_90_simplemap_various'.
+Generating RTLIL representation for module `\_90_simplemap_registers'.
+Generating RTLIL representation for module `\_90_shift_ops_shr_shl_sshl_sshr'.
+Generating RTLIL representation for module `\_90_shift_shiftx'.
+Generating RTLIL representation for module `\_90_fa'.
+Generating RTLIL representation for module `\_90_lcu_brent_kung'.
+Generating RTLIL representation for module `\_90_alu'.
+Generating RTLIL representation for module `\_90_macc'.
+Generating RTLIL representation for module `\_90_alumacc'.
+Generating RTLIL representation for module `$__div_mod_u'.
+Generating RTLIL representation for module `$__div_mod_trunc'.
+Generating RTLIL representation for module `\_90_div'.
+Generating RTLIL representation for module `\_90_mod'.
+Generating RTLIL representation for module `$__div_mod_floor'.
+Generating RTLIL representation for module `\_90_divfloor'.
+Generating RTLIL representation for module `\_90_modfloor'.
+Generating RTLIL representation for module `\_90_pow'.
+Generating RTLIL representation for module `\_90_demux'.
+Generating RTLIL representation for module `\_90_lut'.
+Generating RTLIL representation for module `$connect'.
+Generating RTLIL representation for module `$input_port'.
+Successfully finished Verilog frontend.
+
+6.2. Continuing TECHMAP pass.
+Using extmapper simplemap for cells of type $and.
+Using extmapper simplemap for cells of type $mux.
+Using extmapper simplemap for cells of type $not.
+Using extmapper simplemap for cells of type $xor.
+Using extmapper simplemap for cells of type $or.
+Running "alumacc" on wrapper $extern:wrap:$sub:Y_WIDTH=12:B_WIDTH=12:A_WIDTH=12:B_SIGNED=0:A_SIGNED=0:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$sub:Y_WIDTH=12:B_WIDTH=12:A_WIDTH=12:B_SIGNED=0:A_SIGNED=0:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$sub:Y_WIDTH=12:B_WIDTH=12:A_WIDTH=12:B_SIGNED=0:A_SIGNED=0:394426c56d1a028ba8fdd5469b163e04011def47.
+Running "alumacc" on wrapper $extern:wrap:$add:Y_WIDTH=12:B_WIDTH=12:A_WIDTH=12:B_SIGNED=0:A_SIGNED=0:394426c56d1a028ba8fdd5469b163e04011def47.
+Using template $extern:wrap:$add:Y_WIDTH=12:B_WIDTH=12:A_WIDTH=12:B_SIGNED=0:A_SIGNED=0:394426c56d1a028ba8fdd5469b163e04011def47 for cells of type $extern:wrap:$add:Y_WIDTH=12:B_WIDTH=12:A_WIDTH=12:B_SIGNED=0:A_SIGNED=0:394426c56d1a028ba8fdd5469b163e04011def47.
+Using extmapper simplemap for cells of type $sdffce.
+Using extmapper simplemap for cells of type $dffe.
+Using extmapper simplemap for cells of type $sdff.
+Using template $paramod$ee3d784672cdb1cb32d9a801a3af776716f16b74\_90_alu for cells of type $alu.
+Using template $paramod\_90_fa\WIDTH=32'00000000000000000000000000001100 for cells of type $fa.
+Using template $paramod\_90_lcu_brent_kung\WIDTH=32'00000000000000000000000000001100 for cells of type $lcu.
+Using extmapper simplemap for cells of type $pos.
+No more expansions possible.
+<suppressed ~6847 debug messages>
+
+7. Executing OPT pass (performing simple optimizations).
+
+7.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+<suppressed ~201 debug messages>
+
+7.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6993 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6992 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+<suppressed ~3 debug messages>
+Removed a total of 1 cells.
+
+7.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot16_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+7.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot16_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+7.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6992 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+7.6. Executing OPT_DFF pass (perform DFF optimizations).
+
+7.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot16_acc_csa_pipe2..
+Removed 25 unused cells and 134 unused wires.
+<suppressed ~26 debug messages>
+
+7.8. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+
+7.9. Rerunning OPT passes. (Maybe there is more to do..)
+
+7.10. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \vdot16_acc_csa_pipe2..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+7.11. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \vdot16_acc_csa_pipe2.
+Performed a total of 0 changes.
+
+7.12. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\vdot16_acc_csa_pipe2'.
+Computing hashes of 6967 cells of `\vdot16_acc_csa_pipe2'.
+Finding duplicate cells in `\vdot16_acc_csa_pipe2'.
+Removed a total of 0 cells.
+
+7.13. Executing OPT_DFF pass (perform DFF optimizations).
+
+7.14. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot16_acc_csa_pipe2..
+
+7.15. Executing OPT_EXPR pass (perform const folding).
+Optimizing module vdot16_acc_csa_pipe2.
+
+7.16. Finished fast OPT passes. (There is nothing left to do.)
+
+8. Executing DFFLIBMAP pass (mapping DFF/DLATCH cells to sequential cells from liberty file).
+  cell DFF_X1 (noninv, pins=4, area=4.52) is a direct match for cell type $_DFF_P_.
+  cell DFFR_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN0_.
+  cell DFFS_X1 (noninv, pins=5, area=5.32) is a direct match for cell type $_DFF_PN1_.
+  cell DFFRS_X1 (noninv, pins=6, area=6.38) is a direct match for cell type $_DFFSR_PNN_.
+  cell DLL_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_N_.
+  cell DLH_X1 (noninv, pins=3, area=2.66) is a direct match for cell type $_DLATCH_P_.
+  final dff/dlatch cell mappings:
+    unmapped dff/dlatch cell: $_DFF_N_
+    \DFF_X1 _DFF_P_ (.CK( C), .D( D), .Q( Q), .QN(~Q));
+    unmapped dff/dlatch cell: $_DFF_NN0_
+    unmapped dff/dlatch cell: $_DFF_NN1_
+    unmapped dff/dlatch cell: $_DFF_NP0_
+    unmapped dff/dlatch cell: $_DFF_NP1_
+    \DFFR_X1 _DFF_PN0_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R));
+    \DFFS_X1 _DFF_PN1_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .SN( R));
+    unmapped dff/dlatch cell: $_DFF_PP0_
+    unmapped dff/dlatch cell: $_DFF_PP1_
+    unmapped dff/dlatch cell: $_DFFE_NN_
+    unmapped dff/dlatch cell: $_DFFE_NP_
+    unmapped dff/dlatch cell: $_DFFE_PN_
+    unmapped dff/dlatch cell: $_DFFE_PP_
+    unmapped dff/dlatch cell: $_DFFSR_NNN_
+    unmapped dff/dlatch cell: $_DFFSR_NNP_
+    unmapped dff/dlatch cell: $_DFFSR_NPN_
+    unmapped dff/dlatch cell: $_DFFSR_NPP_
+    \DFFRS_X1 _DFFSR_PNN_ (.CK( C), .D( D), .Q( Q), .QN(~Q), .RN( R), .SN( S));
+    unmapped dff/dlatch cell: $_DFFSR_PNP_
+    unmapped dff/dlatch cell: $_DFFSR_PPN_
+    unmapped dff/dlatch cell: $_DFFSR_PPP_
+    \DLL_X1 _DLATCH_N_ (.D( D), .GN( E), .Q( Q));
+    \DLH_X1 _DLATCH_P_ (.D( D), .G( E), .Q( Q));
+    unmapped dff/dlatch cell: $_DLATCH_NN0_
+    unmapped dff/dlatch cell: $_DLATCH_NN1_
+    unmapped dff/dlatch cell: $_DLATCH_NP0_
+    unmapped dff/dlatch cell: $_DLATCH_NP1_
+    unmapped dff/dlatch cell: $_DLATCH_PN0_
+    unmapped dff/dlatch cell: $_DLATCH_PN1_
+    unmapped dff/dlatch cell: $_DLATCH_PP0_
+    unmapped dff/dlatch cell: $_DLATCH_PP1_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_NPP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PNP_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPN_
+    unmapped dff/dlatch cell: $_DLATCHSR_PPP_
+
+8.1. Executing DFFLEGALIZE pass (convert FFs and LATCHes to types supported by the target).
+<suppressed ~8 debug messages>
+Mapping DFF/DLATCH cells in module `\vdot16_acc_csa_pipe2':
+  mapped 108 $_DFF_P_ cells to \DFF_X1 cells.
+
+9. Executing ABC pass (technology mapping using ABC).
+
+9.1. Summary of detected clock domains:
+  7089 cells in clk={ }, en={ }, arst={ }, srst={ }
+
+9.2. Extracting gate netlist of module `\vdot16_acc_csa_pipe2' to `<abc-temp-dir>/input.blif'..
+ABC: using cached merged SCL: /var/folders/mj/72mx_s4952q95n44c4dxm8h40000gn/T/yosys-liberty-scl-cache-501/yosys_merged_6941c987.scl (1 files)
+No matching clock domain found. Not extracting any FF cells.
+
+9.2.1. Executed ABC.
+Extracted 6981 gates and 7395 wires to a netlist network with 413 inputs and 108 outputs.
+Running ABC script: <abc-temp-dir>/abc.script
+ABC: ======== ABC command line "source <abc-temp-dir>/abc.script"
+ABC: + read_blif <abc-temp-dir>/input.blif
+ABC: + read_scl /var/folders/mj/72mx_s4952q95n44c4dxm8h40000gn/T/yosys-liberty-scl-cache-501/yosys_merged_6941c987.scl
+ABC: Warning: Detected 2 multi-output cells (for example, "FA_X1").
+ABC: + strash
+ABC: + &get -n
+ABC: + &fraig -x
+ABC: + &put
+ABC: + scorr
+ABC: Warning: The network is combinational (run "fraig" or "fraig_sweep").
+ABC: + dc2
+ABC: + dretime
+ABC: + strash
+ABC: + &get -n
+ABC: + &dch -f
+ABC: + &nf
+ABC: + &put
+ABC: + stime -p
+ABC: WireLoad = "none"  Gates =   6282 (  4.2 %)   Cap =  3.7 ff (  0.0 %)   Area =     7298.24 (100.0 %)   Delay =  1066.25 ps  (  0.6 %)
+ABC: Path  0 --      45 : 0    3 pi        A =   0.00  Df =   0.0   -0.0 ps  S =   0.0 ps  Cin =  0.0 ff  Cout =   5.0 ff  Cmax =   0.0 ff  G =    0
+ABC: Path  1 --    1037 : 2    2 XOR2_X1   A =   1.60  Df =  55.4   -0.1 ps  S =  33.4 ps  Cin =  2.3 ff  Cout =   4.2 ff  Cmax =  25.3 ff  G =  174
+ABC: Path  2 --    1038 : 3    2 AOI21_X1  A =   1.06  Df =  96.1  -15.3 ps  S =  33.4 ps  Cin =  1.6 ff  Cout =   4.2 ff  Cmax =  25.3 ff  G =  258
+ABC: Path  3 --    1039 : 2    2 XNOR2_X1  A =   1.60  Df = 151.0  -23.3 ps  S =  28.5 ps  Cin =  2.3 ff  Cout =   3.8 ff  Cmax =  26.0 ff  G =  161
+ABC: Path  4 --    1056 : 2    2 XNOR2_X1  A =   1.60  Df = 195.9  -18.0 ps  S =  27.1 ps  Cin =  2.3 ff  Cout =   3.5 ff  Cmax =  26.0 ff  G =  145
+ABC: Path  5 --    1079 : 2    2 XNOR2_X1  A =   1.60  Df = 248.4  -23.4 ps  S =  29.0 ps  Cin =  2.3 ff  Cout =   4.0 ff  Cmax =  26.0 ff  G =  169
+ABC: Path  6 --    1080 : 3    2 OAI21_X1  A =   1.06  Df = 298.1   -2.4 ps  S =  30.2 ps  Cin =  1.6 ff  Cout =   4.3 ff  Cmax =  26.1 ff  G =  255
+ABC: Path  7 --    1081 : 3    2 AOI21_X1  A =   1.06  Df = 344.2  -23.8 ps  S =  33.0 ps  Cin =  1.6 ff  Cout =   4.1 ff  Cmax =  25.3 ff  G =  259
+ABC: Path  8 --    1082 : 3    2 OAI21_X1  A =   1.06  Df = 372.5   -5.8 ps  S =  30.2 ps  Cin =  1.6 ff  Cout =   4.3 ff  Cmax =  26.1 ff  G =  255
+ABC: Path  9 --    1083 : 3    2 AOI21_X1  A =   1.06  Df = 417.8  -26.3 ps  S =  32.0 ps  Cin =  1.6 ff  Cout =   4.0 ff  Cmax =  25.3 ff  G =  253
+ABC: Path 10 --    1084 : 3    3 OAI21_X1  A =   1.06  Df = 449.5   -3.2 ps  S =  37.9 ps  Cin =  1.6 ff  Cout =   5.9 ff  Cmax =  26.1 ff  G =  354
+ABC: Path 11 --    1087 : 4    2 AOI211_X1 A =   1.33  Df = 510.3  -38.6 ps  S =  48.0 ps  Cin =  1.6 ff  Cout =   3.2 ff  Cmax =  14.5 ff  G =  204
+ABC: Path 12 --    1089 : 6    2 OAI33_X1  A =   1.86  Df = 574.5  -21.5 ps  S =  75.0 ps  Cin =  1.5 ff  Cout =   4.0 ff  Cmax =  11.5 ff  G =  254
+ABC: Path 13 --    1090 : 3    3 AOI21_X1  A =   1.06  Df = 609.3   -1.4 ps  S =  39.2 ps  Cin =  1.6 ff  Cout =   5.5 ff  Cmax =  25.3 ff  G =  340
+ABC: Path 14 --    1108 : 5    3 OAI221_X1 A =   1.60  Df = 669.5  -13.4 ps  S =  54.7 ps  Cin =  1.6 ff  Cout =   5.7 ff  Cmax =  22.2 ff  G =  351
+ABC: Path 15 --    1110 : 4    1 AOI211_X1 A =   1.33  Df = 708.5  -16.7 ps  S =  36.7 ps  Cin =  1.6 ff  Cout =   1.7 ff  Cmax =  14.5 ff  G =  103
+ABC: Path 16 --    1111 : 2   23 NOR2_X1   A =   0.80  Df = 907.9 -134.6 ps  S = 185.1 ps  Cin =  1.6 ff  Cout =  38.3 ff  Cmax =  26.7 ff  G = 2328
+ABC: Path 17 --    1206 : 2    2 XNOR2_X1  A =   1.60  Df =1003.6 -181.5 ps  S =  40.2 ps  Cin =  2.3 ff  Cout =   2.5 ff  Cmax =  26.0 ff  G =  107
+ABC: Path 18 --    1207 : 2    1 AND2_X1   A =   1.06  Df =1049.4 -192.0 ps  S =   8.6 ps  Cin =  0.9 ff  Cout =   1.7 ff  Cmax =  60.6 ff  G =  170
+ABC: Path 19 --    1209 : 3    1 OAI21_X1  A =   1.06  Df =1066.2   -5.5 ps  S =  10.6 ps  Cin =  1.6 ff  Cout =   0.0 ff  Cmax =  26.1 ff  G =    0
+ABC: Start-point = pi44 (\s1_bus [13]).  End-point = po36 ($auto$rtlil.cc:3444:MuxGate$13964).
+ABC: + write_blif <abc-temp-dir>/output.blif
+
+9.2.2. Re-integrating ABC results.
+ABC RESULTS:           AND2_X1 cells:      348
+ABC RESULTS:           AND3_X1 cells:      146
+ABC RESULTS:           AND4_X1 cells:       40
+ABC RESULTS:         AOI211_X1 cells:        9
+ABC RESULTS:          AOI21_X1 cells:      454
+ABC RESULTS:          AOI22_X1 cells:       70
+ABC RESULTS:            INV_X1 cells:      262
+ABC RESULTS:           MUX2_X1 cells:       19
+ABC RESULTS:          NAND2_X1 cells:     1091
+ABC RESULTS:          NAND3_X1 cells:      370
+ABC RESULTS:          NAND4_X1 cells:      198
+ABC RESULTS:           NOR2_X1 cells:      609
+ABC RESULTS:           NOR3_X1 cells:       16
+ABC RESULTS:           NOR4_X1 cells:        2
+ABC RESULTS:         OAI211_X1 cells:       12
+ABC RESULTS:          OAI21_X1 cells:      441
+ABC RESULTS:         OAI221_X1 cells:        1
+ABC RESULTS:          OAI22_X1 cells:       27
+ABC RESULTS:          OAI33_X1 cells:        1
+ABC RESULTS:            OR2_X1 cells:      189
+ABC RESULTS:            OR3_X1 cells:       27
+ABC RESULTS:            OR4_X1 cells:        4
+ABC RESULTS:          XNOR2_X1 cells:     1069
+ABC RESULTS:           XOR2_X1 cells:      877
+ABC RESULTS:        internal signals:     6874
+ABC RESULTS:           input signals:      413
+ABC RESULTS:          output signals:      108
+Removing temp directory.
+Removing global temp directory.
+
+10. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \vdot16_acc_csa_pipe2..
+Removed 0 unused cells and 7093 unused wires.
+<suppressed ~4227 debug messages>
+
+11. Printing statistics.
+
+=== vdot16_acc_csa_pipe2 ===
+
+        +----------Local Count, excluding submodules.
+        |        +-Local Area, excluding submodules.
+        |        |
+     6398        - wires
+     7086        - wire bits
+       20        - public wires
+      697        - public wire bits
+        9        - ports
+      517        - port bits
+     6390 7.79E+03 cells
+      348  370.272   AND2_X1
+      146   194.18   AND3_X1
+       40    63.84   AND4_X1
+        9    11.97   AOI211_X1
+      454  483.056   AOI21_X1
+       70     93.1   AOI22_X1
+      108  488.376   DFF_X1
+      262  139.384   INV_X1
+       19   35.378   MUX2_X1
+     1091  870.618   NAND2_X1
+      370   393.68   NAND3_X1
+      198   263.34   NAND4_X1
+      609  485.982   NOR2_X1
+       16   17.024   NOR3_X1
+        2     2.66   NOR4_X1
+       12    15.96   OAI211_X1
+      441  469.224   OAI21_X1
+        1    1.596   OAI221_X1
+       27    35.91   OAI22_X1
+        1    1.862   OAI33_X1
+      189  201.096   OR2_X1
+       27    35.91   OR3_X1
+        4    6.384   OR4_X1
+     1069 1.71E+03   XNOR2_X1
+      877  1.4E+03   XOR2_X1
+
+   Chip area for module '\vdot16_acc_csa_pipe2': 7786.618000
+     of which used for sequential elements: 488.376000 (6.27%)
+
+End of script. Logfile hash: 9c3745ddd4, time: 1.30s, user: 0.80s, system: 0.04s, MEM: 73.17 MB peak
+Yosys 0.71+post (git sha1 5628c13240f670b97aaaca3d47940c4afb8ff572, Release, AppleClang clang++ 21.0.0.21000401)
+Time spent: 45% 1x abc (0 sec), 17% 3x read_verilog (0 sec), ...

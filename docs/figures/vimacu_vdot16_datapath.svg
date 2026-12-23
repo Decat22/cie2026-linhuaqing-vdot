@@ -13,7 +13,7 @@
 
   <rect width="1120" height="620" fill="#f8fafc" rx="12"/>
   <text x="560" y="34" text-anchor="middle" font-size="20" font-weight="700" fill="#0f172a">香山昆明湖 V2 VIMacU 融合点积微架构（vdot16_acc_csa_pipe2 · 2-Stage CertainLatency(2)）</text>
-  <text x="560" y="56" text-anchor="middle" font-size="12.5" fill="#475569">统一支持 vdot.vv (8-term) / vdotacc.vv (8-term+acc) / vdot16.vv (16-term) / vdot16acc.vv (16-term+acc) · 112 FFs · NanGate45 1,080.44 ps</text>
+  <text x="560" y="56" text-anchor="middle" font-size="12.5" fill="#475569">统一支持 vdot.vv (8-term) / vdotacc.vv (8-term+acc) / vdot16.vv (16-term) / vdot16acc.vv (16-term+acc) · 109 FFs · NanGate45 1,066.25 ps</text>
 
   <!-- Stage 0 Container -->
   <rect x="210" y="80" width="380" height="440" rx="10" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.8" stroke-dasharray="6,4"/>
@@ -21,7 +21,7 @@
 
   <!-- Stage 1 Container -->
   <rect x="650" y="80" width="430" height="440" rx="10" fill="#f0fdf4" stroke="#86efac" stroke-width="1.8" stroke-dasharray="6,4"/>
-  <text x="865" y="102" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Stage 1 (执行第 2 拍 · 分段 17b CPA + 12b 进位选择)</text>
+  <text x="865" y="102" text-anchor="middle" font-size="14" font-weight="700" fill="#166534">Stage 1 (执行第 2 拍 · 分段 16b CPA + 12b 进位选择)</text>
 
   <!-- Inputs -->
   <g filter="url(#shadow)">
@@ -44,7 +44,7 @@
   <g filter="url(#shadow)">
     <rect x="232" y="120" width="336" height="78" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
     <text x="400" y="144" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">16× 8×8 Baugh-Wooley 部分积阵列</text>
-    <text x="400" y="164" text-anchor="middle" font-size="11.5" fill="#334155">m=0..7: inIsVDot 门控 | m=8..15: inIsVDot &amp;&amp; inIsVDot16</text>
+    <text x="400" y="164" text-anchor="middle" font-size="11.5" fill="#334155">通道 0–7 由 inIsVDot 使能，通道 8–15 由 inIsVDot16 使能</text>
     <text x="400" y="183" text-anchor="middle" font-size="11" fill="#1d4ed8">共享全局偏置 0xFFF81000（8/16 路无需切换 Mux）</text>
 
     <rect x="232" y="218" width="336" height="48" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.4"/>
@@ -52,35 +52,35 @@
     <text x="400" y="257" text-anchor="middle" font-size="11" fill="#475569">old_vd[31:20] (12-bit) 旁路直通至流水寄存器</text>
 
     <rect x="232" y="286" width="336" height="106" rx="8" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
-    <text x="400" y="312" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">TDM 延时平衡 Dadda 进位保留树 (Cut@4)</text>
-    <text x="400" y="334" text-anchor="middle" font-size="12" fill="#1e293b">9 步压缩序列: 94 → 63 → 42 → 28 → 19 → 13 → 9 → 6 → 4</text>
-    <text x="400" y="354" text-anchor="middle" font-size="11.5" fill="#334155">Stage 0 实例化: 979 FA + 23 HA（列 0..2 已压至 1 bit）</text>
-    <text x="400" y="374" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1d4ed8">输出压缩至 67 bits 进位保留向量（列 0..19）</text>
+    <text x="400" y="312" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">Dadda 进位保留树 · 列高 4</text>
+    <text x="400" y="334" text-anchor="middle" font-size="12" fill="#1e293b">94 → 63 → 42 → 28 → 19 → 13 → 9 → 6 → 4</text>
+    <text x="400" y="354" text-anchor="middle" font-size="11.5" fill="#334155">982 FA + 19 HA · 低 4 列各保留 1 bit</text>
+    <text x="400" y="374" text-anchor="middle" font-size="11.5" font-weight="600" fill="#1d4ed8">输出压缩至 64 bits 进位保留向量（列 0..19）</text>
   </g>
 
   <!-- Pipeline Registers (S0 -> S1) -->
   <g filter="url(#shadow)">
     <rect x="602" y="135" width="36" height="290" rx="6" fill="#f59e0b" stroke="#b45309" stroke-width="1.8"/>
-    <text x="620" y="280" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff" transform="rotate(-90 620 280)">RegEnable (inIsVDot) · 67+12+1 = 80 FFs</text>
+    <text x="620" y="280" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff" transform="rotate(-90 620 280)">RegEnable (inIsVDot) · 64+12+1 = 77 FFs</text>
   </g>
 
   <!-- Stage 1 Blocks -->
   <g filter="url(#shadow)">
     <rect x="670" y="120" width="230" height="72" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.6"/>
     <text x="785" y="144" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">Stage 1 Dadda CSA (3 → 2)</text>
-    <text x="785" y="164" text-anchor="middle" font-size="11.5" fill="#334155">仅 2 步压缩 (29 FA + 3 HA)</text>
-    <text x="785" y="182" text-anchor="middle" font-size="11" fill="#15803d">产出列 3..19 双行 + c_csa (col 20)</text>
+    <text x="785" y="164" text-anchor="middle" font-size="11.5" fill="#334155">2 步压缩 · 27 FA + 3 HA</text>
+    <text x="785" y="182" text-anchor="middle" font-size="11" fill="#15803d">产出列 4..19 双行 + c_csa (col 20)</text>
 
     <rect x="670" y="212" width="230" height="74" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="1.8"/>
-    <text x="785" y="236" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532d">17-bit Sklansky 并行前缀 CPA</text>
-    <text x="785" y="256" text-anchor="middle" font-size="11.5" fill="#1e293b">列 3..19 求和 (5 级前缀)</text>
-    <text x="785" y="274" text-anchor="middle" font-size="11" fill="#15803d">产出 sum[19:3] 与进位 c_cpa</text>
+    <text x="785" y="236" text-anchor="middle" font-size="13.5" font-weight="700" fill="#14532d">16-bit Sklansky 并行前缀 CPA</text>
+    <text x="785" y="256" text-anchor="middle" font-size="11.5" fill="#1e293b">列 4..19 求和 (4 级前缀)</text>
+    <text x="785" y="274" text-anchor="middle" font-size="11" fill="#15803d">产出 sum[19:4] 与进位 c_cpa</text>
 
     <rect x="670" y="306" width="230" height="86" rx="8" fill="#ffffff" stroke="#16a34a" stroke-width="1.6"/>
     <text x="785" y="330" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">12-bit {-1, 0, +1} 并行进位选择</text>
     <text x="785" y="350" text-anchor="middle" font-size="11.5" fill="#334155">预计算 acc_hi - 1 与 acc_hi + 1</text>
-    <text x="785" y="368" text-anchor="middle" font-size="11.5" fill="#334155">由 (c_csa, c_cpa) 1 级 Mux 选通</text>
-    <text x="785" y="384" text-anchor="middle" font-size="10.5" fill="#15803d">消除高 12 列 HA 涟漪与 29b 扇出脊柱</text>
+    <text x="785" y="368" text-anchor="middle" font-size="11.5" fill="#334155">c_csa 预选高位候选值</text>
+    <text x="785" y="384" text-anchor="middle" font-size="10.5" fill="#15803d">c_cpa 仅经过一级 MUX2</text>
 
     <rect x="926" y="212" width="134" height="106" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
     <text x="993" y="242" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">sum32_s2</text>
@@ -97,8 +97,8 @@
   <!-- Arrows -->
   <line x1="178" y1="154" x2="230" y2="154" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
   <line x1="178" y1="242" x2="230" y2="242" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
-  <line x1="400" y1="198" x2="400" y2="284" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
-  <line x1="400" y1="266" x2="400" y2="284" stroke="#334155" stroke-width="1.8"/>
+  <line x1="400" y1="198" x2="400" y2="216" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <line x1="400" y1="266" x2="400" y2="284" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <line x1="568" y1="339" x2="600" y2="339" stroke="#1d4ed8" stroke-width="2" marker-end="url(#arrow-blue)"/>
   <line x1="568" y1="242" x2="600" y2="242" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <line x1="638" y1="156" x2="668" y2="156" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
@@ -106,11 +106,12 @@
   <line x1="785" y1="192" x2="785" y2="210" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="785" y1="286" x2="785" y2="304" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="900" y1="265" x2="924" y2="265" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
+  <path d="M900 350 H914 V302 H924" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow)"/>
   <line x1="993" y1="318" x2="993" y2="423" stroke="#334155" stroke-width="2" marker-end="url(#arrow)"/>
   <line x1="178" y1="462" x2="924" y2="462" stroke="#991b1b" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
 
   <!-- Footer Summary -->
   <rect x="28" y="538" width="1052" height="62" rx="8" fill="#0f172a"/>
-  <text x="554" y="563" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">PPA 实测对比（NanGate 45nm）：vdot16_acc_csa_pipe2 = 7,826.78 µm² · 112 FFs · 1,080.44 ps (925.5 MHz)</text>
-  <text x="554" y="585" text-anchor="middle" font-size="12" fill="#94a3b8">对比现行 8-term vdot_acc_csa_pipe2 (4,271.96 µm² · 133 FFs · 1,195.66 ps)：关键路径缩短 115.22 ps (-9.6%)，吞吐翻倍且 100% 消除 vslidedown.vi</text>
+  <text x="554" y="563" text-anchor="middle" font-size="13" font-weight="700" fill="#f8fafc">NanGate45 综合估算 · vdot16_acc_csa_pipe2 · 7,786.62 µm² · RTL 109 FFs · 1,066.25 ps (937.9 MHz)</text>
+  <text x="554" y="585" text-anchor="middle" font-size="12" fill="#94a3b8">8 项累加版 vdot_acc_csa_pipe2 · 4,271.96 µm² · 1,195.66 ps　面积变化 +82.3%　关键路径变化 -10.8%</text>
 </svg>

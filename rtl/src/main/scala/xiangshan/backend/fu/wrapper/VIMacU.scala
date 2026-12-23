@@ -69,7 +69,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   // CIE2026 unified vdot.vv / vdotacc.vv / vdot16.vv / vdot16acc.vv datapath:
   //   2-Stage Fused Baugh-Wooley + Cut@4 Delay-Balanced (TDM) Dadda
   //   Carry-Save Tree (with direct oldVd[31:0] CSA injection)
-  //   + Split 17-bit Sklansky CPA + 12-bit {-1, 0, +1} Carry-Select
+  //   + Split 16-bit Sklansky CPA + 12-bit {-1, 0, +1} Carry-Select
   //
   // Architectural semantics for VLEN = 128, SEW = 8:
   //   vdot.vv / vdotacc.vv     (LMUL in {m1, mf2}, vl >= 8) : 8-term  INT8 dot
@@ -82,9 +82,9 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   //      into one unified 32-bit Baugh-Wooley CSA array (global constant
   //      0xFFF81000 = 2^32 - 2^19 + 2^12), shared across 8-term & 16-term
   //      modes without extra bias muxes (gated upper 8 lanes emit 8*32512).
-  //   2. Stage 0 compresses cols 0..19 down to height <= 4 (112 total FFs);
-  //      Stage 1 runs 2 Dadda steps (3 -> 2) on cols 0..19, a 17-bit Sklansky
-  //      CPA on cols 3..19, and a parallel 12-bit {-1,0,+1} carry-select on
+  //   2. Stage 0 compresses cols 0..19 down to height <= 4 (109 total FFs);
+  //      Stage 1 runs 2 Dadda steps (3 -> 2) on cols 0..19, a 16-bit Sklansky
+  //      CPA on cols 4..19, and a parallel 12-bit {-1,0,+1} carry-select on
   //      acc_hi[31:20] (eliminating the 14-col upper HA ripple).
   //   3. Bidirectional operand isolation & clock gating: gates both vs1 & vs2
   //      inputs to unused vdot lanes and isolates VIMac64b split inputs when
@@ -102,11 +102,11 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   private val s1IsVDot    = RegNext(inIsVDot, false.B)
 
   private val vdotA = (0 until vdotTerms).map { m =>
-    val laneEn = if (m < 8) inIsVDot else (inIsVDot && inIsVDot16)
+    val laneEn = if (m < 8) inIsVDot else inIsVDot16
     Mux(laneEn, vs1(8 * m + 7, 8 * m), 0.U(8.W))
   }
   private val vdotB = (0 until vdotTerms).map { m =>
-    val laneEn = if (m < 8) inIsVDot else (inIsVDot && inIsVDot16)
+    val laneEn = if (m < 8) inIsVDot else inIsVDot16
     Mux(laneEn, vs2(8 * m + 7, 8 * m), 0.U(8.W))
   }
   private val vdotAccIn = Mux(inIsVDotAcc, oldVd(31, 0), 0.U(32.W))
@@ -191,7 +191,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   private val vdotMaxH0 = vdotS0Init.map(_.length).max
   private val vdotS0Sched = vdotDaddaBase.filter(h => h >= 4 && h < vdotMaxH0)
   private val vdotS0Cols = vdotS0Sched.zipWithIndex.foldLeft(vdotS0Init.map(_.toSeq)) {
-    case (cols, (th, idx)) => vdotDaddaStep(cols, vdotS0Width, th, math.min(idx, 3))
+    case (cols, (th, idx)) => vdotDaddaStep(cols, vdotS0Width, th, math.min(idx, 4))
   }
   require(vdotS0Cols(vdotSplitCol).isEmpty, s"Stage 0 spilled into split col $vdotSplitCol")
 
@@ -211,20 +211,23 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   }
 
   private val vdotS1Cols = Seq(3, 2).foldLeft(vdotS1Init.map(_.toSeq)) {
-    case (cols, th) => vdotDaddaStep(cols, vdotS1Width, th, if (th == 2) 3 else 0)
+    case (cols, th) => vdotDaddaStep(cols, vdotS1Width, th, if (th == 2) 4 else 0)
   }
   require(vdotS1Cols(vdotSplitCol).length <= 1, s"Stage 1 generated ${vdotS1Cols(vdotSplitCol).length} carries into split col")
   private val vdotCarryCsa = if (vdotS1Cols(vdotSplitCol).nonEmpty) vdotS1Cols(vdotSplitCol)(0)._1 else false.B
 
-  // Columns 0..2 are already single-bit final sums; run 17-bit Sklansky prefix CPA on columns 3..19
-  private val vdotCpaStart = 3
+  // Columns 0..3 are already single-bit final sums; run 16-bit Sklansky prefix CPA on columns 4..19
+  private val vdotCpaStart = 4
   private val vdotCpaWidth = vdotSplitCol - vdotCpaStart
+  private val vdotCpaSteps = log2Ceil(vdotCpaWidth)
+  require((0 until vdotCpaStart).forall(w => vdotS1Cols(w).length == 1))
+  require((vdotCpaStart until vdotSplitCol).forall(w => vdotS1Cols(w).length <= 2))
   private val vdotX = (vdotCpaStart until vdotSplitCol).map(w => if (vdotS1Cols(w).nonEmpty) vdotS1Cols(w)(0)._1 else false.B)
   private val vdotY = (vdotCpaStart until vdotSplitCol).map(w => if (vdotS1Cols(w).length >= 2) vdotS1Cols(w)(1)._1 else false.B)
 
   private val vdotP0 = (0 until vdotCpaWidth).map(i => vdotX(i) ^ vdotY(i))
   private val vdotG0 = (0 until vdotCpaWidth).map(i => vdotX(i) & vdotY(i))
-  private val (_, vdotGFinal) = (0 until 5).foldLeft((vdotP0, vdotG0)) {
+  private val (_, vdotGFinal) = (0 until vdotCpaSteps).foldLeft((vdotP0, vdotG0)) {
     case ((pCur, gCur), step) =>
       val half = 1 << step
       val block = half << 1
@@ -235,7 +238,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
         if (loIdx < vdotCpaWidth) {
           for (hiIdx <- (base + half) until math.min(base + block, vdotCpaWidth)) {
             gNext(hiIdx) = gCur(hiIdx) | (pCur(hiIdx) & gCur(loIdx))
-            if (step < 4) {
+            if (step < vdotCpaSteps - 1) {
               pNext(hiIdx) = pCur(hiIdx) & pCur(loIdx)
             }
           }
@@ -249,7 +252,9 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   private val vdotCarryCpa = vdotGFinal(vdotCpaWidth - 1)
   private val vdotAccHiM1  = vdotAccHiS1 - 1.U(vdotAccHiWidth.W)
   private val vdotAccHiP1  = vdotAccHiS1 + 1.U(vdotAccHiWidth.W)
-  private val vdotSumHi    = Mux(vdotCarryCsa ^ vdotCarryCpa, vdotAccHiS1, Mux(vdotCarryCpa, vdotAccHiP1, vdotAccHiM1))
+  private val vdotHiIfCpa0 = Mux(vdotCarryCsa, vdotAccHiS1, vdotAccHiM1)
+  private val vdotHiIfCpa1 = Mux(vdotCarryCsa, vdotAccHiP1, vdotAccHiS1)
+  private val vdotSumHi    = Mux(vdotCarryCpa, vdotHiIfCpa1, vdotHiIfCpa0)
   private val vdotSum32S1  = Cat(vdotSumHi, Cat((vdotLowBits ++ vdotHighBits).reverse))
   private val vdotSum32S2  = RegEnable(vdotSum32S1, s1IsVDot)
 
@@ -293,7 +298,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
 
   vimacs.zipWithIndex.foreach {
     case (mod, i) =>
-      mod.io.fire        := io.in.valid && !inIsVDot
+      mod.io.fire        := macInEn
       mod.io.info.vm     := vm
       mod.io.info.ma     := vma
       mod.io.info.ta     := vta
@@ -318,6 +323,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   /**
     * [[mgu]]'s in connection
     */
+  private val outIsVDot = VDotType.isVDot(outCtrl.fuOpType)
   private val outVd = Cat(vimacs.reverse.map(_.io.vd))
   private val outFormat = VimacType.getFormat(outCtrl.fuOpType)
   private val outWiden = outFormat === VimacType.FMT.VVW
@@ -331,7 +337,7 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   mgu.io.in.info.ma := outVecCtrl.vma
   mgu.io.in.info.vl := outVl
   mgu.io.in.info.vlmul := outVecCtrl.vlmul
-  mgu.io.in.info.valid := io.out.valid
+  mgu.io.in.info.valid := io.out.valid && !outIsVDot
   mgu.io.in.info.vstart := outVecCtrl.vstart
   mgu.io.in.info.eew := outEew
   mgu.io.in.info.vsew := outVecCtrl.vsew
@@ -345,7 +351,6 @@ class VIMacU(cfg: FuConfig)(implicit p: Parameters) extends VecPipedFuncUnit(cfg
   // Dynamic legality contract (vill, vstart != 0, vm == 0, reg misalignment caught at Decode):
   //   8-term  (vdot.vv / vdotacc.vv)     : SEW == e8, LMUL in {m1, mf2}, vl >= 8
   //   16-term (vdot16.vv / vdot16acc.vv) : SEW == e8, LMUL == m1,        vl >= 16
-  private val outIsVDot = VDotType.isVDot(outCtrl.fuOpType)
   private val outIsVDot16 = VDotType.isVDot16(outCtrl.fuOpType)
   private val outVDotLmulLegal = Mux(
     outIsVDot16,

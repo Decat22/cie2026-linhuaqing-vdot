@@ -39,8 +39,8 @@ typedef enum {
 } BackendKind;
 
 /* KV-Cache per run */
-static int8_t k_cache[N_LAYERS][MAX_SEQ][D_MODEL]    __attribute__((aligned(16)));
-static int8_t v_cache[N_LAYERS][MAX_SEQ][D_MODEL]    __attribute__((aligned(16)));
+static int8_t k_cache[N_LAYERS][MAX_SEQ][D_MODEL]    __attribute__((aligned(64)));
+static int8_t v_cache[N_LAYERS][MAX_SEQ][D_MODEL]    __attribute__((aligned(64)));
 
 static inline uint64_t read_mcycle(void) {
     uint64_t v;
@@ -154,7 +154,7 @@ static void rmsnorm_quant_i8(BackendKind kind, const int16_t *x, const int8_t *w
     uint32_t rms = isqrt_u32(mean_sq);
     if (kind != BACKEND_SCALAR) {
         int shift = scale_shift(rms);
-        cie_scale64(x, weight, out, scale_multiplier(rms, shift), shift);
+        cie_scale64_raw(x, weight, out, scale_multiplier(rms, shift), shift);
         return;
     }
     int64_t inv_rms = row_reciprocal(rms);
@@ -198,10 +198,10 @@ static const int8_t *attention_context(BackendKind kind, int l, int pos,
                                        const int8_t *x_norm, int32_t *proj_buf,
                                        int8_t *ctx_vec) {
     if (pos == 0) return v_cache[l][0];
-    int8_t q_vec[D_MODEL] __attribute__((aligned(16)));
+    int8_t q_vec[D_MODEL] __attribute__((aligned(64)));
 #if defined(USE_VDOT16) && USE_VDOT16
     if (kind == BACKEND_VDOTACC) {
-        cie_project64_quant_v16(&w_q[l][0][0], x_norm, q_vec, D_MODEL);
+        cie_project64_quant_v16_raw(&w_q[l][0][0], x_norm, q_vec, D_MODEL);
     } else
 #endif
     {
@@ -227,38 +227,43 @@ static const int8_t *attention_context(BackendKind kind, int l, int pos,
         batched = 1;
     }
 #endif
-    for (int h = 0; h < N_HEADS; h++) {
-        const int8_t *qh = &q_vec[h * HEAD_DIM];
-        int32_t scores[MAX_SEQ];
-        int32_t max_s = -2147483647;
-        for (int t = 0; t <= pos; t++) {
-            const int8_t *kh = &k_cache[l][t][h * HEAD_DIM];
-            int32_t dot = batched
-                ? proj_buf[t * N_HEADS + h] : dispatch_dot16(kind, qh, kh);
-            int32_t s = dot >> 5;
-            scores[t] = s;
-            if (s > max_s) max_s = s;
+    int32_t max_score[N_HEADS] = {INT32_MIN, INT32_MIN, INT32_MIN, INT32_MIN};
+    for (int t = 0; t <= pos; ++t) {
+        for (int h = 0; h < N_HEADS; ++h) {
+            int i = t * N_HEADS + h;
+            int32_t score = batched ? proj_buf[i] :
+                dispatch_dot16(kind, q_vec + h * HEAD_DIM, &k_cache[l][t][h * HEAD_DIM]);
+            proj_buf[i] = score >> 5;
+            if (proj_buf[i] > max_score[h]) max_score[h] = proj_buf[i];
         }
-        uint32_t weights[MAX_SEQ];
-        uint32_t w_sum = 0;
-        for (int t = 0; t <= pos; t++) {
-            weights[t] = exp_approx_q8(scores[t] - max_s);
-            w_sum += weights[t];
+    }
+    uint32_t flat_weights[MAX_SEQ * N_HEADS] __attribute__((aligned(64)));
+    uint32_t totals[N_HEADS] = {0};
+    for (int t = 0; t <= pos; ++t) {
+        for (int h = 0; h < N_HEADS; ++h) {
+            int i = t * N_HEADS + h;
+            flat_weights[i] = exp_approx_q8(proj_buf[i] - max_score[h]);
+            totals[h] += flat_weights[i];
         }
-        if (kind != BACKEND_SCALAR) {
-            _Static_assert(MAX_SEQ <= 8, "attention weight sum bound");
-            mix_head(&v_cache[l][0][h*HEAD_DIM], weights, pos+1,
-                     ctx_vec+h*HEAD_DIM, w_sum);
-            continue;
-        }
-        int64_t inv_sum = row_reciprocal(w_sum);
+    }
+    int32_t head_multipliers[N_HEADS];
+    for (int h = 0; h < N_HEADS; ++h) {
+        head_multipliers[h] = scale_multiplier(totals[h], 38);
+        if (kind != BACKEND_SCALAR) continue;
+        int64_t inv_sum = head_multipliers[h];
         for (int d = 0; d < HEAD_DIM; d++) {
             int32_t acc_v = 0;
             for (int t = 0; t <= pos; t++) {
-                acc_v += (int32_t)weights[t] * (int32_t)v_cache[l][t][h * HEAD_DIM + d];
+                acc_v += (int32_t)flat_weights[t * N_HEADS + h] *
+                         (int32_t)v_cache[l][t][h * HEAD_DIM + d];
             }
             ctx_vec[h * HEAD_DIM + d] = clamp_i8(row_quotient(acc_v, inv_sum));
         }
+    }
+    if (kind != BACKEND_SCALAR) {
+        _Static_assert(MAX_SEQ <= 8, "attention weight sum bound");
+        cie_mix64(&v_cache[l][0][0], flat_weights, pos + 1, ctx_vec,
+                  head_multipliers);
     }
     return ctx_vec;
 }
@@ -267,12 +272,15 @@ static const int8_t *attention_context(BackendKind kind, int l, int pos,
 static int forward_llama_step(
     BackendKind kind, int token_id, int pos, int32_t *out_logits
 ) {
-    int16_t x_res[D_MODEL]       __attribute__((aligned(16)));
-    int8_t  x_norm[D_MODEL]      __attribute__((aligned(16)));
-    int32_t proj_buf[D_FF]       __attribute__((aligned(16)));
-    int32_t up_buf[D_FF]         __attribute__((aligned(16)));
-    int8_t  ctx_vec[D_MODEL]     __attribute__((aligned(16)));
-    int8_t  ffn_hid[D_FF]        __attribute__((aligned(16)));
+    unsigned long saved_vcsr;
+    /* Raw VDOT16 FFN entry points assume the caller-selected RDN mode. */
+    __asm__ volatile ("csrrwi %0, vcsr, 4" : "=r"(saved_vcsr) :: "memory");
+    int16_t x_res[D_MODEL]       __attribute__((aligned(64)));
+    int8_t  x_norm[D_MODEL]      __attribute__((aligned(64)));
+    int32_t proj_buf[D_FF]       __attribute__((aligned(64)));
+    int32_t up_buf[D_FF]         __attribute__((aligned(64)));
+    int8_t  ctx_vec[D_MODEL]     __attribute__((aligned(64)));
+    int8_t  ffn_hid[D_FF]        __attribute__((aligned(64)));
 
     if (kind != BACKEND_SCALAR) {
         cie_emb_add64(tok_emb[token_id], pos_emb[pos], x_res);
@@ -289,8 +297,8 @@ static int forward_llama_step(
         /* 2. Populate the KV cache before reading the causal prefix. */
 #if defined(USE_VDOT16) && USE_VDOT16
         if (kind == BACKEND_VDOTACC) {
-            cie_project64_quant_v16(&w_k[l][0][0], x_norm, k_cache[l][pos], D_MODEL);
-            cie_project64_quant_v16(&w_v[l][0][0], x_norm, v_cache[l][pos], D_MODEL);
+            cie_project64_quant_v16_raw(&w_k[l][0][0], x_norm, k_cache[l][pos], D_MODEL);
+            cie_project64_quant_v16_raw(&w_v[l][0][0], x_norm, v_cache[l][pos], D_MODEL);
         } else
 #endif
         {
@@ -306,7 +314,7 @@ static int forward_llama_step(
         /* 4. Attention Output Projection W_o (64x64 GEMV) + Residual */
 #if defined(USE_VDOT16) && USE_VDOT16
         if (kind == BACKEND_VDOTACC) {
-            cie_project64_res_v16(&w_o[l][0][0], context, x_res, D_MODEL);
+            cie_project64_res_v16_raw(&w_o[l][0][0], context, x_res, D_MODEL);
         } else
 #endif
         {
@@ -320,8 +328,8 @@ static int forward_llama_step(
         /* 6. SwiGLU / ReLU-Gated FFN: W_gate (128x64), W_up (128x64), W_down (64x128) */
 #if defined(USE_VDOT16) && USE_VDOT16
         if (kind == BACKEND_VDOTACC) {
-            cie_ffn_gate_up_v16(&w_gate[l][0][0], &w_up[l][0][0], x_norm, ffn_hid, D_FF);
-            cie_reuse128_res_v16(&w_down[l][0][0], ffn_hid, x_res, D_MODEL);
+            cie_ffn_gate_up_v16_raw(&w_gate[l][0][0], &w_up[l][0][0], x_norm, ffn_hid, D_FF);
+            cie_reuse128_res_v16_raw(&w_down[l][0][0], ffn_hid, x_res, D_MODEL);
         } else
 #endif
         {
@@ -355,6 +363,7 @@ static int forward_llama_step(
             best_tok = v;
         }
     }
+    __asm__ volatile ("csrw vcsr, %0" :: "r"(saved_vcsr) : "memory");
     return best_tok;
 }
 
@@ -369,7 +378,7 @@ int main(void) {
     int backend = selector[7] - '0';
     if (backend < BACKEND_SCALAR || backend > BACKEND_VDOTACC) return 1;
     int tokens[GEN_STEPS], token = 5;
-    int32_t logits[GEN_STEPS][VOCAB_SIZE] __attribute__((aligned(16)));
+    int32_t logits[GEN_STEPS][VOCAB_SIZE] __attribute__((aligned(64)));
     printf("MODEL_BEGIN %d\n", backend);
     uint64_t c = read_mcycle(), i = read_minstret();
     for (int step = 0; step < GEN_STEPS; step++) {

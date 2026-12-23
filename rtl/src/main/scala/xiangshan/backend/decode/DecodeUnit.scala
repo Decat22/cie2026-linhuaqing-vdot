@@ -880,6 +880,11 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
   private val isAmocasQ = FuType.FuTypeOrR(decodedInst.fuType, FuType.mou) && decodedInst.fuOpType === LSUOpType.amocas_q
   private val isAmocasQIllegal = isAmocasQ && (inst.RD(0) === 1.U || inst.RS2(0) === 1.U)
 
+  private val isCustomVDot =
+    (VecDecoder.VDOT_VV === inst.ALL) || (VecDecoder.VDOTACC_VV === inst.ALL) ||
+    (VecDecoder.VDOT16_VV === inst.ALL) || (VecDecoder.VDOT16ACC_VV === inst.ALL)
+  private val vstartIsNotZero = io.enq.vstart =/= 0.U
+
   private val exceptionII =
     decodedInst.selImm === SelImm.INVALID_INSTR ||
     io.fromCSR.illegalInst.sfenceVMA  && FuType.FuTypeOrR(decodedInst.fuType, FuType.fence) && decodedInst.fuOpType === FenceOpType.sfence  ||
@@ -903,7 +908,8 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
     (io.fromCSR.illegalInst.cboCF || !HasCMO.B) && (isCboClean || isCboFlush) ||
     (io.fromCSR.illegalInst.cboI  || !HasCMO.B) && isCboInval ||
     isAes64ks1iIllegal ||
-    isAmocasQIllegal
+    isAmocasQIllegal ||
+    (isCustomVDot && vstartIsNotZero)
 
   private val exceptionVI =
     io.fromCSR.virtualInst.sfenceVMA  && FuType.FuTypeOrR(decodedInst.fuType, FuType.fence) && decodedInst.fuOpType === FenceOpType.sfence ||
@@ -1052,7 +1058,6 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
   val isWritePartVd = decodedInst.uopSplitType === UopSplitType.VEC_VRED || decodedInst.uopSplitType === UopSplitType.VEC_0XV || decodedInst.uopSplitType === UopSplitType.VEC_VWW
   val isVma = vmaInsts.map(_ === inst.ALL).reduce(_ || _)
   val emulIsFrac = Cat(~decodedInst.vpu.vlmul(2), decodedInst.vpu.vlmul(1, 0)) +& decodedInst.vpu.veew < 4.U +& decodedInst.vpu.vsew
-  val vstartIsNotZero = io.enq.vstart =/= 0.U
   decodedInst.vpu.isNarrow := isNarrow
   decodedInst.vpu.isDstMask := isDstMask
   decodedInst.vpu.isOpMask := isOpMask
@@ -1072,9 +1077,7 @@ class DecodeUnit(implicit p: Parameters) extends XSModule with DecodeUnitConstan
   decodedInst.srcType(4) := SrcType.vp // vconfig
 
   val uopInfoGen = Module(new UopInfoGen)
-  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith ||
-    (VecDecoder.VDOT_VV === inst.ALL) || (VecDecoder.VDOTACC_VV === inst.ALL) ||
-    (VecDecoder.VDOT16_VV === inst.ALL) || (VecDecoder.VDOT16ACC_VV === inst.ALL)
+  uopInfoGen.io.in.preInfo.isVecArith := inst.isVecArith || isCustomVDot
   uopInfoGen.io.in.preInfo.isVecMem := inst.isVecStore || inst.isVecLoad
   uopInfoGen.io.in.preInfo.isAmoCAS := inst.isAMOCAS
 

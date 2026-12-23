@@ -1984,16 +1984,11 @@ module vdot_acc_csa_pipe2_opt (
     reg [62:0] s1_bus;
     reg [12:0] acc_hi_s1;
     always @(posedge clk) begin
-        if (!rst_n) begin
-            s1_is_vdot <= 1'b0;
-            s1_bus     <= 63'b0;
-            acc_hi_s1  <= 13'b0;
-        end else begin
-            s1_is_vdot <= in_is_vdot;
-            if (in_is_vdot) begin
-                s1_bus    <= { acc_in[18], 1'b1, acc_in[17], n_1953, n_1876, n_1952, n_1950, n_1947, n_1949, n_1946, n_1944, n_1941, n_1943, n_1940, n_1938, n_1935, n_1937, n_1934, n_1932, n_1929, n_1931, n_1928, n_1926, n_1923, n_1925, n_1922, n_1920, n_1917, n_1919, n_1916, n_1914, n_1911, n_1913, n_1910, n_1908, n_1905, n_1907, n_1904, n_1902, n_1899, n_1901, n_1898, n_1896, n_1893, n_1895, n_1892, n_1890, n_1887, n_1889, n_1886, n_1884, n_1882, n_1638, n_1883, n_1881, n_1879, n_1763, n_1768, n_1629, n_1878, n_1762, n_1396, n_712 };
-                acc_hi_s1 <= acc_in[31:19];
-            end
+        if (!rst_n) s1_is_vdot <= 1'b0;
+        else s1_is_vdot <= in_is_vdot;
+        if (in_is_vdot) begin
+            s1_bus    <= { acc_in[18], 1'b1, acc_in[17], n_1953, n_1876, n_1952, n_1950, n_1947, n_1949, n_1946, n_1944, n_1941, n_1943, n_1940, n_1938, n_1935, n_1937, n_1934, n_1932, n_1929, n_1931, n_1928, n_1926, n_1923, n_1925, n_1922, n_1920, n_1917, n_1919, n_1916, n_1914, n_1911, n_1913, n_1910, n_1908, n_1905, n_1907, n_1904, n_1902, n_1899, n_1901, n_1898, n_1896, n_1893, n_1895, n_1892, n_1890, n_1887, n_1889, n_1886, n_1884, n_1882, n_1638, n_1883, n_1881, n_1879, n_1763, n_1768, n_1629, n_1878, n_1762, n_1396, n_712 };
+            acc_hi_s1 <= acc_in[31:19];
         end
     end
     wire n_1954 = s1_bus[3] ^ s1_bus[4];
@@ -2190,12 +2185,13 @@ module vdot_acc_csa_pipe2_opt (
     wire [12:0] hi_p1 = acc_hi_s1 + {12'b0, 1'b1};
     wire c_csa_w = n_2040;
     wire c_cpa_w = n_2128;
-    wire [12:0] sum_hi = (c_csa_w ^ c_cpa_w) ? acc_hi_s1 : (c_cpa_w ? hi_p1 : hi_m1);
+    wire [12:0] hi_if_cpa0 = c_csa_w ? acc_hi_s1 : hi_m1;
+    wire [12:0] hi_if_cpa1 = c_csa_w ? hi_p1 : acc_hi_s1;
+    wire [12:0] sum_hi = c_cpa_w ? hi_if_cpa1 : hi_if_cpa0;
     wire [31:0] sum32 = { sum_hi, n_2143, n_2142, n_2141, n_2140, n_2139, n_2138, n_2137, n_2136, n_2135, n_2134, n_2133, n_2132, n_2131, n_2130, n_2129, n_2041, s1_bus[2], s1_bus[1], s1_bus[0] };
     reg [31:0] sum32_s2;
     always @(posedge clk) begin
-        if (!rst_n) sum32_s2 <= 32'b0;
-        else if (s1_is_vdot) sum32_s2 <= sum32;
+        if (s1_is_vdot) sum32_s2 <= sum32;
     end
     assign vd = { 96'b0, sum32_s2 };
 endmodule
