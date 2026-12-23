@@ -97,10 +97,6 @@ def main():
         print("  可能原因：链未被真正闭合，或 vadd 与 vdot 延迟相同")
         print("  检查 latency.S 中 probe B 是否每次迭代都写 v8 并被下次 vdot 读")
 
-    print()
-    print("对照 Phase3.3（吞吐，不同维度，不可互换）：")
-    print("  THROUGHPUT_SPEEDUP=4.7695")
-
     # 一致性检查：vdot 的 FST 实测 FU 内部延迟是 2 cycles。
     # 依赖链延迟会大于 2（含写回+旁路+发射），所以这里只做方向性提示。
     print()

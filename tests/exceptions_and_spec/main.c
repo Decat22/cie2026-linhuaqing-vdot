@@ -3,7 +3,7 @@
 #include "../../sw/include/xs_vdot.h"
 
 /*
- * CIE2026 Finals — 60-Case Cross-Exception, Architectural-State Preservation
+ * CIE2026 Finals — Cross-Exception, Architectural-State Preservation
  *                  & Out-of-Order Branch-Redirect Speculative Cancellation Suite
  */
 
@@ -212,7 +212,7 @@ static void check_post_trap_legal_recovery(void) {
 
 int main(void) {
     xs_enable_vector();
-    printf("===== CIE2026 Finals 60-Case Exception & Speculative-Flush Suite =====\n");
+    printf("===== CIE2026 Finals Exception & Speculative-Flush Suite =====\n");
 
     /* 1. Illegal SEW sweep: e16, e32 @ {m1, mf2} + e64 @ m1 (note: e64,mf2 sets vill=1 on VLEN=128/ELEN=64!) */
     check_illegal_case("sew_e16_m1_vdot",     MK_VTYPE(SEW_E16, LMUL_M1),  8, 0, 0, 0);
@@ -280,16 +280,16 @@ int main(void) {
     check_illegal_case("masked_vm0_vdot",    MK_VTYPE(SEW_E8, LMUL_M1), 8, 0, 4, 1);
     check_illegal_case("masked_vm0_vdotacc", MK_VTYPE(SEW_E8, LMUL_M1), 8, 0, 5, 1);
 
-    /* 10. Illegal vdot16/vdot16acc cases: LMUL=mf2 & vl=8 < 16 -> Execution EX_II (mtval=0) */
+    /* 8. Illegal vdot16/vdot16acc cases with vl=8 < 16 -> Execution EX_II (mtval=0) */
     check_illegal_case("lmul_mf2_vdot16",    MK_VTYPE(SEW_E8, LMUL_MF2), 8, 0, 8, 0);
     check_illegal_case("lmul_mf2_vdot16acc", MK_VTYPE(SEW_E8, LMUL_MF2), 8, 0, 9, 0);
     check_illegal_case("vl_lt16_vdot16",     MK_VTYPE(SEW_E8, LMUL_M1),  8, 0, 8, 0);
     check_illegal_case("vl_lt16_vdot16acc",  MK_VTYPE(SEW_E8, LMUL_M1),  8, 0, 9, 0);
 
-    /* 8. Post-trap legal execution & 2^32 modular wraparound recovery */
+    /* 9. Post-trap legal execution & 2^32 modular wraparound recovery */
     check_post_trap_legal_recovery();
 
-    /* 9. OoO Branch-Misprediction Speculative Cancellation Stress = 2 cases */
+    /* 10. OoO Branch-Misprediction Speculative Cancellation Stress = 2 cases */
     static const int8_t spec_a[16] __attribute__((aligned(16))) = {
         2, -3, 4, -5, 6, -7, 8, -9, 127, 127, 127, 127, 127, 127, 127, 127
     };

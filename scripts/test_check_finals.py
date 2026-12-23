@@ -5,7 +5,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from check_finals import check
+from check_finals import check, check_exception_counts
 import parse_latency
 from summarize_gemv import summary
 from summarize_random import summary as random_summary
@@ -81,7 +81,19 @@ class VerdictTests(unittest.TestCase):
         for name in ("gemv", "benchmark"):
             check(name, (RESULTS / f"gemv_sweep/{name}_run.log").read_text())
         check("tails", (RESULTS / "gemv_direct/tails_run.log").read_text())
-        check("exceptions_and_spec", (RESULTS / "FINALS_EXCEPTIONS_AND_SPEC.log").read_text())
+
+    def test_exception_suite_includes_vdot16(self):
+        old = (RESULTS / "FINALS_EXCEPTIONS_AND_SPEC.log").read_text()
+        check_exception_counts(old, expected=62)
+        with self.assertRaises(ValueError):
+            check("exceptions_and_spec", old)
+        text = old.replace("_CASES=62", "_CASES=68")
+        check("exceptions_and_spec", text)
+        for key in ("TOTAL_CASES", "PASSED_CASES"):
+            line = key + "=68"
+            for bad in ("", line + "\n" + line, key + "=67", line + "x"):
+                with self.assertRaises(ValueError):
+                    check("exceptions_and_spec", text.replace(line, bad))
 
     def test_incomplete_benchmark(self):
         text = (RESULTS / "gemv_sweep/benchmark_run.log").read_text()

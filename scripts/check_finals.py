@@ -69,6 +69,12 @@ def gemv_samples(text):
     return data
 
 
+def check_exception_counts(text, expected=68):
+    for key in ("TOTAL_CASES", "PASSED_CASES"):
+        if re.findall(rf"^{key}=(.*)$", text, re.M) != [str(expected)]:
+            raise ValueError(f"expected {key}={expected}")
+
+
 def check(name, text):
     if "HIT GOOD TRAP" not in text or re.search(r"HIT BAD TRAP|ABORT|different at pc|_FAIL\b", text):
         raise ValueError("missing good trap or DiffTest failure")
@@ -134,9 +140,7 @@ def check(name, text):
         from parse_latency import samples
         samples(text, require_acc=True)
     if name == "exceptions_and_spec":
-        for key in ("TOTAL_CASES", "PASSED_CASES"):
-            if re.findall(key + r"=(\d+)", text) != ["62"]:
-                raise ValueError(key)
+        check_exception_counts(text)
     if name == "gemv":
         return gemv_samples(text)
     if name in SERIES:
