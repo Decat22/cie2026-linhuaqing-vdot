@@ -36,4 +36,9 @@ case "$target" in
      exit 2 ;;
 esac
 : "${AM_HOME:?请先加载 xs-env 环境}"
-exec make -C "$app" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" "$@"
+source scripts/xs_runtime.sh
+if [[ "$app" == tests/tiny_llm ]]; then
+    XS_MODEL_IMAGE=1
+    set -- MODEL_IMAGE=1 RVV_QK=1 RMS_SUM_PAIR=1 USE_VDOT16=1 "$@"
+fi
+xs_build "$app" Makefile "$@"

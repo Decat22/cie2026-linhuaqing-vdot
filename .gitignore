@@ -39,3 +39,9 @@ my_submission.txt
 tests/results/v2_sim/
 
 tests/results/sim-current
+tests/results/finals_run/
+tests/tiny_llm/model_data.inc
+tests/random/random_cases.h
+tests/random/STEP8B_RANDOM_*
+tests/latency/STEP8A_LATENCY_*
+tests/gemv/STEP9_GEMV_*

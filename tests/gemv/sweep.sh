@@ -6,6 +6,8 @@ mkdir "$out"
 out="$(cd "$out" && pwd)"
 cd "$(dirname "$0")"
 : "${AM_HOME:?}" "${NOOP_HOME:?}" "${NEMU_HOME:?}"
+source ../../scripts/xs_runtime.sh
+xs_find_runtime
 mode=${2:-loads}
 case "$mode" in
     grouped) variants=(m2 m4 m8) ;;
@@ -86,26 +88,33 @@ for variant in "${variants[@]}"; do
     fi
     cp "$base" "$dir/"
     sed "s/^SRCS = .*/SRCS = compare.c $base $src/" Makefile > "$dir/Makefile"
-    make -C "$dir" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" > "$dir/build.log" 2>&1
+    xs_build "$dir" Makefile > "$dir/build.log" 2>&1
 done
 mkdir "$out/edge"
-cp edge.c schedule.S schedule.inc "$out/edge/"
-sed -e 's/^NAME = .*/NAME = gemv-edge/' -e 's/^SRCS = .*/SRCS = edge.c schedule.S/' Makefile > "$out/edge/Makefile"
-make -C "$out/edge" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" > "$out/edge/build.log" 2>&1
+cp edge.c schedule.S schedule.inc vdot16_gemv.S Makefile.edge "$out/edge/"
+xs_build "$out/edge" Makefile.edge > "$out/edge/build.log" 2>&1
+jobs=()
 pids=()
-for variant in "${variants[@]}"; do
+for variant in "${variants[@]}" edge; do
     dir="$out/$variant"
-    "$NOOP_HOME/build/emu" -i "$dir/build/cie2026-vdot-gemv-riscv64-xs.bin" \
-        --ram-size=256MB --no-snapshot --diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so" \
-        > "$dir/run.log" 2>&1 &
-    pids+=("$!")
+    bin="$dir/build/cie2026-vdot-gemv-riscv64-xs.bin"
+    if [[ "$variant" == edge ]]; then bin="$dir/build/gemv-edge-riscv64-xs.bin"; fi
+    if [[ -n "${EMU_T4:-}" ]]; then
+        cycles=35000
+        if [[ "$variant" == edge ]]; then cycles=45000; fi
+        jobs+=("$variant:$cycles=$bin")
+        ln -s "../batch/$variant.log" "$dir/run.log"
+    else
+        xs_difftest "$variant" "$bin" "$dir/run.log" &
+        pids+=("$!")
+    fi
 done
-"$NOOP_HOME/build/emu" -i "$out/edge/build/gemv-edge-riscv64-xs.bin" \
-        --ram-size=256MB --no-snapshot --diff="$NEMU_HOME/build/riscv64-nemu-interpreter-so" \
-        > "$out/edge/run.log" 2>&1 &
-pids+=("$!")
 status=0
-for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+if [[ -n "${EMU_T4:-}" ]]; then
+    python3 "$XS_SCRIPTS/sim_batch.py" --e-cps 360 "$out/batch" "${jobs[@]}" || status=1
+else
+    for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+fi
 grep -q 'EDGE_PASS cases=19' "$out/edge/run.log" && grep -q 'HIT GOOD TRAP' "$out/edge/run.log" || status=1
 python3 summarize_sweep.py "$out" "$mode" || status=1
 exit "$status"
