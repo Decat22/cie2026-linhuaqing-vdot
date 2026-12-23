@@ -174,11 +174,13 @@ def job_details(path, processes, now):
     pidfile = path.with_suffix(".pid")
     try:
         pid = pidfile.read_text().strip()
-        _, mask = processes[pid]
+        exe, mask = processes[pid]
         elapsed = fmt_time(now - pidfile.stat().st_mtime)
     except (FileNotFoundError, KeyError):
         return ""
     group = {"0-3": "P", "4-7": "E", "8-11": "E"}.get(mask, "?")
+    if exe == "emu" and mask.isdecimal() and int(mask) < 14:
+        group = "P" if int(mask) < 4 else "E"
     return f"{group} {mask}  pid={pid}  {elapsed}"
 
 
@@ -421,8 +423,10 @@ def main():
             c1, c2 = res_colors(cpu_tot)
             m1, m2 = res_colors(mem_pct)
             res_rows = [f"{C_SUB}CPU Total{RESET} {grad_bar(cpu_tot, max(8, bar_w - 4), c1, c2)}  {C_SUB}({len(cores)} cores){RESET}"]
-            # Reserve space for three active groups plus the overflow row.
-            core_rows = len(cores) if args.once else max(0, lines_h - 9 - len(hdr) - min(4, max(1, len(stats))))
+            # Give every running worker a row before spending space on CPU bars.
+            workers = sum(s[1] == "RUN " for s in stats)
+            reserve = min(max(4, workers + 1), max(1, len(stats)))
+            core_rows = len(cores) if args.once else max(0, lines_h - 9 - len(hdr) - reserve)
             for i in range(0, min(len(cores), n_cols * core_rows), n_cols):
                 cells = []
                 for name, cp in cores[i:i + n_cols]:

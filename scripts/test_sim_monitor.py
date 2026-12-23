@@ -69,6 +69,10 @@ class MonitorTests(unittest.TestCase):
                 processes = {"101": ("emu_t4", mask)}
                 self.assertEqual(monitor.job_details(job, processes, now),
                                  f"{group} {mask}  pid=101  02:05")
+            for mask, group in [("1", "P"), ("4", "E"), ("11", "E"), ("15", "?")]:
+                processes = {"101": ("emu", mask)}
+                self.assertEqual(monitor.job_details(job, processes, now),
+                                 f"{group} {mask}  pid=101  02:05")
 
     def test_short_terminal_shows_every_worker_including_mixed_masks(self):
         stats = [(f"job{i}", status, monitor.C_BLUE, "starting", 0) for i, status in

@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from unittest.mock import patch
 
@@ -48,6 +49,52 @@ class BatchTests(unittest.TestCase):
             proc.poll.return_value = None
             with self.assertRaises(RuntimeError):
                 batch.migrate(run)
+
+    def test_single_wave_and_fallback(self):
+        jobs = [batch.parse_job(f"j{i}:{n}=x") for i, n in enumerate(range(70, 62, -1))]
+        b = batch.Batch(None, jobs, None, 0, single=Path("emu"), single_max=70)
+        queue = [(job, b) for job in jobs]
+
+        def slots(pending, running=()):
+            assignments = list(batch.e_placements(pending, running))
+            self.assertEqual(len({(j.name, src) for _, (j, src) in assignments}), len(assignments))
+            return [slot for slot, _ in assignments]
+
+        self.assertEqual(slots(queue), list(map(str, range(4, 12))))
+        self.assertEqual(slots(queue[:3]), ["4-7", "8-11"])
+        self.assertEqual(slots(queue[:4]), ["4-7", "8-11"])
+        self.assertEqual(slots(queue[:5]), ["4-7", "8", "9", "10", "11"])
+        self.assertEqual(slots([(batch.parse_job("long:71=x"), b)] + queue),
+                         ["4-7", "8", "9", "10", "11"])
+        other = batch.Batch(None, jobs, None, 0)
+        assigned = list(batch.e_placements(queue[:4] + [(jobs[0], other)], []))
+        self.assertIs(assigned[0][1][1], other)
+        self.assertTrue(all(src is b for _, (_, src) in assigned[1:]))
+        self.assertEqual(slots([(batch.parse_job("long:71=x"), b)] + queue[:4]),
+                         ["4-7", "8", "9", "10", "11"])
+        self.assertEqual(slots(queue, [batch.Active(jobs[0], None, "4-7", 0)]),
+                         ["8", "9", "10", "11"])
+        b.single_max = 0
+        self.assertEqual(slots(queue), ["4-7", "8-11"])
+        b.single_max, b.single = 70, None
+        self.assertEqual(slots(queue), ["4-7", "8-11"])
+
+    def test_single_reservations_and_unknown_jobs(self):
+        b = batch.Batch(None, [], None, 0, single=Path("emu"), single_max=70)
+        j, unknown = batch.parse_job("j:15=x"), batch.parse_job("unknown=x")
+        active = [batch.Active(j, None, "0", 0, b, "4"),
+                  batch.Active(j, None, "7", 0, b, "7"),
+                  batch.Active(j, None, "8-11", 0, b)]
+        self.assertEqual(list(batch.e_placements([(j, b)], active)), [("5", (j, b))])
+        self.assertEqual(list(batch.e_placements([(unknown, b)], active)), [])
+        self.assertIs(batch.next_for_pcore(active, [], 1, 0), active[2])
+        self.assertIsNone(batch.next_for_pcore(active[:2], [], 1, 0))
+        with patch.object(batch, "move") as move:
+            batch.balance_singles(active[:2], restore=False)
+            move.assert_called_once_with(active[1], "1")
+            move.reset_mock()
+            batch.balance_singles(active[:2], restore=True)
+            move.assert_called_once_with(active[0], "4")
 
     def test_exit_and_difftest_required(self):
         job = batch.parse_job("j=x")
@@ -158,6 +205,94 @@ if name != 'd':
             self.assertIn("MOVE b", events)
             self.assertIn("START d", events)
             self.assertEqual((root / "d.verdict").read_text().strip(), "FAIL")
+
+    @unittest.skipUnless(hasattr(os, "pidfd_open") and set(range(12)) <= os.sched_getaffinity(0),
+                         "Linux CPU groups 0-11 required")
+    def test_nine_process_pool_yields_p_cores_to_second_batch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            for name in ("sim_pool", "sim_batch", "check_finals", "start_job"):
+                shutil.copy(Path(batch.__file__).with_name(name + ".py"), scripts)
+            (root / "pgrep").write_text("#!/bin/sh\nexit 1\n")
+            (root / "pgrep").chmod(0o700)
+            for exe in ("emu", "emu_t4"):
+                path = root / exe
+                path.write_text("""#!/usr/bin/env python3
+import os, select, sys
+from pathlib import Path
+name = Path(sys.argv[2]).name
+print("Difftest enabled")
+print(Path(sys.argv[0]).name, sorted(os.sched_getaffinity(0)))
+fd = os.open(name + ".gate", os.O_RDWR)
+with open("ready", "w") as ready:
+    print(name, file=ready)
+assert select.select([fd], [], [], 12)[0] and os.read(fd, 1)
+print("HIT GOOD TRAP")
+""")
+                path.chmod(0o700)
+            env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}",
+                       EMU_T4=str(root / "emu_t4"), EMU_SINGLE=str(root / "emu"),
+                       NEMU_SO=str(root / "pgrep"), XS_SINGLE_MAX="70")
+            short = [f"s{i}" for i in range(8)]
+            os.mkfifo(root / "ready")
+            ready = os.open(root / "ready", os.O_RDWR | os.O_NONBLOCK)
+            gates = {}
+            children = []
+
+            def start(label, names, cycles):
+                for name in names:
+                    (root / name).touch()
+                    gate = root / (name + ".gate")
+                    os.mkfifo(gate)
+                    gates[name] = os.open(gate, os.O_RDWR)
+                p = subprocess.Popen([sys.executable, scripts / "sim_batch.py", label,
+                                      *(f"{name}:{cycles}={name}" for name in names)],
+                                     cwd=root, env=env, stdout=subprocess.PIPE, text=True)
+                children.append(p)
+                found = b""
+                deadline = time.monotonic() + 6
+                while found.count(b"\n") < len(names):
+                    self.assertTrue(select.select([ready], [], [], max(0, deadline - time.monotonic()))[0])
+                    found += os.read(ready, 1024)
+                self.assertEqual(sorted(found.decode().splitlines()), sorted(names))
+                return p
+
+            def cpus(label, name):
+                return os.sched_getaffinity(int((root / label / (name + ".pid")).read_text()))
+
+            def finish(p, names):
+                for name in names:
+                    fd = gates.pop(name)
+                    os.write(fd, b"x")
+                    os.close(fd)
+                result, _ = p.communicate(timeout=6)
+                self.assertEqual(p.returncode, 0, result)
+
+            try:
+                before = start("before", ["large"], 1000)
+                wave = start("wave", short, 70)
+                self.assertEqual(cpus("before", "large"), set(range(4)))
+                self.assertEqual([cpus("wave", name) for name in short], [{i} for i in range(4, 12)])
+                finish(before, ["large"])
+                self.assertEqual([cpus("wave", name) for name in short[:4]], [{i} for i in range(4)])
+                after = start("after", ["larger"], 2000)
+                self.assertEqual(cpus("after", "larger"), set(range(4)))
+                self.assertEqual([cpus("wave", name) for name in short], [{i} for i in range(4, 12)])
+                finish(wave, short)
+                finish(after, ["larger"])
+                self.assertIn("emu_t4 [0, 1, 2, 3]", (root / "after/larger.log").read_text())
+                for i, name in enumerate(short, 4):
+                    self.assertIn(f"emu [{i}]", (root / "wave" / (name + ".log")).read_text())
+            finally:
+                os.close(ready)
+                for fd in gates.values():
+                    os.write(fd, b"x")
+                    os.close(fd)
+                for p in children:
+                    if p.poll() is None:
+                        p.communicate(timeout=15)
 
     @unittest.skipUnless(hasattr(os, "pidfd_open") and set(range(12)) <= os.sched_getaffinity(0),
                          "Linux CPU groups 0-11 required")

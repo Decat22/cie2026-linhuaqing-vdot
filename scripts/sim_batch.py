@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a Fedora emu_t4 batch. Each job is NAME[:ESTIMATED_CYCLES]=IMAGE."""
+"""Run a Fedora DiffTest batch. Each job is NAME[:ESTIMATED_CYCLES]=IMAGE."""
 import argparse
 from dataclasses import dataclass
 import fcntl
@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "tests/results"
 QUEUE = RESULTS / ".sim-pool"
 SLOTS = ("0-3", "4-7", "8-11")
+P_CPUS = tuple(map(str, range(4)))
+E_CPUS = {"4-7": tuple(map(str, range(4, 8))), "8-11": tuple(map(str, range(8, 12)))}
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,8 @@ class Active:
     slot: str
     started: float
     batch: object = None
+    # Single-thread jobs retain a home on E cores during a temporary promotion.
+    home: str = ""
 
 
 def parse_job(spec):
@@ -56,7 +60,7 @@ def next_for_pcore(active, queued, now, e_cps):
 
     if any(run.slot == SLOTS[0] for run in active):
         return None
-    best = max(active, key=remaining, default=None)
+    best = max((r for r in active if not r.home), key=remaining, default=None)
     if queued and (best is None or queued[0].cycles > remaining(best)):
         return queued[0]
     return best
@@ -94,15 +98,15 @@ def validate(job, text, rc):
     return f"cycles={match[1]}" if match else ""
 
 
-def migrate(run):
+def migrate(run, target=SLOTS[0]):
     # Only called on an unreaped child. A finished child's PID cannot be reused.
-    result = subprocess.run(["taskset", "-acp", SLOTS[0], str(run.proc.pid)],
+    result = subprocess.run(["taskset", "-acp", target, str(run.proc.pid)],
                             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
     if result.returncode:
         if run.proc.poll() is not None:
             return False
         raise RuntimeError(result.stderr.strip())
-    run.slot = SLOTS[0]
+    run.slot = target
     return True
 
 
@@ -116,6 +120,11 @@ class Batch:
     lock: object = None
     done: int = 0
     failed: bool = False
+    single: Path = None
+    single_max: int = 0
+
+    def short(self, job):
+        return self.single is not None and 0 < job.cycles <= self.single_max
 
     def event(self, msg):
         print(msg, flush=True)
@@ -150,6 +159,9 @@ def admission(client, lock, emu):
     plan = json.loads((out / "batch.json").read_text())
     jobs = [parse_job(spec) for spec in plan["jobs"]]
     batch = Batch(out, jobs, Path(plan["ref"]), plan["e_cps"], client, lock)
+    if plan.get("single"):
+        batch.single = Path(plan["single"])
+        batch.single_max = plan["single_max"]
     if Path(plan["emu"]) != emu:
         batch.abort("conflicting EMU_T4 in active pool")
         return None
@@ -167,6 +179,70 @@ def show_batches(batches):
         tmp.symlink_to(batches[0].out, target_is_directory=True)
         tmp.replace(current)
     publish(QUEUE / "active.json", json.dumps([str(b.out) for b in batches]))
+
+
+def e_placements(queued, active):
+    """Allocate whole groups first, then split complete waves of four short jobs."""
+    pending = list(queued)
+    short = [pair for pair in pending if pair[1].short(pair[0])]
+    occupied = {r.home or r.slot for r in active}
+    groups, partial = [], []
+    for group, cores in E_CPUS.items():
+        if group in occupied:
+            continue
+        free = [cpu for cpu in cores if cpu not in occupied]
+        if len(free) == len(cores):
+            groups.append(group)
+        else:
+            partial.extend(free)
+
+    # Splitting a group consumes three extra jobs. Never leave an entire
+    # group idle or give both E groups to singles while long jobs wait.
+    split = min(len(groups), len(short) // 4, max(0, len(pending) - len(groups)) // 3)
+    if len(short) < len(pending) and not occupied.intersection(E_CPUS):
+        split = min(split, max(0, len(groups) - 1))
+    for group in groups[:len(groups) - split]:
+        if not pending:
+            break
+        # Keep the required single-capable jobs for the reserved wave,
+        # including when batches with different thresholds share the pool.
+        if split and len(short) == split * 4:
+            pair = next(pair for pair in pending if pair not in short)
+        else:
+            pair = pending[0]
+        pending.remove(pair)
+        if pair in short:
+            short.remove(pair)
+        yield group, pair
+    for group in groups[len(groups) - split:]:
+        for cpu in E_CPUS[group]:
+            pair = short.pop(0)
+            pending.remove(pair)
+            yield cpu, pair
+    # Leave a partial group to drain when a T4 is still waiting.
+    if len(short) == len(pending):
+        yield from zip(partial, short)
+
+
+def move(run, target):
+    old = run.slot
+    if migrate(run, target):
+        run.batch.event(f"MOVE {run.job.name} pid={run.proc.pid} cpu={old}->{target}")
+
+
+def balance_singles(active, restore):
+    """Use spare P cores for a single-thread tail, yielding to an incoming T4."""
+    if restore:
+        for run in active:
+            if run.home and run.slot != run.home:
+                move(run, run.home)
+        return
+    occupied = {r.slot for r in active}
+    free = [cpu for cpu in P_CPUS if cpu not in occupied]
+    candidates = [r for r in active if r.home and r.slot == r.home]
+    candidates.sort(key=lambda r: -r.job.cycles)
+    for target, run in zip(free, candidates):
+        move(run, target)
 
 
 def run_batches(emu, batches, listener=None):
@@ -192,33 +268,37 @@ def run_batches(emu, batches, listener=None):
             if batches:
                 break
 
-    def launch(slot):
-        job, batch = queued.pop(0)
+    def launch(slot, pair):
+        queued.remove(pair)
+        job, batch = pair
+        single = slot not in SLOTS
+        executable = batch.single if single else emu
         out = batch.out
         if not (out / "batch.started").exists():
             publish(out / "batch.started", time.time())
         with (out / (job.name + ".log")).open("xb") as stream:
-            proc = subprocess.Popen(["taskset", "-c", slot, str(emu), "-i", str(job.image),
+            proc = subprocess.Popen(["taskset", "-c", slot, str(executable), "-i", str(job.image),
                                      "--diff", str(batch.ref), "--ram-size=256MB", "--no-snapshot"],
                                     stdin=subprocess.DEVNULL, stdout=stream, stderr=subprocess.STDOUT)
-        run = Active(job, proc, slot, time.monotonic(), batch)
+        run = Active(job, proc, slot, time.monotonic(), batch, slot if single else "")
         active.append(run)
         selector.register(os.pidfd_open(proc.pid), selectors.EVENT_READ, run)
         publish(out / (job.name + ".pid"), proc.pid)
-        batch.event(f"START {job.name} pid={proc.pid} cpu={slot}")
+        batch.event(f"START {job.name} pid={proc.pid} cpu={slot} engine={executable.name}")
 
     def assign():
         waiting = [queued[0][0]] if queued else []
         best = next_for_pcore(active, waiting, time.monotonic(), 0)
+        if best:
+            balance_singles(active, restore=True)
         if isinstance(best, Job):
-            launch(SLOTS[0])
+            launch(SLOTS[0], queued[0])
         elif best:
-            old = best.slot
-            if migrate(best):
-                best.batch.event(f"MOVE {best.job.name} pid={best.proc.pid} cpu={old}->{best.slot}")
-        for slot in SLOTS[1:]:
-            if queued and all(run.slot != slot for run in active):
-                launch(slot)
+            move(best, SLOTS[0])
+        elif not any(run.slot == SLOTS[0] for run in active):
+            balance_singles(active, restore=False)
+        for slot, pair in e_placements(queued, active):
+            launch(slot, pair)
 
     for batch in batches:
         enqueue(batch)
@@ -312,6 +392,8 @@ def main():
     waiting.add_argument("--wait", action="store_true", help="block until an existing batch finishes")
     waiting.add_argument("--wait-all", action="store_true", help="wait for all batches visible at entry")
     parser.add_argument("--e-cps", type=int, default=360, help="estimated guest cycles/s on E cores")
+    parser.add_argument("--single-max", type=int, default=os.environ.get("XS_SINGLE_MAX", "70000"),
+                        help="maximum estimated cycles for single-core emu (0 disables)")
     args = parser.parse_args()
     out = args.output.resolve()
     if args.wait or args.wait_all:
@@ -326,19 +408,25 @@ def main():
             return status
         return wait(out)
     names = [job.name for job in args.jobs]
-    if not names or len(names) != len(set(names)) or args.e_cps < 0:
-        parser.error("provide unique jobs and non-negative --e-cps")
+    if not names or len(names) != len(set(names)) or min(args.e_cps, args.single_max) < 0:
+        parser.error("provide unique jobs and non-negative --e-cps and --single-max")
     if not hasattr(os, "pidfd_open") or not set(range(12)) <= os.sched_getaffinity(0):
         parser.error("requires Linux pidfds and Fedora CPU groups 0-3,4-7,8-11")
     emu = Path(os.environ.get("EMU_T4", Path.home() / "xs-env/XiangShan/build/emu_t4"))
     ref = Path(os.environ.get("NEMU_SO", Path.home() / "xs-env/NEMU/build/riscv64-nemu-interpreter-so"))
     if not emu.is_file() or not os.access(emu, os.X_OK) or not ref.is_file():
         parser.error("check EMU_T4 and NEMU_SO")
+    single = Path(os.environ.get("EMU_SINGLE", emu.with_name("emu")))
+    use_single = (args.single_max and single.is_file() and os.access(single, os.X_OK)
+                  and not single.samefile(emu))
+    if args.single_max and "EMU_SINGLE" in os.environ and not use_single:
+        parser.error("EMU_SINGLE must be executable and distinct from EMU_T4")
     for job in args.jobs:
         if not job.image.is_file():
             parser.error(f"missing image: {job.image}")
     out.mkdir()
     plan = dict(emu=str(emu.resolve()), ref=str(ref.resolve()), e_cps=args.e_cps,
+                single=str(single.resolve()) if use_single else None, single_max=args.single_max,
                 jobs=[f"{job.name}{':' + str(job.cycles) if job.cycles else ''}={job.image}"
                       for job in args.jobs])
     publish(out / "batch.json", json.dumps(plan))
