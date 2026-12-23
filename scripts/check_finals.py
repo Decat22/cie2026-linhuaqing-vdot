@@ -9,8 +9,11 @@ MARKERS = {
     "exceptions_and_spec": "EXCEPTIONS_AND_SPEC_ALL_PASS",
     "rvv_baseline": "RVV_BASELINE_ALL_PASS",
     "benchmark": "VDOT_PERF_FUNCTIONAL_RESULT_PASS",
+    "latency": "VDOT_LATENCY_RUN_COMPLETE",
+    "random": "RANDOM_ALL_PASS",
     "gemv": "GEMV_ALL_PASS",
     "projection": "PROJ_PASS",
+    "vdot16": "VDOT16_PASS projections=4 gate=8 prefixes=9",
     "wide4": "WIDE_PASS",
     "tree4": "TREE_PASS",
     "wide": "WIDE_PASS",
@@ -19,6 +22,7 @@ MARKERS = {
     "scale": "SCALE_PASS",
     "mix": "MIX_PASS",
     "post": "POST_PASS",
+    "sum_pair": "SUM_PAIR_PASS",
     "scores": "SCORES_PASS",
     "tails": "TAIL_PASS dots=198 gemv=88",
     "tiny_llm": "TINY_LLM_ALL_PASS",
@@ -95,6 +99,11 @@ def check(name, text):
             raise ValueError("missing or unexpected postprocessing kernel")
         if any(min(int(a), int(b)) <= 0 for _, a, b in rows):
             raise ValueError("invalid postprocessing cycles")
+    if name == "sum_pair":
+        rows = re.findall(r"^SUM_PAIR (\d+) (\d+) (\d+)$", text, re.M)
+        if ([int(n) for n, _, _ in rows] != list(range(8)) or
+                any(min(int(a), int(b)) <= 0 for _, a, b in rows)):
+            raise ValueError("missing or invalid sum of squares samples")
     if name in ("scores", "mix"):
         tag = "MIX" if name == "mix" else "QK"
         rows = re.findall(tag + r" (\d+) (\d+) (\d+)", text)
@@ -113,6 +122,17 @@ def check(name, text):
         for key in ("LLM_TOKEN_MISMATCH", "LLM_LOGIT_MISMATCH"):
             if re.findall(key + r"=(\d+)", text) != ["0"]:
                 raise ValueError(key)
+    if name == "random":
+        counts = re.findall(r"^CASE_COUNT=(\d+)$", text, re.M)
+        totals = re.findall(r"^RANDOM_ALL_PASS_(\d+)_OF_(\d+)$", text, re.M)
+        if len(counts) != 1 or int(counts[0]) == 0 or totals != [(counts[0], counts[0])]:
+            raise ValueError("random test count mismatch")
+        for key in ("RESULT_MISMATCH_COUNT", "UPPER_NOT_CLEARED_COUNT"):
+            if re.findall(rf"^{key}=(\d+)$", text, re.M) != ["0"]:
+                raise ValueError(key)
+    if name == "latency":
+        from parse_latency import samples
+        samples(text, require_acc=True)
     if name == "exceptions_and_spec":
         for key in ("TOTAL_CASES", "PASSED_CASES"):
             if re.findall(key + r"=(\d+)", text) != ["62"]:

@@ -59,13 +59,14 @@ def validate(job, text, rc):
     if rc or text.count("Difftest enabled") != 1 or text.count("HIT GOOD TRAP") != 1 or re.search(
             r"HIT BAD TRAP|ABORT|different at pc|_FAIL\b|EXCEEDING CYCLE/INSTR LIMIT", text):
         raise ValueError(f"exit={rc} or incomplete DiffTest")
-    if job.name == "gemv" or "6-Tier GEMV" in text or "GEMV_ALL_PASS" in text:
+    suite = job.name if job.name in MARKERS else job.image.stem
+    if suite == "gemv" or "6-Tier GEMV" in text or "GEMV_ALL_PASS" in text:
         samples = check("gemv", text)
         if "VDOT16ACC" in samples:
             values = samples["VDOT16ACC"]["CYCLES"]
             return f"vdot16acc={sum(values)/len(values):.2f}"
-    elif job.name in MARKERS:
-        check(job.name, text)
+    elif suite in MARKERS:
+        check(suite, text)
     model_names = ("scalar", "rvv", "vdot", "vdotacc")
     if "MODEL_BEGIN" in text or job.name in model_names or job.image.stem in model_names:
         sys.path.insert(0, str(ROOT / "tests/tiny_llm"))

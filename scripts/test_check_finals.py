@@ -1,14 +1,61 @@
 """Regression tests for log truncation, duplicate samples and bad traps."""
+from contextlib import redirect_stdout
+from io import StringIO
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from check_finals import check
+import parse_latency
 from summarize_gemv import summary
+from summarize_random import summary as random_summary
 
 RESULTS = Path(__file__).resolve().parents[1] / "tests/results"
 
 
 class VerdictTests(unittest.TestCase):
+    def test_latency_self_accumulation(self):
+        text = (RESULTS / "STEP8A_LATENCY_RUN.log").read_text()
+        self.assertEqual(set(parse_latency.samples(text)), {"VADD", "VDOT", "BASELINE"})
+        with self.assertRaises(ValueError):
+            check("latency", text)
+        text += "\n" + "".join(
+            f"SAMPLE_{i}_{name}_CHAIN_CYCLES={cycles+i}\n"
+            for name, cycles in (("VDOTACC", 144), ("VDOT16ACC", 159)) for i in range(3))
+        check("latency", text)
+        output = StringIO()
+        with patch("sys.argv", ["parse_latency.py", "latency.log"]), \
+                patch("builtins.open", return_value=StringIO(text)), redirect_stdout(output):
+            self.assertEqual(parse_latency.main(), 0)
+        self.assertIn("L_VDOTACC_CYCLES=4.53", output.getvalue())
+        self.assertIn("L_VDOT16ACC_CYCLES=5.00", output.getvalue())
+        for bad in ("", "SAMPLE_1_VDOT16ACC_CHAIN_CYCLES=0",
+                    "SAMPLE_0_VDOT16ACC_CHAIN_CYCLES=160"):
+            with self.assertRaises(ValueError):
+                check("latency", text.replace("SAMPLE_1_VDOT16ACC_CHAIN_CYCLES=160", bad))
+
+    def test_random_verdict_matches_requested_count_and_exit(self):
+        text = ("CASE_COUNT=42\nRESULT_MISMATCH_COUNT=0\nUPPER_NOT_CLEARED_COUNT=0\n"
+                "RANDOM_ALL_PASS_42_OF_42\nHIT GOOD TRAP\n")
+        check("random", text)
+        for line in text.splitlines()[:4]:
+            for replacement in ("", line+"\n"+line, line+"1"):
+                with self.assertRaises(ValueError):
+                    check("random", text.replace(line, replacement))
+        for count, rc, expected in ((42, 0, 0), (256, 0, 1), (42, 1, 1)):
+            with redirect_stdout(StringIO()) as result:
+                self.assertEqual(random_summary(text, count, 17, rc), expected)
+            self.assertIn("SEED=17", result.getvalue())
+            self.assertIn("RANDOM_TEST_VERDICT=" + ("FAIL" if expected else "PASS"), result.getvalue())
+
+    def test_sum_pair(self):
+        text = "".join(f"SUM_PAIR {i} 95 80\n" for i in range(8)) + "SUM_PAIR_PASS\nHIT GOOD TRAP"
+        check("sum_pair", text)
+        for bad in (text.replace("SUM_PAIR 1", "SUM_PAIR 2"), text.replace("95 80", "95 0"),
+                    text.replace("SUM_PAIR 7 95 80", ""), text.replace("SUM_PAIR_PASS", "")):
+            with self.assertRaises(ValueError):
+                check("sum_pair", bad)
+
     def test_six_tiers(self):
         for path in (RESULTS / "gemv_v16").glob("*.log"):
             check("gemv", path.read_text())

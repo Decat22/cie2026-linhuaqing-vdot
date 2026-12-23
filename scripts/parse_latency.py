@@ -28,12 +28,21 @@ import sys
 ITER = 32.0
 
 
-def grab_raw(text, key):
-    """抓 SAMPLE_i_<key>=<n> 的原始整数值。
-
-    注意 key 要带 CHAIN_CYCLES 全名，避免命中 *_CYCLES_PER_ITER 行。
-    """
-    return [int(m) for m in re.findall(rf"{key}=(\d+)", text)]
+def samples(text, *, require_acc=False):
+    """Read the original three probes or all five probes from current runs."""
+    probes = ["VADD", "VDOT", "BASELINE"]
+    if require_acc or "ACC_CHAIN_CYCLES" in text:
+        probes.extend(("VDOTACC", "VDOT16ACC"))
+    if (re.findall(r"^SAMPLES=(\d+)$", text, re.M) != ["3"] or
+            re.findall(r"^MEASURED_ITERATIONS_PER_SAMPLE=(\d+)$", text, re.M) != [str(int(ITER))]):
+        raise ValueError("unexpected sample or iteration count")
+    result = {}
+    for probe in probes:
+        pairs = re.findall(rf"^SAMPLE_(\d+)_{probe}_CHAIN_CYCLES=(\d+)$", text, re.M)
+        if [i for i, _ in pairs] != ["0", "1", "2"] or any(int(n) < 1 for _, n in pairs):
+            raise ValueError(f"missing, duplicate or invalid {probe} chain")
+        result[probe] = [int(n) for _, n in pairs]
+    return result
 
 
 def main():
@@ -44,20 +53,13 @@ def main():
     with open(sys.argv[1], "r", encoding="utf-8", errors="replace") as f:
         text = f.read()
 
-    raw_vadd = grab_raw(text, "VADD_CHAIN_CYCLES")
-    raw_vdot = grab_raw(text, "VDOT_CHAIN_CYCLES")
-    raw_base = grab_raw(text, "BASELINE_CHAIN_CYCLES")
-
-    if not (raw_vadd and raw_vdot and raw_base):
+    try:
+        raw = samples(text)
+    except ValueError as error:
         print("PARSE_RESULT=FAIL")
-        print("原因：日志中缺少 *_CHAIN_CYCLES 原始行")
-        print("检查 STEP8A_LATENCY_RUN.log 是否包含 VDOT_LATENCY_RUN_COMPLETE")
+        print(error)
         return 1
-
-    if not (len(raw_vadd) == len(raw_vdot) == len(raw_base)):
-        print("PARSE_RESULT=FAIL")
-        print(f"原因：三组样本数不一致 {len(raw_vadd)}/{len(raw_vdot)}/{len(raw_base)}")
-        return 1
+    raw_vadd, raw_vdot, raw_base = raw["VADD"], raw["VDOT"], raw["BASELINE"]
 
     a = statistics.median(raw_vadd) / ITER
     b = statistics.median(raw_vdot) / ITER
@@ -81,6 +83,11 @@ def main():
     print(f"L_VADD_CYCLES={a:.2f}")
     print(f"L_VDOT_CYCLES={l_vdot:.2f}")
     print(f"L_BASELINE_DOT_CYCLES={l_base:.2f}")
+    # The self-accumulating chains have no vadd in the timed interval.
+    for key in ("VDOTACC", "VDOT16ACC"):
+        if key in raw:
+            print(f"RAW_{key}_CHAIN_CYCLES={raw[key]}")
+            print(f"L_{key}_CYCLES={statistics.median(raw[key])/ITER:.2f}")
     print()
 
     if l_vdot > 0:
