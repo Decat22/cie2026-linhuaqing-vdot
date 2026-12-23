@@ -22,59 +22,48 @@
     .word ((0x07 << 25) | (\vs2 << 20) | (\vs1 << 15) | (\vd << 7) | 0x0b)
 .endm
 
-.macro DOT64_4ROW r0, r1, r2, r3, w0, w1, w2, w3, p0, p1, p2, p3
-    VDOT16_VV    \r0, 0, \w0
-    VDOT16_VV    \r1, 0, \w1
-    VDOT16_VV    \r2, 0, \w2
-    VDOT16_VV    \r3, 0, \w3
-    VDOT16ACC_VV \r0, 1, (\w0+1)
-    VDOT16ACC_VV \r1, 1, (\w1+1)
-    VDOT16ACC_VV \r2, 1, (\w2+1)
-    VDOT16ACC_VV \r3, 1, (\w3+1)
-    VDOT16ACC_VV \r0, 2, (\w0+2)
-    VDOT16ACC_VV \r1, 2, (\w1+2)
-    VDOT16ACC_VV \r2, 2, (\w2+2)
-    VDOT16ACC_VV \r3, 2, (\w3+2)
-    VDOT16ACC_VV \r0, 3, (\w0+3)
-    vl4re8.v v4,  (\p0)
-    VDOT16ACC_VV \r1, 3, (\w1+3)
-    vl4re8.v v8,  (\p1)
-    VDOT16ACC_VV \r2, 3, (\w2+3)
-    vl4re8.v v12, (\p2)
-    VDOT16ACC_VV \r3, 3, (\w3+3)
-    vl4re8.v v16, (\p3)
-.endm
-.macro DOT64_4ROW_NOPIPE r0, r1, r2, r3, w0, w1, w2, w3
-    VDOT16_VV    \r0, 0, \w0
-    VDOT16_VV    \r1, 0, \w1
-    VDOT16_VV    \r2, 0, \w2
-    VDOT16_VV    \r3, 0, \w3
-    VDOT16ACC_VV \r0, 1, (\w0+1)
-    VDOT16ACC_VV \r1, 1, (\w1+1)
-    VDOT16ACC_VV \r2, 1, (\w2+1)
-    VDOT16ACC_VV \r3, 1, (\w3+1)
-    VDOT16ACC_VV \r0, 2, (\w0+2)
-    VDOT16ACC_VV \r1, 2, (\w1+2)
-    VDOT16ACC_VV \r2, 2, (\w2+2)
-    VDOT16ACC_VV \r3, 2, (\w3+2)
-    VDOT16ACC_VV \r0, 3, (\w0+3)
-    VDOT16ACC_VV \r1, 3, (\w1+3)
-    VDOT16ACC_VV \r2, 3, (\w2+3)
-    VDOT16ACC_VV \r3, 3, (\w3+3)
+/* Four independent accumulators, one per weight row. Refill each
+ * row on its last use, except for rows 12..15 at the end of W. */
+.macro DOT64_4ROW acc, p0, p1, p2, p3
+    VDOT16_VV    \acc,     0, 4
+    VDOT16_VV    (\acc+2), 0, 8
+    VDOT16_VV    (\acc+4), 0, 12
+    VDOT16_VV    (\acc+6), 0, 16
+    .irp k, 1, 2
+        VDOT16ACC_VV \acc,     \k, (4+\k)
+        VDOT16ACC_VV (\acc+2), \k, (8+\k)
+        VDOT16ACC_VV (\acc+4), \k, (12+\k)
+        VDOT16ACC_VV (\acc+6), \k, (16+\k)
+    .endr
+    VDOT16ACC_VV \acc, 3, 7
+    .ifnb \p0
+        vl4re8.v v4, (\p0)
+    .endif
+    VDOT16ACC_VV (\acc+2), 3, 11
+    .ifnb \p1
+        vl4re8.v v8, (\p1)
+    .endif
+    VDOT16ACC_VV (\acc+4), 3, 15
+    .ifnb \p2
+        vl4re8.v v12, (\p2)
+    .endif
+    VDOT16ACC_VV (\acc+6), 3, 19
+    .ifnb \p3
+        vl4re8.v v16, (\p3)
+    .endif
 .endm
 
+/* Pack even and odd registers into adjacent v24 and v25. The last
+ * slides overwrite lanes 2 and 3, allowing one VL for all six slides. */
 .macro PACK8_STORE ptr
-    vsetivli zero, 2, e32, m1, ta, ma
-    vslideup.vi v24, v25, 1
-    vslideup.vi v26, v27, 1
-    vslideup.vi v28, v29, 1
-    vslideup.vi v30, v31, 1
-    vsetivli zero, 2, e64, m1, ta, ma
+    vsetivli zero, 4, e32, m1, ta, ma
     vslideup.vi v24, v26, 1
     vslideup.vi v28, v30, 1
-    vmv1r.v v25, v28
-    vsetivli zero, 8, e32, m2, ta, ma
-    vse32.v v24, (\ptr)
+    vslideup.vi v25, v27, 1
+    vslideup.vi v29, v31, 1
+    vslideup.vi v24, v28, 2
+    vslideup.vi v25, v29, 2
+    vs2r.v v24, (\ptr)
 .endm
 
     .globl cie_gemv_vdot16acc
@@ -105,7 +94,7 @@ cie_gemv_vdot16acc:
     /* Advance base pointer to row 8 */
     addi a0, a0, 512
 
-    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16, t2, t3, t4, t6
+    DOT64_4ROW 24, t2, t3, t4, t6
 
     /* Pointer setup for rows 8..15 follows the first tail prefetch. */
     addi a5, a0, 64
@@ -116,14 +105,14 @@ cie_gemv_vdot16acc:
     addi t4, a0, 384
     addi t6, a0, 448
 
-    DOT64_4ROW 28, 29, 30, 31, 4, 8, 12, 16, a0, a5, a6, a7
+    DOT64_4ROW 25, a0, a5, a6, a7
 
     PACK8_STORE a2
     addi a2, a2, 32
 
     vsetivli zero, 16, e8, m1, ta, ma
-    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16, t2, t3, t4, t6
-    DOT64_4ROW_NOPIPE 28, 29, 30, 31, 4, 8, 12, 16
+    DOT64_4ROW 24, t2, t3, t4, t6
+    DOT64_4ROW 25
 
     PACK8_STORE a2
 

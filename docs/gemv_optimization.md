@@ -8,7 +8,7 @@
 
 ## Step 9 · 16 项全宽内核复测
 
-当前默认入口是 [`tests/gemv/vdot16_gemv.S`](../tests/gemv/vdot16_gemv.S)。每行使用 1 条 `vdot16.vv` 与 3 条 `vdot16acc.vv`，16×64 GEMV 共执行 16 条首项指令和 48 条累加指令，权重不预打包，输出通过四组结果寄存器压缩写回。`DOT64_4ROW` 将四行累加链交错，保持权重寄存器占用在 16 个 VPR 以内，并在当前四行计算尾部预取下一组四行权重。
+当前默认入口是 [`tests/gemv/vdot16_gemv.S`](../tests/gemv/vdot16_gemv.S)。每行使用 1 条 `vdot16.vv` 与 3 条 `vdot16acc.vv`，16×64 GEMV 共执行 16 条首项指令和 48 条累加指令，权重不预打包，每八行输出压入两个相邻的向量寄存器后写回。`DOT64_4ROW` 将四行累加链交错，保持权重寄存器占用在 16 个 VPR 以内，并在当前四行计算尾部预取下一组四行权重。
 
 [未预取版本](../tests/results/gemv_v16/baseline.log)在 `fedora` 的 P-Core `0-3`、`emu_t4` 与 NEMU DiffTest 上复测三次，结果为 `144 / 143 / 144` 周期，平均 `143.67`，退休指令为 `103`，`GEMV_ALL_PASS` 且六个后端的 mismatch 均为零。相对分块 RVV 平均 `637.00` 周期为 `4.43×`，相对朴素 RVV 平均 `1340.33` 周期为 `9.33×`。
 
@@ -19,6 +19,19 @@
 同一预取镜像的朴素、分块和宽归约 RVV 分别为 1340.33、637.67 和 562.33 周期，对应加速比为 10.05×、4.78×、4.22×。[指针更新交错](../tests/results/gemv_v16/pointer.log)为 `134 / 133 / 134` 周期，平均 133.67，未进一步降低周期。用 `python3 scripts/summarize_gemv.py tests/results/gemv_v16/prefetch.log` 可以复核六档样本。
 
 写回顺序候选曾将 0–7 行的 `PACK8_STORE` 移到下一组权重加载之前，首个样本为 `153` 周期，未达到基线，因此没有合入。
+
+### 结果排列与写回
+
+将前四行结果放在 v24、v26、v28、v30，后四行放在 v25、v27、v29、v31。每个点积的结果在第 0 个元素。先用四次 `vslideup.vi` 组合相邻的两行，再用两次滑移覆盖第 2、3 个元素。六次滑移共用一次 e32 配置，最后用 `vs2r.v` 一次写回八行。末组没有预取，访问范围限定在 1,024 字节权重内。
+
+| 方案 | 周期样本 | 平均周期 | 平均 instret |
+| --- | --- | ---: | ---: |
+| [四行尾部预取](../tests/results/gemv_v16/prefetch.log) | 133 / 133 / 134 | 133.33 | 103.00 |
+| [相邻寄存器写回](../tests/results/gemv_v16/pack.log) | 128 / 128 / 128 | 128.00 | 101.33 |
+| [两行一组加载](../tests/results/gemv_v16/pairs.log) | 131 / 132 / 132 | 131.67 | 84.00 |
+| [合并 16 行写回](../tests/results/gemv_v16/store.log) | 131 / 130 / 131 | 130.67 | 99.00 |
+
+按周期选择相邻寄存器写回版本。两行一组加载的指令最少，在此固定尺寸上耗时较长。新镜像中的朴素、分块、宽归约 RVV 分别为 1340.33、637.00、562.33 周期，对应加速比为 10.47×、4.98×、4.39×。用 `python3 scripts/summarize_gemv.py tests/results/gemv_v16/pack.log` 可重建[六档汇总](../tests/results/STEP9_GEMV_SUMMARY.txt)。
 
 ## 设计依据
 
