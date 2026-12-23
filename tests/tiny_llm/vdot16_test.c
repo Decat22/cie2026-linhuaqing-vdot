@@ -34,6 +34,16 @@ static int initial(int r) {
     return r == 0 ? 32767 : r == 1 ? -32768 : 13*r-128;
 }
 
+static void set_csr(unsigned long value) {
+    __asm__ volatile ("csrw vcsr, %0" :: "r"(value) : "memory");
+}
+
+static unsigned long read_csr(void) {
+    unsigned long value;
+    __asm__ volatile ("csrr %0, vcsr" : "=r"(value) :: "memory");
+    return value;
+}
+
 static int projections(int m, int k) {
     MARK(res,m);
     for (int j = 0; j < k; ++j)
@@ -56,26 +66,29 @@ static int projections(int m, int k) {
     CHECK(INTACT(raw,m));
     for (int r = 0; r < m; ++r) CHECK(raw[r+1] == expected[r]);
 
-    unsigned long saved = (m == 24), after;
-    __asm__ volatile ("csrw vxsat, %0" :: "r"(saved) : "memory");
+    unsigned long saved = (k == 128 ? 4 : 0) | (m == 24 ? 3 : 0);
+    set_csr(saved);
     if (k == 64) cie_project64_res_v16(w, x, res+1, m);
     else cie_reuse128_res_v16(w, x, res+1, m);
-    __asm__ volatile ("csrr %0, vxsat" : "=r"(after) :: "memory");
-    CHECK(saved == after && INTACT(res,m));
+    CHECK(read_csr() == saved && INTACT(res,m));
     for (int r = 0; r < m; ++r)
         CHECK(res[r+1] == clamp(initial(r) + (expected[r] >> 7), 32767));
     if (k != 64) return 0;
 
     MARK(out,m);
+    set_csr(saved);
     cie_project64_quant_v16(w, x, out+1, m);
-    CHECK(INTACT(out,m));
+    CHECK(read_csr() == saved && INTACT(out,m));
     for (int r = 0; r < m; ++r)
         CHECK(out[r+1] == clamp(expected[r] >> 7, 127));
 
     for (int n = 4; n <= m; n += 4) {
         MARK(out,n);
+        /* Exercise all rounding modes and both values of the sticky flag. */
+        saved = ((n / 4) % 4) * 2 + (m == 8);
+        set_csr(saved);
         cie_ffn_gate_up_v16(w, up, x, out+1, n);
-        CHECK(INTACT(out,n));
+        CHECK(read_csr() == saved && INTACT(out,n));
         for (int r = 0; r < n; ++r) {
             int g = expected[r] >> 7;
             int u = dot(up+64*r, x, 64) >> 7;
