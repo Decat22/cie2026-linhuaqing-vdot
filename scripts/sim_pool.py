@@ -8,9 +8,48 @@ from contextlib import contextmanager
 import fcntl
 import os
 from pathlib import Path
+import selectors
 import socket
 import subprocess
 import sys
+
+
+class ExternalSimulators:
+    """Watch non-pool emulators without signaling them or polling the host."""
+
+    def __init__(self):
+        self.fds = {}
+
+    def reserve(self, selector, owned):
+        """Sample affinity at scheduling events, wake on external exits."""
+        found = subprocess.run(["pgrep", "-x", "emu|emu_t4"], text=True,
+                               stdout=subprocess.PIPE)
+        if found.returncode not in (0, 1):
+            raise RuntimeError("cannot check simulator occupancy")
+        busy = set()
+        for pid in set(map(int, found.stdout.split())) - owned:
+            try:
+                # An unreaped zombie still matches pgrep and its pidfd is
+                # already readable. Never keep registering it on each wakeup.
+                stat = Path(f"/proc/{pid}/stat").read_text()
+                if stat.rsplit(")", 1)[1].split()[0] in ("Z", "X"):
+                    continue
+                if pid not in self.fds:
+                    fd = os.pidfd_open(pid)
+                    self.fds[pid] = fd
+                    selector.register(fd, selectors.EVENT_READ, self)
+                for thread in Path(f"/proc/{pid}/task").iterdir():
+                    try:
+                        busy.update(os.sched_getaffinity(int(thread.name)))
+                    except ProcessLookupError:
+                        pass
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+        return set(map(str, busy))
+
+    def exited(self, fd):
+        pid = next(pid for pid, handle in self.fds.items() if handle == fd)
+        del self.fds[pid]
 
 
 @contextmanager

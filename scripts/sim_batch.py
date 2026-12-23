@@ -15,7 +15,7 @@ import time
 
 from check_finals import DOUBLE_TRAP, MARKERS, check
 from start_job import publish
-from sim_pool import receive, submit
+from sim_pool import ExternalSimulators, receive, submit
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "tests/results"
@@ -181,11 +181,12 @@ def show_batches(batches):
     publish(QUEUE / "active.json", json.dumps([str(b.out) for b in batches]))
 
 
-def e_placements(queued, active):
+def e_placements(queued, active, reserved=()):
     """Allocate whole groups first, then split complete waves of four short jobs."""
     pending = list(queued)
     short = [pair for pair in pending if pair[1].short(pair[0])]
     occupied = {r.home or r.slot for r in active}
+    occupied.update(reserved)
     groups, partial = [], []
     for group, cores in E_CPUS.items():
         if group in occupied:
@@ -230,7 +231,7 @@ def move(run, target):
         run.batch.event(f"MOVE {run.job.name} pid={run.proc.pid} cpu={old}->{target}")
 
 
-def balance_singles(active, restore):
+def balance_singles(active, restore, reserved=()):
     """Use spare P cores for a single-thread tail, yielding to an incoming T4."""
     if restore:
         for run in active:
@@ -238,7 +239,7 @@ def balance_singles(active, restore):
                 move(run, run.home)
         return
     occupied = {r.slot for r in active}
-    free = [cpu for cpu in P_CPUS if cpu not in occupied]
+    free = [cpu for cpu in P_CPUS if cpu not in occupied and cpu not in reserved]
     candidates = [r for r in active if r.home and r.slot == r.home]
     candidates.sort(key=lambda r: -r.job.cycles)
     for target, run in zip(free, candidates):
@@ -249,6 +250,8 @@ def run_batches(emu, batches, listener=None):
     queued = []
     active = []
     failed = False
+    external = ExternalSimulators()
+    last_reserved = set()
 
     def enqueue(batch):
         queued.extend((job, batch) for job in batch.jobs)
@@ -287,8 +290,21 @@ def run_batches(emu, batches, listener=None):
         batch.event(f"START {job.name} pid={proc.pid} cpu={slot} engine={executable.name}")
 
     def assign():
+        nonlocal last_reserved
+        if not active and not queued:
+            return
+        reserved = external.reserve(selector, {r.proc.pid for r in active}) if listener else set()
+        if reserved != last_reserved:
+            mask = ",".join(sorted(reserved, key=int)) or "none"
+            for batch in batches:
+                batch.event(f"EXTERNAL cpu={mask}")
+            last_reserved = reserved
         waiting = [queued[0][0]] if queued else []
-        best = next_for_pcore(active, waiting, time.monotonic(), 0)
+        # A promoted single cannot relinquish its P core while an external
+        # process is using its home. Wait for an exit before restoring it.
+        blocked = reserved.intersection(P_CPUS) or any(
+            r.slot in P_CPUS and r.home in reserved for r in active)
+        best = None if blocked else next_for_pcore(active, waiting, time.monotonic(), 0)
         if best:
             balance_singles(active, restore=True)
         if isinstance(best, Job):
@@ -296,8 +312,8 @@ def run_batches(emu, batches, listener=None):
         elif best:
             move(best, SLOTS[0])
         elif not any(run.slot == SLOTS[0] for run in active):
-            balance_singles(active, restore=False)
-        for slot, pair in e_placements(queued, active):
+            balance_singles(active, restore=False, reserved=reserved)
+        for slot, pair in e_placements(queued, active, reserved):
             launch(slot, pair)
 
     for batch in batches:
@@ -309,7 +325,7 @@ def run_batches(emu, batches, listener=None):
         try:
             admit()
             assign()
-            while active:
+            while active or queued:
                 finished = []
                 incoming = False
                 for key, _ in selector.select():
@@ -319,6 +335,9 @@ def run_batches(emu, batches, listener=None):
                         continue
                     selector.unregister(key.fd)
                     os.close(key.fd)
+                    if run is external:
+                        external.exited(key.fd)
+                        continue
                     run.proc.wait()
                     active.remove(run)
                     finished.append((run, time.monotonic() - run.started))
@@ -345,7 +364,7 @@ def run_batches(emu, batches, listener=None):
                         batch.finish()
                         if listener:
                             show_batches(batches)
-                if not active:
+                if not active and not queued:
                     admit()
                     assign()
         finally:
@@ -366,11 +385,10 @@ def run_batches(emu, batches, listener=None):
 
 
 def serve(listener, emu):
-    # Keep compatibility with older supervisors and fail closed on unowned emu.
+    # Older supervisors hold this lock. Standalone emulators are tracked
+    # by affinity and pidfd inside the scheduling loop.
     with listener, emu.open("rb") as slots:
         fcntl.flock(slots, fcntl.LOCK_EX)
-        if subprocess.run(["pgrep", "-x", "emu|emu_t4"], stdout=subprocess.DEVNULL).returncode != 1:
-            raise RuntimeError("another simulator is running outside the pool")
         return run_batches(emu, [], listener)
 
 

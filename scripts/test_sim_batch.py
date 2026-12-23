@@ -96,6 +96,97 @@ class BatchTests(unittest.TestCase):
             batch.balance_singles(active[:2], restore=True)
             move.assert_called_once_with(active[0], "4")
 
+    def test_reserve_free_cores_around_external_jobs(self):
+        b = batch.Batch(None, [], None, 0, single=Path("emu"), single_max=70)
+        pending = [(batch.parse_job(f"j{i}:15=x"), b) for i in range(7)]
+        slots = [s for s, _ in batch.e_placements(pending, [], {"5"})]
+        self.assertEqual(slots, ["8", "9", "10", "11", "4", "6", "7"])
+        b.single_max = 0
+        self.assertEqual([s for s, _ in batch.e_placements(pending, [], {"5"})], ["8-11"])
+        self.assertEqual(list(batch.e_placements(pending, [], {"4", "9"})), [])
+        single = batch.Active(pending[0][0], None, "6", 0, b, "6")
+        with patch.object(batch, "move") as move:
+            batch.balance_singles([single], restore=False, reserved={"0", "1", "3"})
+            move.assert_called_once_with(single, "2")
+
+    @unittest.skipUnless(hasattr(os, "pidfd_open") and set(range(12)) <= os.sched_getaffinity(0),
+                         "Linux CPU groups 0-11 required")
+    def test_external_pidfds_release_one_group_at_a_time(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scripts = root / "scripts"
+            scripts.mkdir()
+            for name in ("sim_pool", "sim_batch", "check_finals", "start_job"):
+                shutil.copy(Path(batch.__file__).with_name(name + ".py"), scripts)
+            for name in ("first", "second", "ready"):
+                os.mkfifo(root / name)
+            gates = {n: os.open(root / n, os.O_RDWR | os.O_NONBLOCK)
+                     for n in ("first", "second", "ready")}
+            for name in ("first.bin", "second.bin"):
+                (root / name).touch()
+            emulator = root / "fake"
+            emulator.write_text("""#!/usr/bin/env python3
+import os, sys
+from pathlib import Path
+name = Path(sys.argv[2]).stem
+with open('ready','w') as ready:
+    print(name, file=ready)
+assert os.read(os.open(name, os.O_RDWR), 1)
+print("Difftest enabled")
+print("HIT GOOD TRAP")
+""")
+            emulator.chmod(0o700)
+            outside = []
+            client = None
+
+            def receive():
+                self.assertTrue(select.select([gates["ready"]], [], [], 8)[0])
+                return os.read(gates["ready"], 128).decode().strip()
+
+            try:
+                for start in (0, 4, 8):
+                    p = subprocess.Popen([sys.executable, "-c", "import sys; sys.stdin.read()"],
+                                         stdin=subprocess.PIPE)
+                    outside.append(p)
+                    os.sched_setaffinity(p.pid, range(start, start+4))
+                probe = root / "pgrep"
+                probe.write_text("#!/bin/sh\nif mkdir initial 2>/dev/null; then echo reserved >ready; fi\n"
+                                 + "echo " + " ".join(str(p.pid) for p in outside) + "\n")
+                probe.chmod(0o700)
+                env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}",
+                           NEMU_SO=str(probe), EMU_T4=str(emulator))
+                client = subprocess.Popen([sys.executable, scripts / "sim_batch.py", "--e-cps", "0",
+                                           "--single-max", "0", "out", "first:2=first.bin", "second:1=second.bin"],
+                                          cwd=root, env=env, stdout=subprocess.PIPE, text=True)
+                self.assertEqual(receive(), "reserved")
+                self.assertFalse(select.select([gates["ready"]], [], [], 0.25)[0])
+                outside[1].communicate(timeout=3)
+                self.assertEqual(receive(), "first")
+                first = int((root / "out/first.pid").read_text())
+                self.assertEqual(os.sched_getaffinity(first), set(range(4, 8)))
+                outside[0].communicate(timeout=3)
+                self.assertEqual(receive(), "second")
+                second = int((root / "out/second.pid").read_text())
+                self.assertEqual(os.sched_getaffinity(first), set(range(4)))
+                self.assertEqual(os.sched_getaffinity(second), set(range(4, 8)))
+                self.assertEqual(os.sched_getaffinity(outside[2].pid), set(range(8, 12)))
+                for n in ("first", "second"):
+                    os.write(gates[n], b"x")
+                result, _ = client.communicate(timeout=8)
+                self.assertEqual(client.returncode, 0, result)
+                self.assertIn("EXTERNAL cpu=8,9,10,11", result)
+                self.assertIsNone(outside[2].poll())
+            finally:
+                for p in outside:
+                    if p.poll() is None:
+                        p.communicate(timeout=3)
+                for name in ("first", "second"):
+                    os.write(gates[name], b"x")
+                if client and client.poll() is None:
+                    client.communicate(timeout=8)
+                for fd in gates.values():
+                    os.close(fd)
+
     def test_exit_and_difftest_required(self):
         job = batch.parse_job("j=x")
         log = "Difftest enabled\nHIT GOOD TRAP\ncycleCnt = 10,000, IPC = 1.23"
