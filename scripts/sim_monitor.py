@@ -132,6 +132,19 @@ def format_cpu_set(cpus):
     return ",".join(groups)
 
 
+def thread_affinity(pid):
+    """Check worker masks as well as the leader, including after a hot migration."""
+    masks = {format_cpu_set(os.sched_getaffinity(int(pid)))}
+    for task in (Path("/proc") / pid / "task").glob("[0-9]*"):
+        if task.name == pid:
+            continue
+        try:
+            masks.add(format_cpu_set(os.sched_getaffinity(int(task.name))))
+        except ProcessLookupError:
+            continue
+    return masks.pop() if len(masks) == 1 else "MIXED " + "/".join(sorted(masks))
+
+
 def emu_snapshot():
     """Collect PIDs and affinity masks from the same process snapshot."""
     processes = {}
@@ -146,10 +159,10 @@ def emu_snapshot():
         if len(parts) != 2 or parts[1] not in ("emu", "emu_t4"):
             continue
         try:
-            cpus = os.sched_getaffinity(int(parts[0]))
+            mask = thread_affinity(parts[0])
         except (OSError, ValueError):
             continue
-        processes[parts[0]] = (parts[1], format_cpu_set(cpus))
+        processes[parts[0]] = (parts[1], mask)
     return processes
 
 
@@ -174,6 +187,37 @@ def suite_paths(directory):
     return sorted(p for p in root.glob("*.log") if p.name.endswith("_run.log") or
                   p.stem in ("scalar", "rvv", "vdot", "vdotacc") or
                   p.with_suffix(".pid").exists() or p.with_suffix(".exit").exists())
+
+
+def batch_times(directory, now, start):
+    manifest = directory / "batch.jobs"
+    if not manifest.exists():
+        return "Elapsed " + fmt_time(now - start)
+    submitted = manifest.stat().st_mtime
+    end = directory / "batch.exit"
+    finish = end.stat().st_mtime if end.exists() else now
+    marker = directory / "batch.started"
+    if marker.exists():
+        first = marker.stat().st_mtime
+    else:
+        # Support batches submitted before the start marker was introduced.
+        first = min((p.stat().st_mtime for p in directory.glob("*.pid")
+                     if p.name != "batch.pid"), default=finish)
+    return f"Run {fmt_time(finish - first)}  Queue {fmt_time(first - submitted)}"
+
+
+def visible_suites(rows, stats, limit):
+    """Keep active jobs and failures visible even on short terminals."""
+    if len(rows) <= limit:
+        return rows
+    priority = {"RUN ": 0, "FAIL": 1, "WAIT": 2, "PASS": 3}
+    indices = sorted(range(len(stats)), key=lambda i: priority[stats[i][1]])
+    running = sum(s[1] == "RUN " for s in stats)
+    shown = limit if running >= limit else limit - 1
+    result = [rows[i] for i in indices[:shown]]
+    if shown < limit:
+        result.append(f"{C_SUB}… {len(rows)-shown} more  ·  --once shows all jobs{RESET}")
+    return result
 
 
 def inspect_log(path: str):
@@ -270,11 +314,7 @@ def main():
             now = time.time()
             directory = args.log_dir.resolve()
             events = directory / "batch.events"
-            manifest = directory / "batch.jobs"
-            elapsed = now - start
-            if manifest.exists():
-                end = directory / "batch.exit"
-                elapsed = (end.stat().st_mtime if end.exists() else now) - manifest.stat().st_mtime
+            timing = batch_times(directory, now, start)
             logs = suite_paths(directory)
             processes = emu_snapshot()
             emu_cnt = len(processes)
@@ -287,14 +327,15 @@ def main():
 
             sp = f"{C_CYAN}{spin[tick % len(spin)]}{RESET}" if emu_cnt > 0 else f"{C_GREEN}✔{RESET}"
             hdr = [
-                f"{sp} {BOLD}{C_TEXT}DCIE2026 · Parallel XiangShan×NEMU DiffTest{RESET}   {C_SUB}Elapsed {BOLD}{C_YELLOW}{fmt_time(elapsed)}{RESET}",
+                f"{sp} {BOLD}{C_TEXT}DCIE2026 · XiangShan×NEMU DiffTest{RESET}   {BOLD}{C_YELLOW}{timing}{RESET}",
                 f"{C_SUB}Suites{RESET}  {C_GREEN}{passed} PASS{RESET}  ·  {C_RED}{failed} FAIL{RESET}  ·  {C_SUB}{len(stats)} total{RESET}",
                 f"{C_SUB}Active {emu_cnt}  {RESET}{BOLD}{C_YELLOW}{affinity}{RESET}",
                 f"{C_SUB}Done  {RESET}  {grad_bar(done_pct, bar_w, (137, 180, 250), (166, 227, 161))}",
             ]
             if events.exists():
                 last = events.read_text().splitlines()[-1:]
-                hdr[1] += f"  ·  {directory.name}"
+                label = directory.parent.name if directory.name == "batch" else directory.name
+                hdr[1] += f"  ·  {label}"
                 hdr.append(f"{C_SUB}Latest   {RESET}{last[0] if last else 'waiting for slots'}")
 
             n_cols = min(4, max(1, inner_w // 32))
@@ -303,7 +344,8 @@ def main():
             c1, c2 = res_colors(cpu_tot)
             m1, m2 = res_colors(mem_pct)
             res_rows = [f"{C_SUB}CPU Total{RESET} {grad_bar(cpu_tot, max(8, bar_w - 4), c1, c2)}  {C_SUB}({len(cores)} cores){RESET}"]
-            core_rows = max(0, lines_h - 9 - len(hdr) - max(1, len(stats)))
+            # Reserve space for three active groups plus the overflow row.
+            core_rows = len(cores) if args.once else max(0, lines_h - 9 - len(hdr) - min(4, max(1, len(stats))))
             for i in range(0, min(len(cores), n_cols * core_rows), n_cols):
                 cells = []
                 for name, cp in cores[i:i + n_cols]:
@@ -324,6 +366,9 @@ def main():
                     f"{BOLD}{col}[{status}]{RESET} {BOLD}{C_TEXT}{name:<16}{RESET} {C_TEXT}{hint}{RESET}  {C_SUB}{sz/1024.0:6.1f} KB{RESET}"
                 )
 
+            if not args.once:
+                available = max(1, lines_h - 7 - len(hdr) - len(res_rows))
+                suite_rows = visible_suites(suite_rows, stats, available)
             out = []
             out.extend(draw_box("DIFFTEST PROGRESS", hdr, inner_w))
             out.extend(draw_box("CPU PER-CORE & MEMORY", res_rows, inner_w))

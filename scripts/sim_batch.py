@@ -220,6 +220,7 @@ def main():
                 parser.error(f"expected a symlink at {current}")
             tmp = current.with_name(f".sim-{os.getpid()}")
             tmp.symlink_to(out, target_is_directory=True)
+            publish(out / "batch.started", time.time())
             tmp.replace(current)
             rc = schedule(out, args.jobs, emu, ref, args.e_cps)
         finally:

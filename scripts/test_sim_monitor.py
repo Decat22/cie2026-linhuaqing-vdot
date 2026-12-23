@@ -1,3 +1,4 @@
+import os
 import tempfile
 from pathlib import Path
 import unittest
@@ -15,6 +16,7 @@ class MonitorTests(unittest.TestCase):
     def test_emu_affinity_hint(self):
         rows = " 101 emu_t4\n 102 emu\n 103 bash\n"
         with patch.object(monitor.subprocess, "check_output", return_value=rows), \
+                patch.object(Path, "glob", return_value=[]), \
                 patch.object(monitor.os, "sched_getaffinity", side_effect=[{0, 1, 2, 3}, {4, 5, 6, 7}], create=True):
             self.assertEqual(monitor.emu_snapshot(), {"101": ("emu_t4", "0-3"), "102": ("emu", "4-7")})
 
@@ -22,6 +24,38 @@ class MonitorTests(unittest.TestCase):
         with patch.object(monitor.subprocess, "check_output", return_value=" 101 emu_t4\n"), \
                 patch.object(monitor.os, "sched_getaffinity", side_effect=ProcessLookupError(), create=True):
             self.assertEqual(monitor.emu_snapshot(), {})
+
+    def test_worker_affinity_mismatch_and_exiting_thread(self):
+        workers = [Path(str(tid)) for tid in (101, 102, 103, 104)]
+        with patch.object(Path, "glob", return_value=workers), \
+                patch.object(monitor.os, "sched_getaffinity", create=True,
+                             side_effect=[set(range(4)), set(range(4)), ProcessLookupError(),
+                                          set(range(4, 8))]):
+            self.assertEqual(monitor.thread_affinity("101"), "MIXED 0-3/4-7")
+
+    def test_queue_and_run_times(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(monitor.batch_times(root, 62, 1), "Elapsed 01:01")
+            for name, stamp, timing in [
+                ("batch.jobs", 10, "Run 00:00  Queue 02:00"),
+                ("batch.pid", 11, "Run 00:00  Queue 02:00"),
+                ("job.pid", 75, "Run 00:55  Queue 01:05"),
+                ("batch.started", 70, "Run 01:00  Queue 01:00"),
+                ("batch.exit", 99, "Run 00:29  Queue 01:00"),
+            ]:
+                (root / name).touch()
+                os.utime(root / name, (stamp, stamp))
+                self.assertEqual(monitor.batch_times(root, 130, 1), timing)
+
+    def test_compact_view_keeps_all_active_slots(self):
+        rows = [f"job{i}" for i in range(24)]
+        stats = [(None, s) for s in ["PASS"] * 10 + ["WAIT"] * 10 + ["FAIL"] + ["RUN "] * 3]
+        visible = monitor.visible_suites(rows, stats, 5)
+        self.assertEqual(visible[:4], ["job21", "job22", "job23", "job20"])
+        self.assertIn("20 more", visible[-1])
+        self.assertEqual(monitor.visible_suites(rows, stats, 3), rows[-3:])
+        self.assertEqual(monitor.visible_suites(rows, stats, 24), rows)
 
     def test_thread_group_and_elapsed(self):
         with tempfile.TemporaryDirectory() as tmp:
