@@ -43,7 +43,7 @@ extern void cie_lat_vdot16acc_chain_256(
  * + (-128)*(-1) + 0*(-128) + 127*0 + (-128)*0
  * = 127
  *
- * 高 8 项为 poison，正确实现必须忽略。
+ * 高 8 项仅参与 vdot16acc，8 项指令应忽略。
  */
 static const int8_t input_a[16]
 __attribute__((aligned(16))) = {
@@ -122,6 +122,15 @@ int main(void)
         cie_lat_vdot16acc_chain_256(
             input_a, input_b, &cyc_vdot16acc[i], &out_vdot16acc
         );
+
+        /* The first dot seeds the accumulator before the 32 timed adds. */
+        int32_t dot16 = 127;
+        for (int j = 8; j < 16; ++j) dot16 += input_a[j] * input_b[j];
+        if (out_vdotacc != 33 * 127 || out_vdot16acc != 33 * dot16) {
+            printf("VDOT_LATENCY_FAIL sample=%d acc8=%d acc16=%d\n",
+                   i, out_vdotacc, out_vdot16acc);
+            return 1;
+        }
     }
 
     for (int i = 0; i < SAMPLES; i++) {
@@ -149,10 +158,6 @@ int main(void)
                i, (int)(cyc_baseline[i] / 32));
     }
 
-    /*
-     * 功能正确性护栏：链式实验会故意溢出 int8，结果不做数值断言，
-     * 只断言输出缓冲被写过（非 poison 初始值），确认指令确实执行。
-     */
     printf("VDOT_LATENCY_RUN_COMPLETE\n");
     return 0;
 }

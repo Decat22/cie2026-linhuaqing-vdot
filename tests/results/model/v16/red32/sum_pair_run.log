@@ -1,0 +1,13 @@
+The first instruction of core 0 has commited. Difftest enabled.
+SUM_PAIR 0 103 58
+SUM_PAIR 1 86 73
+SUM_PAIR 2 104 65
+SUM_PAIR 3 109 73
+SUM_PAIR 4 104 72
+SUM_PAIR 5 107 65
+SUM_PAIR 6 89 65
+SUM_PAIR 7 104 53
+SUM_PAIR_PASS
+[PERF ][time=               30239] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x8000050c
+Core-0 instrCnt = 17,444, cycleCnt = 30,236, IPC = 0.576928
+Host time spent: 72,832ms
