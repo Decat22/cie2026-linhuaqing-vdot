@@ -6,7 +6,8 @@ and live status/result cards for every running simulation log.
 """
 
 import argparse
-import glob
+from functools import lru_cache
+from pathlib import Path
 import os
 import re
 import shutil
@@ -115,26 +116,93 @@ def read_mem():
     return tot - info["MemAvailable"], tot
 
 
+def format_cpu_set(cpus):
+    cpus = sorted(cpus)
+    if not cpus:
+        return "-"
+    groups = []
+    start = prev = cpus[0]
+    for cpu in cpus[1:]:
+        if cpu == prev + 1:
+            prev = cpu
+            continue
+        groups.append(str(start) if start == prev else f"{start}-{prev}")
+        start = prev = cpu
+    groups.append(str(start) if start == prev else f"{start}-{prev}")
+    return ",".join(groups)
+
+
+def emu_snapshot():
+    """Collect PIDs and affinity masks from the same process snapshot."""
+    hints = []
+    try:
+        proc_rows = subprocess.check_output(
+            ["ps", "-C", "emu,emu_t4", "-o", "pid=,comm="], text=True, stderr=subprocess.DEVNULL
+        ).splitlines()
+    except (OSError, subprocess.SubprocessError):
+        return []
+    for row in proc_rows:
+        parts = row.split(None, 1)
+        if len(parts) != 2 or parts[1] not in ("emu", "emu_t4"):
+            continue
+        try:
+            cpus = os.sched_getaffinity(int(parts[0]))
+        except (OSError, ValueError):
+            continue
+        hints.append(f"{parts[1]}[{parts[0]}] {format_cpu_set(cpus)}")
+    return hints
+
+
+def suite_paths(directory):
+    root = Path(directory)
+    manifest = root / "batch.jobs"
+    if manifest.exists():
+        return [root / (job + ".log") for job in manifest.read_text().splitlines()]
+    return sorted(p for p in root.glob("*.log") if p.name.endswith("_run.log") or
+                  p.stem in ("scalar", "rvv", "vdot", "vdotacc") or
+                  p.with_suffix(".pid").exists() or p.with_suffix(".exit").exists())
+
+
 def inspect_log(path: str):
-    name = os.path.basename(path).replace("_run.log", "")
-    if not os.path.exists(path):
+    path = Path(path)
+    name = path.stem.removesuffix("_run")
+    try:
+        info = path.stat()
+    except FileNotFoundError:
         return name, "WAIT", C_SUB, "queued", 0
-    size = os.path.getsize(path)
-    with open(path, errors="replace") as f:
-        txt = f.read()
+    status = path.with_suffix(".exit")
+    rc = status.read_text().strip() if status.exists() else None
+    return log_summary(path, name, info.st_size, info.st_mtime_ns, rc)
+
+
+@lru_cache(maxsize=128)
+def log_summary(path, name, size, mtime, rc):
+    # Finished PERF dumps can be several MiB. Cache only their compact summaries.
+    txt = strip_ansi(path.read_text(errors="replace"))
+    if rc not in (None, "0"):
+        return name, "FAIL", C_RED, f"exit={rc}", size
     lines = [l.strip() for l in txt.splitlines() if l.strip()]
     last = lines[-1] if lines else "running..."
 
-    failure = re.search(r"(different at pc|ABORT at pc|HIT BAD TRAP)[^\n]*", txt)
+    failure = re.search(r"(different at pc|ABORT|HIT BAD TRAP|[A-Z_]+_FAIL|EXCEEDING CYCLE/INSTR LIMIT)[^\n]*", txt)
     if failure:
         return name, "FAIL", C_RED, failure.group(0)[:48], size
+    verdict = path.with_suffix(".verdict")
+    if verdict.exists() and verdict.read_text().strip() != "PASS":
+        return name, "FAIL", C_RED, "validation failed", size
     if "HIT GOOD TRAP" in txt:
         m = re.search(r"cycleCnt\s*=\s*([0-9,]+)", txt)
         cyc = f"cycles={m.group(1)}" if m else "good"
         m2 = re.search(r"TOTAL_CASES=(\d+).*?PASSED_CASES=(\d+)", txt, re.S)
         if m2:
             cyc += f"  {m2.group(2)}/{m2.group(1)}"
-        return name, "PASS", C_GREEN, cyc, size
+        model = re.search(r"^MODEL_PASS [0-3] (\d+) (\d+)$", txt, re.M)
+        if model:
+            cyc = f"model={model[1]} instret={model[2]}"
+        if rc is not None or not (path.parent / "batch.jobs").exists():
+            return name, "PASS", C_GREEN, cyc, size
+    if rc is not None:
+        return name, "FAIL", C_RED, "missing good trap", size
     m_t = re.findall(r"\[time=\s*(\d+)\]", txt)
     hint = f"time={m_t[-1]}" if m_t else last[:44]
     return name, "RUN ", C_CYAN, hint, size
@@ -143,29 +211,40 @@ def inspect_log(path: str):
 def draw_box(title: str, rows, inner_w: int) -> list:
     top = f"{C_BORDER}╭─ {BOLD}{C_BLUE}{title}{RESET}{C_BORDER} " + "─" * max(0, inner_w - len(strip_ansi(title)) - 3) + f"╮{RESET}"
     bot = f"{C_BORDER}╰" + "─" * inner_w + f"╯{RESET}"
-    body = [f"{C_BORDER}│{RESET} " + pad_ansi(r, inner_w - 2) + f" {C_BORDER}│{RESET}" for r in rows]
+    def cell(row):
+        width = inner_w - 2
+        plain = strip_ansi(row)
+        return plain[:width-1] + "…" if len(plain) > width else pad_ansi(row, width)
+    body = [f"{C_BORDER}│{RESET} " + cell(r) + f" {C_BORDER}│{RESET}" for r in rows]
     return [top] + body + [bot]
 
 
 def main():
     parser = argparse.ArgumentParser(description="Fullscreen TUI monitor for parallel XiangShan DiffTests")
-    parser.add_argument("--log-dir", default="/content/DCIE2026/tests/results/finals_run")
+    parser.add_argument("--log-dir", default=Path(__file__).resolve().parents[1] / "tests/results/finals_run", type=Path)
     parser.add_argument("--interval", type=float, default=1.5)
+    parser.add_argument("--once", action="store_true", help="print a plain-text snapshot")
+    parser.add_argument("--follow", action="store_true", help="stay open between batches")
     args = parser.parse_args()
+    if args.interval <= 0:
+        parser.error("interval must be positive")
+    args.once = args.once or not sys.stdout.isatty()
 
     start = time.time()
-    prev_cpu = None
+    _, _, prev_cpu = read_cpu_all(None)
+    time.sleep(0.15)
     spin = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
     tick = 0
     last_size = (0, 0)
 
-    sys.stdout.write(ALT_ENTER + HIDE_CURSOR)
-    sys.stdout.flush()
+    if not args.once:
+        sys.stdout.write(ALT_ENTER + HIDE_CURSOR)
+        sys.stdout.flush()
     try:
         while True:
             ts = shutil.get_terminal_size((120, 34))
             cols, lines_h = ts.columns, ts.lines
-            inner_w = max(64, cols - 2)
+            inner_w = max(36, cols - 2)
             bar_w = max(18, inner_w - 30)
 
             cpu_tot, cores, prev_cpu = read_cpu_all(prev_cpu)
@@ -173,13 +252,10 @@ def main():
             mem_pct = 100.0 * mem_used / max(0.01, mem_tot)
             elapsed = time.time() - start
 
-            logs = sorted(glob.glob(os.path.join(args.log_dir, "*_run.log")))
-            # The threaded XiangShan binary is named emu_t4. Count both forms so
-            # the TUI remains accurate for single-instance and parallel runs.
-            emu_cnt = sum(
-                int(subprocess.getoutput(f"pgrep -xc {name} 2>/dev/null").strip() or 0)
-                for name in ("emu", "emu_t4")
-            )
+            logs = suite_paths(args.log_dir)
+            processes = emu_snapshot()
+            emu_cnt = len(processes)
+            affinity = ", ".join(processes) or "none"
             stats = [inspect_log(p) for p in logs]
             passed = sum(1 for s in stats if s[1] == "PASS")
             failed = sum(1 for s in stats if s[1] == "FAIL")
@@ -188,28 +264,29 @@ def main():
 
             sp = f"{C_CYAN}{spin[tick % len(spin)]}{RESET}" if emu_cnt > 0 else f"{C_GREEN}✔{RESET}"
             hdr = [
-                f"{sp} {BOLD}{C_TEXT}DCIE2026 · Parallel XiangShan×NEMU DiffTest{RESET}   {C_SUB}Elapsed {BOLD}{C_YELLOW}{fmt_time(elapsed)}{RESET}   {C_SUB}Active emu {BOLD}{C_CYAN}{emu_cnt}{RESET}",
+                f"{sp} {BOLD}{C_TEXT}DCIE2026 · Parallel XiangShan×NEMU DiffTest{RESET}   {C_SUB}Elapsed {BOLD}{C_YELLOW}{fmt_time(elapsed)}{RESET}",
                 f"{C_SUB}Suites{RESET}  {C_GREEN}{passed} PASS{RESET}  ·  {C_RED}{failed} FAIL{RESET}  ·  {C_SUB}{len(stats)} total{RESET}",
+                f"{C_SUB}Active {emu_cnt}  {RESET}{BOLD}{C_YELLOW}{affinity}{RESET}",
                 f"{C_SUB}Done  {RESET}  {grad_bar(done_pct, bar_w, (137, 180, 250), (166, 227, 161))}",
             ]
 
-            n_cols = 2 if (inner_w >= 84 and len(cores) >= 2) else 1
+            n_cols = min(4, max(1, inner_w // 32))
             col_w = (inner_w - 4 - (n_cols - 1) * 3) // n_cols
             core_bar_w = max(8, col_w - 13)
             c1, c2 = res_colors(cpu_tot)
             m1, m2 = res_colors(mem_pct)
-            res_rows = [f"{C_SUB}CPU Total{RESET} {grad_bar(cpu_tot, max(16, bar_w - 4), c1, c2)}  {C_SUB}({len(cores)} cores){RESET}"]
-            for i in range(0, len(cores), n_cols):
+            res_rows = [f"{C_SUB}CPU Total{RESET} {grad_bar(cpu_tot, max(8, bar_w - 4), c1, c2)}  {C_SUB}({len(cores)} cores){RESET}"]
+            for i in range(0, min(len(cores), n_cols * max(0, lines_h - 14 - max(1, len(stats)))), n_cols):
                 cells = []
                 for name, cp in cores[i:i + n_cols]:
                     cc1, cc2 = res_colors(cp)
                     cells.append(pad_ansi(f"{C_SUB}{name.upper():<4}{RESET} {grad_bar(cp, core_bar_w, cc1, cc2)}", col_w))
                 res_rows.append("   ".join(cells))
-            res_rows.append(f"{C_SUB}RAM      {RESET} {grad_bar(mem_pct, max(16, bar_w - 10), m1, m2)}  {C_SUB}({mem_used:4.1f}/{mem_tot:4.1f} GiB){RESET}")
+            res_rows.append(f"{C_SUB}RAM      {RESET} {grad_bar(mem_pct, max(8, bar_w - 10), m1, m2)}  {C_SUB}({mem_used:4.1f}/{mem_tot:4.1f} GiB){RESET}")
 
             suite_rows = []
             if not stats:
-                suite_rows.append(f"{C_SUB}(no *_run.log found in {args.log_dir} yet){RESET}")
+                suite_rows.append(f"{C_SUB}(no simulation logs in {args.log_dir}){RESET}")
             for name, status, col, hint, sz in stats:
                 suite_rows.append(
                     f"{BOLD}{col}[{status}]{RESET} {BOLD}{C_TEXT}{name:<22}{RESET} {C_SUB}{sz/1024.0:6.1f} KB{RESET}  {C_TEXT}{hint[:max(16, inner_w - 44)]}{RESET}"
@@ -219,14 +296,17 @@ def main():
             out.extend(draw_box("DIFFTEST PROGRESS", hdr, inner_w))
             out.extend(draw_box("CPU PER-CORE & MEMORY", res_rows, inner_w))
             out.extend(draw_box("SIMULATION SUITES", suite_rows, inner_w))
-            out.append(f" {DIM}{C_SUB}Ctrl+C to exit monitor (simulations keep running)  ·  log dir: {args.log_dir}{RESET}")
+            out.append(f" {DIM}{C_SUB}Ctrl+C closes this view  ·  {str(args.log_dir)[:max(0, cols - 31)]}{RESET}")
 
+            if args.once:
+                print(strip_ansi("\n".join(out[:-1])))
+                break
             prefix = CLEAR_HOME if (cols, lines_h) != last_size else HOME
             last_size = (cols, lines_h)
-            sys.stdout.write(prefix + "\n".join(l + CLR_EOL for l in out[:lines_h]))
+            sys.stdout.write(prefix + "\n".join(l + CLR_EOL for l in out[:lines_h]) + "\033[J")
             sys.stdout.flush()
 
-            if stats and emu_cnt == 0:
+            if not args.follow and stats and emu_cnt == 0 and passed + failed == len(stats):
                 time.sleep(2.0)
                 break
             tick += 1
@@ -234,8 +314,9 @@ def main():
     except KeyboardInterrupt:
         pass
     finally:
-        sys.stdout.write(SHOW_CURSOR + ALT_EXIT)
-        sys.stdout.flush()
+        if not args.once:
+            sys.stdout.write(SHOW_CURSOR + ALT_EXIT)
+            sys.stdout.flush()
 
 
 if __name__ == "__main__":
