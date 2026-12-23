@@ -1,5 +1,5 @@
-emu compiled at Dec 22 2026, 14:33:38
-[WARNING] /home/cody/xs-env/XiangShan/build/constantin.txt does not exist, so all constants default to initialized values.
+emu_t4 compiled at Dec 23 2026, 16:08:42
+[WARNING] /content/XiangShan/build/constantin.txt does not exist, so all constants default to initialized values.
 Using simulated 32768B flash
 Using simulated 256MB RAM
 The image is /home/cody/DCIE2026/tests/results/finals_run/run.gzzss5mH/exceptions_and_spec.bin
@@ -4712,7 +4712,7 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: miss_refill_replay,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: miss_req_primary,                   17
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: miss_req_merged,                   17
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: load_miss_penalty_to_use,                  687
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: load_miss_penalty_to_use,                  688
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: penalty_between_grantlast_and_release,                   34
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: main_pipe_penalty,                57873
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_0: penalty_blocked_by_channel_A,                    0
@@ -4726,7 +4726,7 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: miss_refill_replay,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: miss_req_primary,                    7
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: miss_req_merged,                    3
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: load_miss_penalty_to_use,                  285
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: load_miss_penalty_to_use,                  284
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: penalty_between_grantlast_and_release,                   14
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: main_pipe_penalty,                51882
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_1: penalty_blocked_by_channel_A,                    0
@@ -4945,11 +4945,11 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: prefetch_primary_fire,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: prefetch_secondary_fire,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: memSetPattenDetected,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: max_inflight,              1062496
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: utilization,                18280
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: full,                    3
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: exHalf,                    3
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: empty,                56856
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: max_inflight,               109807
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: utilization,                 1186
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: full,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: exHalf,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: empty,                65382
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: miss_load_refill_latency,                  931
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: miss_store_refill_latency,                  135
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: miss_amo_refill_latency,                    0
@@ -6077,11 +6077,11 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.loadQueue: full_mask_111,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.loadQueue: nuke_rollback,                   20
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.loadQueue: nack_rollabck,                  399
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_failed,                   47
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_failed,                   54
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_really_failed,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_failed,                  233
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_failed,                  148
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_really_failed,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_failed,                   34
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_failed,                   75
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: vaddr_match_really_failed,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: utilization,               167105
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.lsq.storeQueue: full,                    0
@@ -19881,14 +19881,14 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_15: a_to_d_penalty_70_80,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_15: a_to_d_penalty_80_90,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue.entries_15: a_to_d_penalty_90_100,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_sum,                18280
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_sum,                 1186
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_sampled,                66408
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_underflow,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_overflow,                    3
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_0_1,                56855
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_overflow,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_0_1,                65381
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_1_2,                  868
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_2_3,                 8682
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_2_3,                  159
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_5_6,                    0
@@ -19901,15 +19901,15 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_12_13,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_13_14,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_14_15,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_15_16,                    3
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_sum,                18280
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: util_15_16,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_sum,                 1186
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_sampled,                66408
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_underflow,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_overflow,                    3
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_0_1,                56855
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_overflow,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_0_1,                65381
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_1_2,                  868
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_2_3,                 8682
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_2_3,                  159
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_5_6,                    0
@@ -19922,7 +19922,7 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_12_13,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_13_14,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_14_15,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_15_16,                    3
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: num_valids_15_16,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_CPUData_sum,                 1162
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_CPUData_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_CPUData_sampled,                66408
@@ -19965,14 +19965,14 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Prefetch_13_14,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Prefetch_14_15,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Prefetch_15_16,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_sum,                18280
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_sum,                 1186
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_sampled,                66408
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_underflow,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_overflow,                    3
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_0_1,                56855
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_overflow,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_0_1,                65381
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_1_2,                  868
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_2_3,                 8682
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_2_3,                  159
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_5_6,                    0
@@ -19985,7 +19985,7 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_12_13,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_13_14,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_14_15,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_15_16,                    3
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.dcache.dcache.missQueue: L1DMLP_Total_15_16,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.vlMergeBuffer: util_sum,                 6333
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.vlMergeBuffer: util_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.vlMergeBuffer: util_sampled,                66408
@@ -20049,23 +20049,23 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.vsMergeBuffer_1: util_13_14,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.vsMergeBuffer_1: util_14_15,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.vsMergeBuffer_1: util_15_16,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_sum,                15282
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_sum,                27577
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_sampled,                66408
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_underflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_overflow,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_0_1,                51126
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_1_2,                15282
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_2_3,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_3_4,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_0_1,                55908
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_1_2,                 1956
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_2_3,                   11
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_3_4,                 8533
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_5_6,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_6_7,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_7_8,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_8_9,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stride_meta_array: high_conf_num_9_10,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_sum,               478896
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_mean,                    7
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_sum,               421972
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_mean,                    6
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_sampled,                66408
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_underflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_overflow,                    0
@@ -20075,10 +20075,10 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_5_6,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_6_7,                 8980
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_7_8,                42941
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_8_9,                 5954
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_9_10,                 8533
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_6_7,                51417
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_7_8,                 6458
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_8_9,                 8533
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_9_10,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_10_11,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_11_12,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.core.memBlock.inner.l1PrefetcherOpt.stream_bit_vec_array: bit_vector_active_12_13,                    0
@@ -23400,14 +23400,14 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.a_reqBuf: reqBuf_timer_340_360,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.a_reqBuf: reqBuf_timer_360_380,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.a_reqBuf: reqBuf_timer_380_400,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_sum,                    2
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_sum,                    4
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_sampled,                  114
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_underflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_overflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_0_1,                  112
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_1_2,                    2
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_2_3,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_1_2,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_2_3,                    2
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_access_way_5_6,                    0
@@ -23426,14 +23426,14 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_hit_way_5_6,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_hit_way_6_7,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_hit_way_7_8,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_sum,                    2
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_sum,                    4
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_sampled,                   40
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_underflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_overflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_0_1,                   38
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_1_2,                    2
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_2_3,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_1_2,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_2_3,                    2
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_2.mainPipe: a_req_miss_way_choice_5_6,                    0
@@ -24662,18 +24662,18 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.a_reqBuf: reqBuf_timer_340_360,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.a_reqBuf: reqBuf_timer_360_380,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.a_reqBuf: reqBuf_timer_380_400,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_sum,                    4
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_sum,                   12
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_sampled,                   83
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_underflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_overflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_0_1,                   81
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_1_2,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_2_3,                    2
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_2_3,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_5_6,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_6_7,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_6_7,                    2
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_access_way_7_8,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_hit_way_sum,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_hit_way_mean,                    0
@@ -24688,18 +24688,18 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_hit_way_5_6,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_hit_way_6_7,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_hit_way_7_8,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_sum,                    4
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_sum,                   12
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_sampled,                   40
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_underflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_overflow,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_0_1,                   38
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_1_2,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_2_3,                    2
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_2_3,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_3_4,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_4_5,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_5_6,                    0
-[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_6_7,                    0
+[PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_6_7,                    2
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: a_req_miss_way_choice_7_8,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: sourceC_pipeline_stages_sum,                    0
 [PERF ][time=               66408] SimTop.l_soc.core_with_l2.l2top.inner.l2cache.slices_3.mainPipe: sourceC_pipeline_stages_mean,                    0
@@ -29359,7 +29359,7 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.slices_3.mshrAlloc: mshr_latency_15_850_900,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.slices_3.mshrAlloc: mshr_latency_15_900_950,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.slices_3.mshrAlloc: mshr_latency_15_950_1000,                    0
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_sum,                 5990
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_sum,                 5994
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_sampled,                66408
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_underflow,                    0
@@ -29370,10 +29370,10 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_3_4,                  184
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_4_5,                  114
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_5_6,                  126
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_6_7,                  122
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_7_8,                  104
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_8_9,                    8
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_9_10,                    4
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_6_7,                  120
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_7_8,                  106
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_8_9,                    6
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_9_10,                    6
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_10_11,                   30
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_11_12,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_CPU_12_13,                    0
@@ -29497,7 +29497,7 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_Pref_61_62,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_Pref_62_63,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_Pref_63_64,                    0
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_sum,                 5990
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_sum,                 5994
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_mean,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_sampled,                66408
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_underflow,                    0
@@ -29508,10 +29508,10 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_3_4,                  184
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_4_5,                  114
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_5_6,                  126
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_6_7,                  122
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_7_8,                  104
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_8_9,                    8
-[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_9_10,                    4
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_6_7,                  120
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_7_8,                  106
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_8_9,                    6
+[PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_9_10,                    6
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_10_11,                   30
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_11_12,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.topDown: parallel_misses_All_12_13,                    0
@@ -29686,7 +29686,7 @@ EXCEPTIONS_AND_SPEC_ALL_PASS
 [PERF ][time=               66408] SimTop.l_soCore 0: [32mHIT GOOD TRAP at pc = 0x800004be
 [0m[35mCore-0 instrCnt = 25,857, cycleCnt = 66,405, IPC = 0.389383
 [0m[34mSeed=0 Guest cycle spent: 66,409 (this will be different from cycleCnt if emu loads a snapshot)
-[0m[34mHost time spent: 935,175ms
+[0m[34mHost time spent: 144,402ms
 [0mc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,                    0
 [PERF ][time=               66408] SimTop.l_soc.l3cacheOpt.slices_0.mshrAlloc: mshr_latency_max,                    0
