@@ -13,7 +13,7 @@ MARKERS = {
     "random": "RANDOM_ALL_PASS",
     "gemv": "GEMV_ALL_PASS",
     "projection": "PROJ_PASS",
-    "vdot16": "VDOT16_PASS projections=4 gate=8 prefixes=9",
+    "vdot16": "VDOT16_PASS projections=11 gate=12 prefixes=9",
     "wide4": "WIDE_PASS",
     "tree4": "TREE_PASS",
     "wide": "WIDE_PASS",

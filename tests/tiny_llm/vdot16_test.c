@@ -4,11 +4,12 @@
 #include "projection.h"
 #include "scores.h"
 
-enum { MAX_ROWS = 24, HEADS = 4, TIME = 8, GUARD = 79 };
+enum { MAX_ROWS = 128, HEADS = 4, TIME = 8, GUARD = 79 };
 static int8_t w[MAX_ROWS*128] __attribute__((aligned(64)));
 static int8_t up[MAX_ROWS*64] __attribute__((aligned(64)));
 static int8_t x[128] __attribute__((aligned(64)));
-static int32_t raw[TIME*HEADS+2], expected[MAX_ROWS];
+_Static_assert(MAX_ROWS >= TIME * HEADS, "QK scratch capacity");
+static int32_t raw[MAX_ROWS+2], expected[MAX_ROWS];
 static int16_t res[MAX_ROWS+2];
 static int8_t out[MAX_ROWS+2];
 
@@ -44,7 +45,7 @@ static unsigned long read_csr(void) {
     return value;
 }
 
-static int projections(int m, int k) {
+static int projections(int m, int k, int *gates) {
     MARK(res,m);
     for (int j = 0; j < k; ++j)
         x[j] = m == 8 ? -128 : j == 0 ? 1 : (int8_t)(37*j+61);
@@ -82,7 +83,9 @@ static int projections(int m, int k) {
     for (int r = 0; r < m; ++r)
         CHECK(out[r+1] == clamp(expected[r] >> 7, 127));
 
-    for (int n = 4; n <= m; n += 4) {
+    /* Sweep every four-row tail for the short panels. Also run complete
+     * classifier, attention and FFN dimensions with guarded writes. */
+    for (int n = (m == 8 || m == 24) ? 4 : m; n <= m; n += 4) {
         MARK(out,n);
         /* Exercise all rounding modes and both values of the sticky flag. */
         saved = ((n / 4) % 4) * 2 + (m == 8);
@@ -94,15 +97,20 @@ static int projections(int m, int k) {
             int u = dot(up+64*r, x, 64) >> 7;
             CHECK(out[r+1] == clamp(g > 0 ? (g*u) >> 6 : 0, 127));
         }
+        ++*gates;
     }
     return 0;
 }
 
-int main(void) {
-    xs_enable_vector();
+static __attribute__((noinline)) int run_tests(void) {
+    static const int rows[] = {8, 16, 24, 32, 64, MAX_ROWS};
+    int cases = 0, gates = 0;
     for (int k = 64; k <= 128; k *= 2) {
-        CHECK(!projections(8,k));
-        CHECK(!projections(MAX_ROWS,k));
+        for (size_t i = 0; i < sizeof(rows)/sizeof(rows[0]); ++i) {
+            if (k == 128 && rows[i] > 64) continue;
+            CHECK(!projections(rows[i],k,&gates));
+            ++cases;
+        }
     }
     for (int i = 0; i < TIME*64; ++i) w[i] = (int8_t)(i*7 + (i>>4));
     for (int n = 0; n <= TIME; ++n) {
@@ -112,6 +120,12 @@ int main(void) {
         for (int h = 0; h < n*HEADS; ++h)
             CHECK(raw[h+1] == dot(x+16*(h%HEADS), w+16*h, 16));
     }
-    printf("VDOT16_PASS projections=4 gate=8 prefixes=9\n");
+    CHECK(cases == 11 && gates == 12);
+    printf("VDOT16_PASS projections=%d gate=%d prefixes=%d\n", cases, gates, TIME+1);
     return 0;
+}
+
+int main(void) {
+    xs_enable_vector();
+    return run_tests();
 }

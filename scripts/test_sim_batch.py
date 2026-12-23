@@ -98,9 +98,9 @@ class BatchTests(unittest.TestCase):
 
     def test_kernel_candidate_uses_image_verdict(self):
         job = batch.parse_job("candidate=vdot16.bin")
-        log = "Difftest enabled\nVDOT16_PASS projections=4 gate=8 prefixes=9\nHIT GOOD TRAP\n"
+        log = "Difftest enabled\nVDOT16_PASS projections=11 gate=12 prefixes=9\nHIT GOOD TRAP\n"
         self.assertEqual(batch.validate(job, log, 0), "")
-        for bad in (log.replace("gate=8", "gate=4"), log.replace("VDOT16_PASS", "POST_PASS"),
+        for bad in (log.replace("gate=12", "gate=4"), log.replace("VDOT16_PASS", "POST_PASS"),
                     log.replace("prefixes=9", "prefixes=8")):
             with self.assertRaises(ValueError):
                 batch.validate(job, bad, 0)

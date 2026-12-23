@@ -46,7 +46,7 @@ build_suite gemv               181000 tests/gemv
 if [[ "${RUN_KERNEL_TESTS:-0}" == 1 ]]; then
     build_suite edge        45000 tests/gemv Makefile.edge
     build_suite tails       54000 tests/tails
-    build_suite vdot16     125000 tests/tiny_llm Makefile.vdot16
+    build_suite vdot16     510000 tests/tiny_llm Makefile.vdot16
     build_suite projection 108000 tests/tiny_llm Makefile.projection
     build_suite reuse       89000 tests/tiny_llm Makefile.reuse
     build_suite wide       103000 tests/tiny_llm Makefile.wide
