@@ -16,6 +16,8 @@ import subprocess
 import sys
 import time
 
+from check_finals import DOUBLE_TRAP
+
 RESET = "\033[0m"
 BOLD = "\033[1m"
 DIM = "\033[2m"
@@ -294,6 +296,8 @@ def inspect_log(path: str):
     try:
         info = path.stat()
     except FileNotFoundError:
+        if path.with_suffix(".exit").exists():
+            return name, "FAIL", C_RED, "no simulation log", 0
         return name, "WAIT", C_SUB, "queued", 0
     status = path.with_suffix(".exit")
     rc = status.read_text().strip() if status.exists() else None
@@ -306,6 +310,8 @@ def inspect_log(path: str):
 def log_summary(path, name, size, mtime, rc, checked):
     # Finished PERF dumps can be several MiB. Cache only their compact summaries.
     txt = strip_ansi(path.read_text(errors="replace"))
+    if DOUBLE_TRAP.search(txt):
+        return name, "FAIL", C_RED, "trap at pc=0xe before AM exit", size
     if rc not in (None, "0"):
         return name, "FAIL", C_RED, f"exit={rc}", size
     lines = [l.strip() for l in txt.splitlines() if l.strip()]

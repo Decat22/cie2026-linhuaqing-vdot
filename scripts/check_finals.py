@@ -32,13 +32,16 @@ SERIES = {
     "benchmark": (5, ["CUSTOM_COMPUTE", "BASELINE_COMPUTE", "CUSTOM_E2E", "BASELINE_E2E"]),
 }
 GEMV_TIERS = ("NAIVE", "BASELINE", "RVV_WIDE", "VDOT", "VDOTACC", "VDOT16ACC")
+# On a double trap the simulator can print GOOD TRAP with the reset-time
+# value of a0. The guest never reached its AM termination instruction.
+DOUBLE_TRAP = re.compile(r"HIT GOOD TRAP at pc\s*=\s*0x0*e\b", re.I)
 
 
 def gemv_samples(text):
     """Parse the six-tier benchmark, retaining support for archived four-tier runs."""
     full = any(key in text for key in ("6-Tier", "RVV_WIDE", "VDOT16ACC"))
     tiers = GEMV_TIERS if full else ("NAIVE", "BASELINE", "VDOT", "VDOTACC")
-    if text.count("GEMV_ALL_PASS") != 1 or text.count("HIT GOOD TRAP") != 1:
+    if text.count("GEMV_ALL_PASS") != 1 or text.count("HIT GOOD TRAP") != 1 or DOUBLE_TRAP.search(text):
         raise ValueError("missing or repeated GEMV completion")
     if text.count("Difftest enabled") != 1:
         raise ValueError("missing or repeated DiffTest startup")
@@ -76,6 +79,8 @@ def check_exception_counts(text, expected=68):
 
 
 def check(name, text):
+    if DOUBLE_TRAP.search(text):
+        raise ValueError("trap at pc=0xe before AM exit")
     if "HIT GOOD TRAP" not in text or re.search(r"HIT BAD TRAP|ABORT|different at pc|_FAIL\b", text):
         raise ValueError("missing good trap or DiffTest failure")
     if MARKERS[name] not in text:

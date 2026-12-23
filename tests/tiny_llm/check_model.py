@@ -8,7 +8,7 @@ BACKENDS = ("scalar", "rvv", "vdot", "vdotacc")
 
 def validate(text, rc, backend, tokens, *, rtl=True, require_diff=True):
     if rc != "0" or text.count("HIT GOOD TRAP") != 1 or re.search(
-            r"FAIL|ABORT|HIT BAD TRAP|different at pc", text):
+            r"FAIL|ABORT|HIT BAD TRAP|different at pc|HIT GOOD TRAP at pc\s*=\s*0x0*[eE]\b", text):
         raise ValueError("incomplete or failed run")
     if rtl and require_diff and text.count("Difftest enabled") != 1:
         raise ValueError("missing or repeated DiffTest startup")

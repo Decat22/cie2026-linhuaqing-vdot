@@ -88,7 +88,7 @@ xs_difftest() {
     fi
     "$EMU" -i "$image" --diff "$NEMU_SO" --ram-size=256MB --no-snapshot > "$log" 2>&1 || return $?
     grep -q 'Difftest enabled' "$log" && grep -q 'HIT GOOD TRAP' "$log" &&
-        ! grep -Eq 'HIT BAD TRAP|ABORT|different at pc|_FAIL\b' "$log"
+        ! grep -Eq 'HIT BAD TRAP|HIT GOOD TRAP at pc *= *0x0*[eE]\b|ABORT|different at pc|_FAIL\b' "$log"
 }
 
 

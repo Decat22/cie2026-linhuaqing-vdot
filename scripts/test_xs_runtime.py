@@ -89,6 +89,7 @@ for img in ${IMAGES-app}; do echo "$img" > "$2/build/$img-riscv64-xs.bin"; done"
 
     def test_single_thread_propagates_failure(self):
         for marker, code in [("HIT GOOD TRAP", 0), ("HIT BAD TRAP", 1),
+                             ("HIT GOOD TRAP at pc = 0xe", 1),
                              ("HIT GOOD TRAP\\nABORT", 1), ("", 1)]:
             self.script("emu", 'printf "Difftest enabled\\n' + marker + '\\n"')
             result = self.shell('EMU=emu NEMU_SO=ref xs_difftest test image.bin test.log')

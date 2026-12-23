@@ -12,6 +12,7 @@ class ModelLogTests(unittest.TestCase):
     def test_rtl(self):
         self.assertEqual(validate(self.good, "0", 3, self.tokens), (523, 417))
         for bad in (self.good * 2, self.good + "ABORT", self.good + "LOGIT_FAIL",
+                    self.good.replace("TRAP", "TRAP at pc = 0x000e"),
                     self.good.replace("523", "0"), self.good.replace("29", "28"),
                     self.good.replace("BEGIN 3", "BEGIN 2"), self.good.replace("PASS 3", "PASS 0"),
                     self.good.replace("HIT GOOD TRAP", ""), self.good + "TOKENS 14 31 6 29"):

@@ -54,11 +54,37 @@ class BatchTests(unittest.TestCase):
         log = "Difftest enabled\nHIT GOOD TRAP\ncycleCnt = 10,000, IPC = 1.23"
         self.assertEqual(batch.validate(job, log, 0), "cycles=10,000")
         for bad in (log + "\nABORT", log * 2, log.replace("Difftest", "stub"),
+                    log.replace("TRAP", "TRAP at pc = 0x0000000e"),
                     log.replace("GOOD", "BAD"), log + "\nLOGIT_FAIL"):
             with self.assertRaises(ValueError):
                 batch.validate(job, bad, 0)
         with self.assertRaises(ValueError):
             batch.validate(job, log, 1)
+
+    def test_aborted_batch_preserves_completed_job(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            jobs = [batch.parse_job(f"{name}=x") for name in ("done", "queued")]
+            batch.publish(out / "done.exit", 0)
+            batch.publish(out / "done.verdict", "PASS")
+            batch.Batch(out, jobs, out, 0).abort("no slots")
+            self.assertEqual((out / "done.verdict").read_text(), "PASS\n")
+            self.assertEqual((out / "queued.exit").read_text(), "125\n")
+            self.assertEqual((out / "queued.verdict").read_text(), "FAIL\n")
+            self.assertEqual((out / "batch.exit").read_text(), "1\n")
+
+    def test_submission_error_records_waitable_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "batch"
+            with patch.object(sys, "argv", ["sim_batch", str(out), f"job={sys.executable}"]), \
+                    patch.dict(os.environ, EMU_T4=sys.executable, NEMU_SO=sys.executable), \
+                    patch.object(os, "pidfd_open", create=True), \
+                    patch.object(os, "sched_getaffinity", create=True, return_value=set(range(12))), \
+                    patch.object(batch, "submit", side_effect=ConnectionResetError("rejected")):
+                self.assertEqual(batch.main(), 1)
+            self.assertEqual(batch.wait(out), 1)
+            self.assertIn("pool submission: rejected", (out / "batch.events").read_text())
+            self.assertEqual((out / "job.verdict").read_text(), "FAIL\n")
 
     def test_model_backend_and_tokens_required(self):
         job = batch.parse_job("candidate=vdotacc.bin")

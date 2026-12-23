@@ -116,6 +116,17 @@ class MonitorTests(unittest.TestCase):
             path.with_suffix(".verdict").write_text("FAIL\n")
             self.assertEqual(monitor.inspect_log(path)[1], "FAIL")
 
+    def test_failed_launch_and_double_trap(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "case.log"
+            path.with_suffix(".exit").write_text("125\n")
+            self.assertEqual(monitor.inspect_log(path)[1], "FAIL")
+            path.with_suffix(".exit").write_text("0\n")
+            path.write_text("Difftest enabled\nHIT GOOD TRAP at pc = 0xe\n")
+            self.assertIn("pc=0xe", monitor.inspect_log(path)[3])
+            path.write_text("Difftest enabled\nHIT GOOD TRAP at pc = 0xede8\n")
+            self.assertEqual(monitor.inspect_log(path)[1], "PASS")
+
     def test_queued_complete_and_failed(self):
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)

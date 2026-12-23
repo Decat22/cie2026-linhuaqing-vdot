@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from check_finals import MARKERS, check
+from check_finals import DOUBLE_TRAP, MARKERS, check
 from start_job import publish
 from sim_pool import receive, submit
 
@@ -63,6 +63,8 @@ def next_for_pcore(active, queued, now, e_cps):
 
 
 def validate(job, text, rc):
+    if DOUBLE_TRAP.search(text):
+        raise ValueError("trap at pc=0xe before AM exit")
     if rc or text.count("Difftest enabled") != 1 or text.count("HIT GOOD TRAP") != 1 or re.search(
             r"HIT BAD TRAP|ABORT|different at pc|_FAIL\b|EXCEEDING CYCLE/INSTR LIMIT", text):
         raise ValueError(f"exit={rc} or incomplete DiffTest")
@@ -131,6 +133,17 @@ class Batch:
                 except OSError:
                     pass  # A disconnected submitter can reattach with --wait.
 
+    def abort(self, reason):
+        """Publish a terminal state even for jobs that never got a CPU slot."""
+        self.failed = True
+        for job in self.jobs:
+            status = self.out / (job.name + ".exit")
+            if not status.exists():
+                publish(self.out / (job.name + ".verdict"), "FAIL")
+                publish(status, 125)
+        self.event(f"FAIL {reason}")
+        self.finish()
+
 
 def admission(client, lock, emu):
     out = Path(os.readlink(f"/proc/self/fd/{lock.fileno()}")).parent
@@ -138,9 +151,7 @@ def admission(client, lock, emu):
     jobs = [parse_job(spec) for spec in plan["jobs"]]
     batch = Batch(out, jobs, Path(plan["ref"]), plan["e_cps"], client, lock)
     if Path(plan["emu"]) != emu:
-        batch.failed = True
-        batch.event("FAIL conflicting EMU_T4 in active pool")
-        batch.finish()
+        batch.abort("conflicting EMU_T4 in active pool")
         return None
     publish(out / "batch.pid", os.getpid())
     return batch
@@ -268,8 +279,9 @@ def run_batches(emu, batches, listener=None):
                 publish(run.batch.out / (run.job.name + ".verdict"), "FAIL")
                 publish(run.batch.out / (run.job.name + ".exit"), 130)
             for batch in batches:
-                batch.failed = True
-                batch.finish()
+                batch.abort("simulation pool interrupted")
+            if listener and batches:
+                show_batches([])
     return int(failed)
 
 
@@ -337,10 +349,16 @@ def main():
         lock.flush()
         (out / "batch.jobs.tmp").rename(out / "batch.jobs")
         try:
-            if not submit(QUEUE, lock, emu.resolve(), out / "pool.log"):
-                parser.error(f"supervisor disconnected, inspect the pool log for {out}")
+            if not submit(QUEUE, lock, emu.resolve(), out / "batch.pool.log"):
+                raise ConnectionError("supervisor disconnected")
         except OSError as exc:
-            parser.error(f"pool submission: {exc}")
+            # An error after descriptor transfer can occur while the worker
+            # still owns this batch. Let it finish before recording a failure.
+            lock.close()
+            with (out / "batch.jobs").open() as manifest:
+                fcntl.flock(manifest, fcntl.LOCK_EX)
+                if not (out / "batch.exit").exists():
+                    Batch(out, args.jobs, ref, args.e_cps).abort(f"pool submission: {exc}")
     return wait(out)
 
 
