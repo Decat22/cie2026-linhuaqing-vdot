@@ -15,6 +15,18 @@
 - [llama2.c 的加权求和](https://github.com/karpathy/llama2.c/blob/master/run.c#L284-L298)按历史位置遍历，内层遍历一个头的通道。[混合内核](../tests/tiny_llm/mix.S)一次读取 16 个通道，按 64 字节步长访问下一位置，通过 vwmacc.vx 累加。最大打分产生权重 1024，因此分母范围为 1024 到 8192。所有权重为正，均值落在 INT8 范围。第一个位置只有一个值，直接用它作为上下文，仍写入 K 和 V。四步点积从 42,144 降到 41,104 个 dot8 等价操作，四个后端共享这一变化。
 - [RVV 指令规范](https://github.com/riscvarchive/riscv-v-spec/blob/master/v-spec.adoc)规定了加宽乘法和加宽归约的元素宽度。标准 RVV 候选每组计算 64 个字节乘积，以 32 位归约，避免两个 16384 相加导致有符号 16 位溢出。单独 vdot 候选用平衡加法树合并八个部分和。融合路径沿用[四行投影](gemv_optimization.md)和[四头打分](attention_optimization.md)。
 
+## 当前全模型记录与快速交叉检查
+
+已保存的 `v16` 记录中，`pre` 是当前较快的融合候选。它完成四步生成、128 个 logits 的逐项检查、DiffTest 和 GOOD TRAP，模型计时为 82,160 周期、44,771 条退休指令，原始日志见 [`vdotacc.log`](../tests/results/model/v16/pre/vdotacc.log)。32 路归一化候选 `sc32`、嵌入候选 `emb` 和成对归约候选 `red32` 也都通过功能检查，但周期分别为 86,691、88,688 和 88,864，因此不能仅凭局部内核通过就替换 `pre`。
+
+在完整 RTL 仿真前，可以用 Linux 用户态 QEMU 做汇编布局和标量参考的快速交叉检查。脚本只在临时副本中替换自定义点积编码，不把替换结果用于生产镜像，也不能代替 XiangShan + NEMU DiffTest 的周期结论。
+
+```bash
+bash tests/tiny_llm/qemu/check.sh
+```
+
+该检查覆盖 `vdot16_kernels`、后处理、缩放、混合、平方和、32 个起始 token、四个后端和 16,384 个 logits。QEMU 只用于尽早发现汇编加载、打包和边界错误，正式候选仍需使用同一镜像完成 RTL 仿真和模型日志校验。
+
 ## 香山后处理实测
 
 每行只比较同一内核的配对周期和。前四项来自[后处理日志](../tests/results/model/post_run.log)，最后一项来自[缩放日志](../tests/results/model/scale_run.log)。每项都通过 DiffTest，最终到达 GOOD TRAP。计时包含函数调用和向量配置。后处理测试将部分输出偏移一个元素以检查前后哨兵，和整模型的对齐布局存在差异。
