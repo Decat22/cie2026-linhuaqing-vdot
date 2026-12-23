@@ -1,0 +1,123 @@
+import argparse
+import fcntl
+from pathlib import Path
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import sim_batch as batch
+
+
+class BatchTests(unittest.TestCase):
+    def test_job_spec(self):
+        job = batch.parse_job("case-a:17000=folder with spaces/x.bin")
+        self.assertEqual((job.name, job.cycles), ("case-a", 17000))
+        self.assertEqual(job.image.name, "x.bin")
+        for bad in ("../a=x", "case", "a=", "a:x=abc", "a:0=x", "batch=x"):
+            with self.assertRaises(argparse.ArgumentTypeError):
+                batch.parse_job(bad)
+
+    def test_largest_remaining_and_priority(self):
+        jobs = [batch.parse_job(f"j{i}:{n}=x") for i, n in enumerate([300, 240, 100])]
+        running = [batch.Active(jobs[0], None, "4-7", 0),
+                   batch.Active(jobs[1], None, "8-11", 8)]
+        self.assertIs(batch.next_for_pcore(running, [], 10, 0), running[0])
+        self.assertIs(batch.next_for_pcore(running, jobs[2:], 10, 10), running[1])
+        self.assertIs(batch.next_for_pcore(running, jobs[2:], 30, 10), jobs[2])
+        running[0].slot = "0-3"
+        self.assertIsNone(batch.next_for_pcore(running, jobs[2:], 30, 10))
+
+    def test_migrate_all_threads_of_owned_child(self):
+        with patch.object(subprocess, "run") as call:
+            proc = unittest.mock.Mock(pid=10)
+            run = batch.Active(None, proc, "4-7", 0)
+            call.return_value.returncode = 0
+            self.assertTrue(batch.migrate(run))
+            self.assertEqual(call.call_args.args[0], ["taskset", "-acp", "0-3", "10"])
+            self.assertEqual(run.slot, "0-3")
+            run.slot = "8-11"
+            call.return_value.returncode = 1
+            proc.poll.return_value = 0
+            self.assertFalse(batch.migrate(run))
+            self.assertEqual(run.slot, "8-11")
+            proc.poll.return_value = None
+            with self.assertRaises(RuntimeError):
+                batch.migrate(run)
+
+    def test_exit_and_difftest_required(self):
+        job = batch.parse_job("j=x")
+        log = "Difftest enabled\nHIT GOOD TRAP\ncycleCnt = 10,000, IPC = 1.23"
+        self.assertEqual(batch.validate(job, log, 0), "cycles=10,000")
+        for bad in (log + "\nABORT", log * 2, log.replace("Difftest", "stub"),
+                    log.replace("GOOD", "BAD"), log + "\nLOGIT_FAIL"):
+            with self.assertRaises(ValueError):
+                batch.validate(job, bad, 0)
+        with self.assertRaises(ValueError):
+            batch.validate(job, log, 1)
+
+    def test_model_backend_and_tokens_required(self):
+        job = batch.parse_job("candidate=vdotacc.bin")
+        log = ("Difftest enabled\nMODEL_BEGIN 3\nTOKENS 14 31 6 29\n"
+               "MODEL_PASS 3 92111 52681\nHIT GOOD TRAP\n")
+        self.assertEqual(batch.validate(job, log, 0), "model=92111 instret=52681")
+        for bad in (log.replace("BEGIN 3", "BEGIN 1"), log.replace("31 6", "30 6"),
+                    log.replace("MODEL_BEGIN", "INVALID"), log.replace("92111", "0")):
+            with self.assertRaises(ValueError):
+                batch.validate(job, bad, 0)
+
+    def test_wait_blocks_until_verdict_publication(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with (root / "batch.jobs").open("w") as manifest:
+                fcntl.flock(manifest, fcntl.LOCK_EX)
+                with subprocess.Popen([sys.executable, batch.__file__, "--wait", str(root)],
+                                      stdout=subprocess.PIPE, text=True) as waiter:
+                    try:
+                        with self.assertRaises(subprocess.TimeoutExpired):
+                            waiter.wait(timeout=0.2)
+                        (root / "batch.events").write_text("FAIL bad\n")
+                        batch.publish(root / "batch.exit", 1)
+                    finally:
+                        fcntl.flock(manifest, fcntl.LOCK_UN)
+                    output, _ = waiter.communicate(timeout=5)
+                    self.assertEqual((waiter.returncode, output), (1, "FAIL bad\n"))
+
+    @unittest.skipUnless(hasattr(os, "pidfd_open") and set(range(12)) <= os.sched_getaffinity(0),
+                         "Linux CPU groups 0-11 required")
+    def test_real_linux_threads_and_queue(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            emulator = root / "emulator"
+            emulator.write_text("""#!/usr/bin/env python3
+import os, sys, time, threading
+from pathlib import Path
+name = Path(sys.argv[2]).name
+print('Difftest enabled')
+mask = sorted(os.sched_getaffinity(0))
+print('start', mask)
+workers = [threading.Thread(target=time.sleep, args=(0.15 if name == 'a' else 0.6,)) for _ in range(3)]
+for thread in workers:
+    thread.start()
+if name == 'b':
+    time.sleep(0.42)
+    for thread in workers:
+        print('worker', sorted(os.sched_getaffinity(thread.native_id)))
+for thread in workers:
+    thread.join()
+if name != 'd':
+    print('HIT GOOD TRAP')
+""")
+            emulator.chmod(0o700)
+            jobs = [batch.parse_job(f"{name}:{n}={name}") for name, n in zip("dcba", (1, 2, 3, 4))]
+            self.assertEqual(batch.schedule(root, jobs, emulator, root, 0), 1)
+            for name, first in zip("abc", (0, 4, 8)):
+                log = (root / (name + ".log")).read_text()
+                self.assertIn(f"start {list(range(first, first+4))}", log)
+            self.assertEqual((root / "b.log").read_text().count("worker [0, 1, 2, 3]"), 3)
+            events = (root / "batch.events").read_text()
+            self.assertIn("MOVE b", events)
+            self.assertIn("START d", events)
+            self.assertEqual((root / "d.verdict").read_text().strip(), "FAIL")

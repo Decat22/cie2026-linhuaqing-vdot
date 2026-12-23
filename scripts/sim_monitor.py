@@ -134,13 +134,13 @@ def format_cpu_set(cpus):
 
 def emu_snapshot():
     """Collect PIDs and affinity masks from the same process snapshot."""
-    hints = []
+    processes = {}
     try:
         proc_rows = subprocess.check_output(
             ["ps", "-C", "emu,emu_t4", "-o", "pid=,comm="], text=True, stderr=subprocess.DEVNULL
         ).splitlines()
     except (OSError, subprocess.SubprocessError):
-        return []
+        return {}
     for row in proc_rows:
         parts = row.split(None, 1)
         if len(parts) != 2 or parts[1] not in ("emu", "emu_t4"):
@@ -149,8 +149,21 @@ def emu_snapshot():
             cpus = os.sched_getaffinity(int(parts[0]))
         except (OSError, ValueError):
             continue
-        hints.append(f"{parts[1]}[{parts[0]}] {format_cpu_set(cpus)}")
-    return hints
+        processes[parts[0]] = (parts[1], format_cpu_set(cpus))
+    return processes
+
+
+def job_details(path, processes, now):
+    """Label a running log from the same PID snapshot as the header."""
+    pidfile = path.with_suffix(".pid")
+    try:
+        pid = pidfile.read_text().strip()
+        _, mask = processes[pid]
+        elapsed = fmt_time(now - pidfile.stat().st_mtime)
+    except (FileNotFoundError, KeyError):
+        return ""
+    group = {"0-3": "P", "4-7": "E", "8-11": "E"}.get(mask, "?")
+    return f"{group} {mask}  pid={pid}  {elapsed}"
 
 
 def suite_paths(directory):
@@ -172,11 +185,13 @@ def inspect_log(path: str):
         return name, "WAIT", C_SUB, "queued", 0
     status = path.with_suffix(".exit")
     rc = status.read_text().strip() if status.exists() else None
-    return log_summary(path, name, info.st_size, info.st_mtime_ns, rc)
+    verdict = path.with_suffix(".verdict")
+    checked = verdict.read_text().strip() if verdict.exists() else None
+    return log_summary(path, name, info.st_size, info.st_mtime_ns, rc, checked)
 
 
 @lru_cache(maxsize=128)
-def log_summary(path, name, size, mtime, rc):
+def log_summary(path, name, size, mtime, rc, checked):
     # Finished PERF dumps can be several MiB. Cache only their compact summaries.
     txt = strip_ansi(path.read_text(errors="replace"))
     if rc not in (None, "0"):
@@ -187,11 +202,10 @@ def log_summary(path, name, size, mtime, rc):
     failure = re.search(r"(different at pc|ABORT|HIT BAD TRAP|[A-Z_]+_FAIL|EXCEEDING CYCLE/INSTR LIMIT)[^\n]*", txt)
     if failure:
         return name, "FAIL", C_RED, failure.group(0)[:48], size
-    verdict = path.with_suffix(".verdict")
-    if verdict.exists() and verdict.read_text().strip() != "PASS":
+    if checked is not None and checked != "PASS":
         return name, "FAIL", C_RED, "validation failed", size
     if "HIT GOOD TRAP" in txt:
-        m = re.search(r"cycleCnt\s*=\s*([0-9,]+)", txt)
+        m = re.search(r"cycleCnt\s*=\s*(\d+(?:,\d{3})*)", txt)
         cyc = f"cycles={m.group(1)}" if m else "good"
         m2 = re.search(r"TOTAL_CASES=(\d+).*?PASSED_CASES=(\d+)", txt, re.S)
         if m2:
@@ -199,12 +213,15 @@ def log_summary(path, name, size, mtime, rc):
         model = re.search(r"^MODEL_PASS [0-3] (\d+) (\d+)$", txt, re.M)
         if model:
             cyc = f"model={model[1]} instret={model[2]}"
-        if rc is not None or not (path.parent / "batch.jobs").exists():
+        if not (path.parent / "batch.jobs").exists() or (rc == "0" and checked == "PASS"):
             return name, "PASS", C_GREEN, cyc, size
+        return name, "RUN ", C_CYAN, "validating", size
     if rc is not None:
         return name, "FAIL", C_RED, "missing good trap", size
     m_t = re.findall(r"\[time=\s*(\d+)\]", txt)
     hint = f"time={m_t[-1]}" if m_t else last[:44]
+    if hint.startswith("[WARNING]"):
+        hint = "starting"
     return name, "RUN ", C_CYAN, hint, size
 
 
@@ -250,12 +267,18 @@ def main():
             cpu_tot, cores, prev_cpu = read_cpu_all(prev_cpu)
             mem_used, mem_tot = read_mem()
             mem_pct = 100.0 * mem_used / max(0.01, mem_tot)
-            elapsed = time.time() - start
-
-            logs = suite_paths(args.log_dir)
+            now = time.time()
+            directory = args.log_dir.resolve()
+            events = directory / "batch.events"
+            manifest = directory / "batch.jobs"
+            elapsed = now - start
+            if manifest.exists():
+                end = directory / "batch.exit"
+                elapsed = (end.stat().st_mtime if end.exists() else now) - manifest.stat().st_mtime
+            logs = suite_paths(directory)
             processes = emu_snapshot()
             emu_cnt = len(processes)
-            affinity = ", ".join(processes) or "none"
+            affinity = ", ".join(f"{exe}[{pid}] {mask}" for pid, (exe, mask) in processes.items()) or "none"
             stats = [inspect_log(p) for p in logs]
             passed = sum(1 for s in stats if s[1] == "PASS")
             failed = sum(1 for s in stats if s[1] == "FAIL")
@@ -269,6 +292,10 @@ def main():
                 f"{C_SUB}Active {emu_cnt}  {RESET}{BOLD}{C_YELLOW}{affinity}{RESET}",
                 f"{C_SUB}Done  {RESET}  {grad_bar(done_pct, bar_w, (137, 180, 250), (166, 227, 161))}",
             ]
+            if events.exists():
+                last = events.read_text().splitlines()[-1:]
+                hdr[1] += f"  ·  {directory.name}"
+                hdr.append(f"{C_SUB}Latest   {RESET}{last[0] if last else 'waiting for slots'}")
 
             n_cols = min(4, max(1, inner_w // 32))
             col_w = (inner_w - 4 - (n_cols - 1) * 3) // n_cols
@@ -276,7 +303,8 @@ def main():
             c1, c2 = res_colors(cpu_tot)
             m1, m2 = res_colors(mem_pct)
             res_rows = [f"{C_SUB}CPU Total{RESET} {grad_bar(cpu_tot, max(8, bar_w - 4), c1, c2)}  {C_SUB}({len(cores)} cores){RESET}"]
-            for i in range(0, min(len(cores), n_cols * max(0, lines_h - 14 - max(1, len(stats)))), n_cols):
+            core_rows = max(0, lines_h - 9 - len(hdr) - max(1, len(stats)))
+            for i in range(0, min(len(cores), n_cols * core_rows), n_cols):
                 cells = []
                 for name, cp in cores[i:i + n_cols]:
                     cc1, cc2 = res_colors(cp)
@@ -287,9 +315,13 @@ def main():
             suite_rows = []
             if not stats:
                 suite_rows.append(f"{C_SUB}(no simulation logs in {args.log_dir}){RESET}")
-            for name, status, col, hint, sz in stats:
+            for path, (name, status, col, hint, sz) in zip(logs, stats):
+                if status == "RUN ":
+                    detail = job_details(path, processes, now)
+                    if detail:
+                        hint = f"{detail}  {hint}"
                 suite_rows.append(
-                    f"{BOLD}{col}[{status}]{RESET} {BOLD}{C_TEXT}{name:<22}{RESET} {C_SUB}{sz/1024.0:6.1f} KB{RESET}  {C_TEXT}{hint[:max(16, inner_w - 44)]}{RESET}"
+                    f"{BOLD}{col}[{status}]{RESET} {BOLD}{C_TEXT}{name:<16}{RESET} {C_TEXT}{hint}{RESET}  {C_SUB}{sz/1024.0:6.1f} KB{RESET}"
                 )
 
             out = []

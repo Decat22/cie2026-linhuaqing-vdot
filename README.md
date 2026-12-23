@@ -94,6 +94,30 @@ bash scripts/run.sh gemv                 # 边缘 LLM INT8 6 档 GEMV 对比测�
 
 编译目标还包括 `hello`、`vadd`、`counter`、`benchmark` 和 `illegal_e16`。生成的镜像位于对应工作负载的 build 目录。延迟和随机测试的运行日志写入各自的测试目录，历史结果保存在 [tests/results](tests/results/)。
 
+### Fedora 并行仿真和监视
+
+在 Fedora 的仓库根目录执行 [sim_batch.py](scripts/sim_batch.py)。每批使用新的输出目录。任务名后的数字是预计整机周期，`--e-cps` 是能效核每秒仿真的周期数，可用相近负载的实测值估算。
+
+```bash
+python3 scripts/sim_batch.py --e-cps 360 /tmp/xs-run-01 \
+  rvv:245000=/tmp/images/rvv.bin \
+  gemv:181000=tests/gemv/build/cie2026-vdot-gemv-riscv64-xs.bin \
+  vdotacc:110000=/tmp/images/vdotacc.bin
+python3 scripts/sim_batch.py --wait /tmp/xs-run-01
+```
+
+调度器依次使用 `0–3`、`4–7`、`8–11`，每组只运行一个四线程 `emu_t4`。它通过 Linux pidfd 等待进程退出。性能核空闲时，比较队列和在跑任务的预计剩余周期，将最长的任务分配到性能核。迁移使用 `taskset -acp`，只操作本批次启动的进程。未指定吞吐率时按预计总周期排序，未指定周期时按输入顺序启动。
+
+启动命令会阻塞至整批校验完成。另一终端可用 `--wait` 等待同一批次的文件锁，返回相同的退出码。`batch.events` 保存启动、迁移和校验记录。每个任务的 `.exit` 记录进程退出码，`.verdict` 记录日志校验结果，任一失败都会使整批返回非零。
+
+本地可通过一条 SSH 连接查看 Fedora 的 `tests/results/sim-current`。全屏视图会跟随新批次，按 Ctrl+C 关闭视图不会停止仿真。
+
+```bash
+bash scripts/sim_tui.sh          # 全屏显示任务、PID、核组、运行时长和最近事件
+bash scripts/sim_tui.sh --once   # 打印一次快照
+bash scripts/sim_tui.sh --wait   # 阻塞至当前批次完成，输出事件和结果
+```
+
 ## 参考资料与提交
 
 本仓库仅保留工程源码、补丁、测试与技术文档（答辩演示文稿、录屏视频及历史提交归档包保存在本地，不纳入代码仓库）。
