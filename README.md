@@ -24,7 +24,7 @@
 在微架构上，[`VIMacU.scala`](rtl/src/main/scala/xiangshan/backend/fu/wrapper/VIMacU.scala)（与 [`vdot_acc_csa_pipe2.v`](docs/synthesis/vdot_acc_csa_pipe2.v) 严格结构同构）采用 **2 级流水融合 Baugh-Wooley + 延时平衡（TDM）Dadda 进位保留树（CSA）+ 全局偏置 `0xFFFC0800` + 单条 29 位 Sklansky 并行前缀加法器（CPA）**（133 个触发器、18 级通用逻辑深度），将 8 路乘法与 32 位 `old_vd` 累加融合为单条进位传播链，在 `CertainLatency(2)` 内完成。
 
 - **功能与边界测试**：[基础边界测试](sw/vdot/) 覆盖正数、负数、极值（`8 × (-128) × (-128) = 131072`）、混合符号和高半区干扰；[软件内联头文件](sw/include/xs_vdot.h) 提供 `vdot.vv` / `vdotacc.vv` 封装与向量点积内核。
-- **异常与投机冲刷测试**：[62 组异常与乱序恢复测试](tests/exceptions_and_spec/)（含 `SEW`/`LMUL`/寄存器组未对齐/`vl < 8`/`vstart ≠ 0`/`vill = 1`/`vm = 0`、异常后恢复、$2^{32}$ 回绕及分支误预测投机冲刷）与 [非法 e16 用例](tests/illegal_e16/)。
+- **异常与投机冲刷测试**：[68 组异常与乱序恢复测试](tests/exceptions_and_spec/)（含 `SEW`/`LMUL`/寄存器组未对齐/`vl < 8`/`vstart ≠ 0`/`vill = 1`/`vm = 0`、异常后恢复、$2^{32}$ 回绕及分支误预测投机冲刷）与 [非法 e16 用例](tests/illegal_e16/)。
 - **协同仿真与端到端负载**：NEMU 独立计算参考结果并通过 DiffTest 对照 RTL 提交状态；[6 档边缘 LLM GEMV](tests/gemv/) 与 [2 层 INT8 Llama Mini-LLM 自回归推理基准](tests/tiny_llm/)（固定种子生成 86,848 个 INT8 权重，四步生成包含 41,104 次 `dot8` 等价运算，四后端逐项核对 logits）已集成。
 
 | 实测维度 | 标准 RVV 基线 | 自定义指令 | 加速比 / 收益 |
@@ -85,7 +85,7 @@ RUN_TINY_LLM=1 bash scripts/run_all_linux.sh
 ```bash
 bash scripts/run.sh vdot                 # 编译默认边界用例
 bash scripts/run.sh baseline             # 编译标准 RVV 基线
-bash scripts/run.sh exceptions_and_spec  # 编译 62 组异常与投机冲刷测试
+bash scripts/run.sh exceptions_and_spec  # 编译 68 组异常与投机冲刷测试
 bash scripts/run.sh tiny_llm             # 编译 2 层 INT8 Llama Mini-LLM
 bash scripts/run.sh latency              # 编译、仿真并计算延迟
 bash scripts/run.sh random 256 20261127  # 随机差分测试
