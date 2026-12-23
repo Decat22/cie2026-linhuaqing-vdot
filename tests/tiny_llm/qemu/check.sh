@@ -4,30 +4,12 @@
 # custom-instruction semantics still require XiangShan + NEMU DiffTest.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-work=$(mktemp -d)
-trap '/bin/rm -rf "$work"' EXIT
-cc=(riscv64-unknown-elf-gcc -ffreestanding -march=rv64gcv -mabi=lp64d
-    -O2 -fno-tree-vectorize -nostdlib -static -Wl,--no-relax -Iqemu -I"$work")
-substitute_dots() {
-    cat qemu/dot.inc
-    sed -E '
-        s/^[[:space:]]*\.word[[:space:]]+(.*0x0b.*)/    TEST_DOT \1/
-        s/^[[:space:]]*\.insn r 0x0b, 0x0, (0x0[1357]), x([0-9]+), x([0-9]+), x([0-9]+)$/    TEST_DOT (\1<<25)|(\4<<20)|(\3<<15)|(\2<<7)|0x0b/
-    '
-}
+source qemu/common.sh
 for kernel in vdot16_kernels dot_tree scores; do
     "${cc[@]}" -E -P "$kernel.S" | substitute_dots > "$work/$kernel.s"
     grep -q '^    TEST_DOT ' "$work/$kernel.s"
     "${cc[@]}" -c "$work/$kernel.s" -o "$work/$kernel.o"
 done
-run() {
-    local suite=$1
-    shift
-    "${cc[@]}" qemu/entry.S "$@" -o "$work/$suite"
-    taskset -c 12 /usr/local/bin/qemu-riscv64 -cpu rv64,v=true,vlen=128,elen=64,vext_spec=v1.0 "$work/$suite" ||
-        { echo "QEMU $suite failed ($?)" >&2; exit 1; }
-    echo "QEMU $suite passed"
-}
 run vdot16 vdot16_test.c "$work/vdot16_kernels.o"
 for suite in post scale mix; do
     run "$suite" "$suite"_test.c "$suite.S"
