@@ -1,0 +1,3 @@
+NAME = cie2026-vdot16
+SRCS = vdot16_test.c vdot16_kernels.S
+include $(AM_HOME)/Makefile.app

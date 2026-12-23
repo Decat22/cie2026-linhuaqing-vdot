@@ -1,0 +1,104 @@
+/* Compare every full-width projection path with signed scalar arithmetic.
+ * Offset outputs by one element so both ends of each write are observable. */
+#include <klib.h>
+#include "projection.h"
+#include "scores.h"
+
+enum { MAX_ROWS = 24, HEADS = 4, TIME = 8, GUARD = 79 };
+static int8_t w[MAX_ROWS*128] __attribute__((aligned(64)));
+static int8_t up[MAX_ROWS*64] __attribute__((aligned(64)));
+static int8_t x[128] __attribute__((aligned(64)));
+static int32_t raw[TIME*HEADS+2], expected[MAX_ROWS];
+static int16_t res[MAX_ROWS+2];
+static int8_t out[MAX_ROWS+2];
+
+#define CHECK(expr) do { if (!(expr)) { \
+    printf("VDOT16_FAIL line=%d\n", __LINE__); return 1; \
+} } while (0)
+#define MARK(a,n) do { \
+    for (int i = 0; i < (n)+2; ++i) (a)[i] = GUARD; \
+} while (0)
+#define INTACT(a,n) ((a)[0] == GUARD && (a)[(n)+1] == GUARD)
+
+static int dot(const int8_t *a, const int8_t *b, int k) {
+    int sum = 0;
+    for (int j = 0; j < k; ++j) sum += a[j] * b[j];
+    return sum;
+}
+
+static int clamp(int value, int hi) {
+    return value > hi ? hi : value < -hi-1 ? -hi-1 : value;
+}
+
+static int initial(int r) {
+    return r == 0 ? 32767 : r == 1 ? -32768 : 13*r-128;
+}
+
+static int projections(int m, int k) {
+    MARK(res,m);
+    for (int j = 0; j < k; ++j)
+        x[j] = m == 8 ? -128 : j == 0 ? 1 : (int8_t)(37*j+61);
+    for (int r = 0; r < m; ++r) {
+        for (int j = 0; j < k; ++j) {
+            /* Include extrema, small negative values, and distinct high halves. */
+            w[r*k+j] = r == 0 ? -128 : r == 1 ? 127 :
+                       r < 6 ? (j == 0 ? r-4 : 0) : (int8_t)(29*r+17*j+(j>>6));
+            if (k == 64)
+                up[r*k+j] = r == 0 ? 127 : (int8_t)(11*r-13*j);
+        }
+        expected[r] = dot(w+r*k, x, k);
+        res[r+1] = initial(r);
+    }
+
+    MARK(raw,m);
+    if (k == 64) cie_project64_v16(w, x, raw+1, m);
+    else cie_reuse128_v16(w, x, raw+1, m);
+    CHECK(INTACT(raw,m));
+    for (int r = 0; r < m; ++r) CHECK(raw[r+1] == expected[r]);
+
+    unsigned long saved = (m == 24), after;
+    __asm__ volatile ("csrw vxsat, %0" :: "r"(saved) : "memory");
+    if (k == 64) cie_project64_res_v16(w, x, res+1, m);
+    else cie_reuse128_res_v16(w, x, res+1, m);
+    __asm__ volatile ("csrr %0, vxsat" : "=r"(after) :: "memory");
+    CHECK(saved == after && INTACT(res,m));
+    for (int r = 0; r < m; ++r)
+        CHECK(res[r+1] == clamp(initial(r) + (expected[r] >> 7), 32767));
+    if (k != 64) return 0;
+
+    MARK(out,m);
+    cie_project64_quant_v16(w, x, out+1, m);
+    CHECK(INTACT(out,m));
+    for (int r = 0; r < m; ++r)
+        CHECK(out[r+1] == clamp(expected[r] >> 7, 127));
+
+    for (int n = 4; n <= m; n += 4) {
+        MARK(out,n);
+        cie_ffn_gate_up_v16(w, up, x, out+1, n);
+        CHECK(INTACT(out,n));
+        for (int r = 0; r < n; ++r) {
+            int g = expected[r] >> 7;
+            int u = dot(up+64*r, x, 64) >> 7;
+            CHECK(out[r+1] == clamp(g > 0 ? (g*u) >> 6 : 0, 127));
+        }
+    }
+    return 0;
+}
+
+int main(void) {
+    xs_enable_vector();
+    for (int k = 64; k <= 128; k *= 2) {
+        CHECK(!projections(8,k));
+        CHECK(!projections(MAX_ROWS,k));
+    }
+    for (int i = 0; i < TIME*64; ++i) w[i] = (int8_t)(i*7 + (i>>4));
+    for (int n = 0; n <= TIME; ++n) {
+        MARK(raw,n*HEADS);
+        cie_attention_scores_v16(x, w, raw+1, n);
+        CHECK(INTACT(raw,n*HEADS));
+        for (int h = 0; h < n*HEADS; ++h)
+            CHECK(raw[h+1] == dot(x+16*(h%HEADS), w+16*h, 16));
+    }
+    printf("VDOT16_PASS projections=4 gate=8 prefixes=9\n");
+    return 0;
+}
