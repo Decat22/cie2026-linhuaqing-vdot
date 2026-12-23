@@ -74,25 +74,46 @@
     addi \p3, \p3, \stride
 .endm
 
-/* Second panel is rows 4..7 for projection, or rows 0..3 of W_up for FFN. */
-.macro PANEL64 p0, p2, stride
-    vsetivli zero, 16, e8, m1, ta, ma
+/* INIT loads the activation and the first four rows. PANEL consumes
+ * eight rows, decrements a3, and issues the next loads before packing.
+ * The last iteration must not touch the following panel. */
+.macro INIT64
+    vl4re8.v v0, (a1)
+    addi a6, a0, 128
+    addi t2, a0, 256
+    addi t4, a0, 384
     vl8re8.v v8, (a0)
     vl8re8.v v16, (a6)
-    addi a0, a0, \stride
-    addi a6, a6, \stride
-    DOT4 24, 0, \p0, \p2
-    addi \p0, \p0, \stride
-    addi \p2, \p2, \stride
-    DOT4 25, 0
 .endm
 
-.macro PANEL128
+.macro PANEL64
     vsetivli zero, 16, e8, m1, ta, ma
+    addi a0, a0, 512
+    addi a6, a6, 512
+    DOT4 24, 0, t2, t4
+    addi t2, t2, 512
+    addi t4, t4, 512
+    DOT4 25, 0
+    addi a3, a3, -8
+    beqz a3, .Lnext64_ready\@
+    vl8re8.v v8, (a0)
+    vl8re8.v v16, (a6)
+.Lnext64_ready\@:
+.endm
+
+.macro INIT128
+    vl8re8.v v0, (a1)
+    addi a5, a0, 128
+    addi a6, a0, 256
+    addi a7, a0, 384
     vl4re8.v v8,  (a0)
     vl4re8.v v12, (a5)
     vl4re8.v v16, (a6)
     vl4re8.v v20, (a7)
+.endm
+
+.macro PANEL128
+    vsetivli zero, 16, e8, m1, ta, ma
     addi t2, a0, 64
     addi t3, a5, 64
     addi t4, a6, 64
@@ -104,31 +125,45 @@
     DOT4 25, 0, t2, t3, t4, t5
     ADVANCE4 a0, a5, a6, a7, 512
     DOT4 25, 4
+    addi a3, a3, -8
+    beqz a3, .Lnext128_ready\@
+    vl4re8.v v8,  (a0)
+    vl4re8.v v12, (a5)
+    vl4re8.v v16, (a6)
+    vl4re8.v v20, (a7)
+.Lnext128_ready\@:
 .endm
 
-/* Even and odd accumulators become two adjacent vectors. The final
- * slide replaces lanes 2..3, so all six slides use one e32 setting. */
+/* Gate and up use four rows each in the final half panel. */
+.macro GATE_UP4
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl8re8.v v8, (a0)
+    vl8re8.v v16, (a6)
+    addi a0, a0, 256
+    addi a6, a6, 256
+    DOT4 24, 0, a1, t2
+    addi a1, a1, 256
+    addi t2, t2, 256
+    DOT4 25, 0
+.endm
+
+/* Each dot writes its signed result to the low four bytes. Pack in
+ * e8,m1,VL=16 using byte offsets, retaining the dot configuration.
+ * The final slide overwrites bytes 8..15, leaving four INT32 results. */
 .macro PACK4_PAIR
-    vsetivli zero, 4, e32, m1, ta, ma
-    vslideup.vi v24, v26, 1
-    vslideup.vi v28, v30, 1
-    vslideup.vi v25, v27, 1
-    vslideup.vi v29, v31, 1
-    vslideup.vi v24, v28, 2
-    vslideup.vi v25, v29, 2
-.endm
-
-.macro PACK8
-    PACK4_PAIR
-    vsetivli zero, 8, e32, m2, ta, ma
+    vslideup.vi v24, v26, 4
+    vslideup.vi v28, v30, 4
+    vslideup.vi v25, v27, 4
+    vslideup.vi v29, v31, 4
+    vslideup.vi v24, v28, 8
+    vslideup.vi v25, v29, 8
 .endm
 
 .macro PACK4_STORE r0, r1, r2, r3, ptr
-    vsetivli zero, 4, e32, m1, ta, ma
-    vslideup.vi v\r0, v\r1, 1
-    vslideup.vi v\r2, v\r3, 1
-    vslideup.vi v\r0, v\r2, 2
-    vse32.v v\r0, (\ptr)
+    vslideup.vi v\r0, v\r1, 4
+    vslideup.vi v\r2, v\r3, 4
+    vslideup.vi v\r0, v\r2, 8
+    vs1r.v v\r0, (\ptr)
 .endm
 
 /* void cie_project64_v16(const int8_t *W, const int8_t *x, int32_t *y, size_t rows)
@@ -139,16 +174,12 @@
     .type cie_project64_v16,@function
 cie_project64_v16:
     vsetivli zero, 16, e8, m1, ta, ma
-    vl4re8.v v0, (a1)
-    addi a6, a0, 128
-    addi t2, a0, 256
-    addi t4, a0, 384
+    INIT64
 .Lproj64_loop:
-    PANEL64 t2, t4, 512
+    PANEL64
     PACK4_PAIR
     vs2r.v v24, (a2)
     addi a2, a2, 32
-    addi a3, a3, -8
     bnez a3, .Lproj64_loop
     ret
     .size cie_project64_v16, .-cie_project64_v16
@@ -161,27 +192,21 @@ cie_project64_v16:
     .globl cie_project64_quant_v16
     .type cie_project64_quant_v16,@function
 cie_project64_quant_v16:
-    li t0, -128
-    li t1, 127
+    csrr t0, vxsat
     vsetivli zero, 16, e8, m1, ta, ma
-    vl4re8.v v0, (a1)
-    addi a6, a0, 128
-    addi t2, a0, 256
-    addi t4, a0, 384
+    INIT64
 .Lp64q_loop:
-    PANEL64 t2, t4, 512
+    PANEL64
     PACK4_PAIR
     /* A 64-element dot shifted by 7 fits in signed INT16. */
     vsetivli zero, 8, e16, m1, ta, ma
     vnsra.wi v26, v24, 7
-    vmax.vx v26, v26, t0
-    vmin.vx v26, v26, t1
     vsetivli zero, 8, e8, mf2, ta, ma
-    vnsra.wi v27, v26, 0
+    vnclip.wi v27, v26, 0
     vse8.v v27, (a2)
     addi a2, a2, 8
-    addi a3, a3, -8
     bnez a3, .Lp64q_loop
+    csrw vxsat, t0
     ret
     .size cie_project64_quant_v16, .-cie_project64_quant_v16
 
@@ -194,16 +219,12 @@ cie_project64_quant_v16:
     .type cie_reuse128_v16,@function
 cie_reuse128_v16:
     vsetivli zero, 16, e8, m1, ta, ma
-    vl8re8.v v0, (a1)
-    addi a5, a0, 128
-    addi a6, a0, 256
-    addi a7, a0, 384
+    INIT128
 .Lreuse128_loop:
     PANEL128
     PACK4_PAIR
     vs2r.v v24, (a2)
     addi a2, a2, 32
-    addi a3, a3, -8
     bnez a3, .Lreuse128_loop
     ret
     .size cie_reuse128_v16, .-cie_reuse128_v16
@@ -228,7 +249,6 @@ cie_attention_scores_v16:
     PACK4_STORE 8, 9, 10, 11, a2
     addi a2, a2, 16
     addi a3, a3, -1
-    vsetivli zero, 16, e8, m1, ta, ma
     bnez a3, .Lscores_v16_loop
 .Lscores_v16_done:
     ret
@@ -253,15 +273,11 @@ cie_attention_scores_v16:
 cie_project64_res_v16:
     csrr t0, vxsat
     vsetivli zero, 16, e8, m1, ta, ma
-    vl4re8.v v0, (a1)
-    addi a6, a0, 128
-    addi t2, a0, 256
-    addi t4, a0, 384
+    INIT64
 .Lp64r_loop:
-    PANEL64 t2, t4, 512
+    PANEL64
     RES8_UPDATE a2
     addi a2, a2, 16
-    addi a3, a3, -8
     bnez a3, .Lp64r_loop
     csrw vxsat, t0
     ret
@@ -274,21 +290,18 @@ cie_project64_res_v16:
 cie_reuse128_res_v16:
     csrr t0, vxsat
     vsetivli zero, 16, e8, m1, ta, ma
-    vl8re8.v v0, (a1)
-    addi a5, a0, 128
-    addi a6, a0, 256
-    addi a7, a0, 384
+    INIT128
 .Lr128r_loop:
     PANEL128
     RES8_UPDATE a2
     addi a2, a2, 16
-    addi a3, a3, -8
     bnez a3, .Lr128r_loop
     csrw vxsat, t0
     ret
     .size cie_reuse128_res_v16, .-cie_reuse128_res_v16
 
 /* void cie_ffn_gate_up_v16(const int8_t *w_gate, const int8_t *w_up, const int8_t *x, int8_t *ffn_hid, size_t rows)
+ * Set vxrm=RDN for the signed >> 6 in vnclip and restore vxrm/vxsat on return.
  * Compute eight gates, then eight up projections, keeping the gates in v4..v5.
  * The last four rows, if present, share a single panel between gate and up.
  * Requires a positive multiple of four rows.
@@ -297,8 +310,7 @@ cie_reuse128_res_v16:
     .globl cie_ffn_gate_up_v16
     .type cie_ffn_gate_up_v16,@function
 cie_ffn_gate_up_v16:
-    li t0, -128
-    li t1, 127
+    csrrwi t0, vcsr, 4
     vsetivli zero, 16, e8, m1, ta, ma
     vl4re8.v v0, (a2)
     addi a6, a0, 128
@@ -309,10 +321,10 @@ cie_ffn_gate_up_v16:
     addi a7, a0, 384
     addi t3, a1, 256
     addi t4, a1, 384
-.Lffn_gu_loop:
-    vsetivli zero, 16, e8, m1, ta, ma
     vl8re8.v v8, (a0)
     vl8re8.v v16, (a6)
+.Lffn_gu_loop:
+    vsetivli zero, 16, e8, m1, ta, ma
     addi a0, a0, 512
     addi a6, a6, 512
     DOT4 24, 0, a5, a7
@@ -321,44 +333,44 @@ cie_ffn_gate_up_v16:
     DOT4 25, 0, a1, t2
     addi a1, a1, 512
     addi t2, t2, 512
-    PACK8
-    vsra.vi v4, v24, 7
-    vmax.vx v4, v4, zero
-    vsetivli zero, 16, e8, m1, ta, ma
+    PACK4_PAIR
+    vmv2r.v v4, v24
     DOT4 24, 0, t3, t4
     addi t3, t3, 512
     addi t4, t4, 512
     DOT4 25, 0
-    PACK8
-    vsra.vi v24, v24, 7
-    vmul.vv v24, v24, v4
-    vsra.vi v24, v24, 6
-    vmax.vx v24, v24, t0
-    vmin.vx v24, v24, t1
+    addi a4, a4, -8
+    bltu a4, t5, .Lffn_gu_last
+    vl8re8.v v8, (a0)
+    vl8re8.v v16, (a6)
+.Lffn_gu_last:
+    PACK4_PAIR
     vsetivli zero, 8, e16, m1, ta, ma
-    vnsra.wi v26, v24, 0
+    vnsra.wi v6, v4, 7
+    vnsra.wi v26, v24, 7
+    vmax.vx v6, v6, zero
+    vwmul.vv v24, v26, v6
+    vnclip.wi v26, v24, 6
     vsetivli zero, 8, e8, mf2, ta, ma
-    vnsra.wi v27, v26, 0
+    vnclip.wi v27, v26, 0
     vse8.v v27, (a3)
     addi a3, a3, 8
-    addi a4, a4, -8
     bgeu a4, t5, .Lffn_gu_loop
 .Lffn_gu_tail:
     beqz a4, .Lffn_gu_done
-    PANEL64 a1, t2, 256
+    GATE_UP4
     PACK4_PAIR
+    vsetivli zero, 4, e32, m1, ta, ma
     vsra.vi v24, v24, 7
     vsra.vi v25, v25, 7
     vmax.vx v24, v24, zero
     vmul.vv v24, v24, v25
-    vsra.vi v24, v24, 6
-    vmax.vx v24, v24, t0
-    vmin.vx v24, v24, t1
     vsetivli zero, 4, e16, m1, ta, ma
-    vnsra.wi v26, v24, 0
+    vnclip.wi v26, v24, 6
     vsetivli zero, 4, e8, mf2, ta, ma
-    vnsra.wi v27, v26, 0
+    vnclip.wi v27, v26, 0
     vse8.v v27, (a3)
 .Lffn_gu_done:
+    csrw vcsr, t0
     ret
     .size cie_ffn_gate_up_v16, .-cie_ffn_gate_up_v16
