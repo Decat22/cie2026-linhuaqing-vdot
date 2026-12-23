@@ -170,12 +170,12 @@ cie_project64_quant_v16:
     addi t4, a0, 384
 .Lp64q_loop:
     PANEL64 t2, t4, 512
-    PACK8
-    vsra.vi v24, v24, 7
-    vmax.vx v24, v24, t0
-    vmin.vx v24, v24, t1
+    PACK4_PAIR
+    /* A 64-element dot shifted by 7 fits in signed INT16. */
     vsetivli zero, 8, e16, m1, ta, ma
-    vnsra.wi v26, v24, 0
+    vnsra.wi v26, v24, 7
+    vmax.vx v26, v26, t0
+    vmin.vx v26, v26, t1
     vsetivli zero, 8, e8, mf2, ta, ma
     vnsra.wi v27, v26, 0
     vse8.v v27, (a2)
@@ -234,17 +234,15 @@ cie_attention_scores_v16:
     ret
     .size cie_attention_scores_v16, .-cie_attention_scores_v16
 
-/* Helper macro: add 8x INT32 in v24..v31 (after >>7) to 8x INT16 at (ptr), clamp_i16, store back */
+/* Even 128 products of (-128)*(-128) give at most 16384 after >> 7.
+ * Narrow before adding the signed INT16 residual. vsadd saturates the
+ * result, so both callers preserve the incoming sticky vxsat bit. */
 .macro RES8_UPDATE ptr
-    PACK8
-    vle16.v v26, (\ptr)
-    vsra.vi v24, v24, 7
-    vsext.vf2 v28, v26
-    vadd.vv v24, v24, v28
-    vmax.vx v24, v24, t0
-    vmin.vx v24, v24, t1
+    PACK4_PAIR
     vsetivli zero, 8, e16, m1, ta, ma
-    vnsra.wi v26, v24, 0
+    vle16.v v28, (\ptr)
+    vnsra.wi v26, v24, 7
+    vsadd.vv v26, v26, v28
     vse16.v v26, (\ptr)
 .endm
 
@@ -253,8 +251,7 @@ cie_attention_scores_v16:
     .globl cie_project64_res_v16
     .type cie_project64_res_v16,@function
 cie_project64_res_v16:
-    li t0, -32768
-    li t1, 32767
+    csrr t0, vxsat
     vsetivli zero, 16, e8, m1, ta, ma
     vl4re8.v v0, (a1)
     addi a6, a0, 128
@@ -266,6 +263,7 @@ cie_project64_res_v16:
     addi a2, a2, 16
     addi a3, a3, -8
     bnez a3, .Lp64r_loop
+    csrw vxsat, t0
     ret
     .size cie_project64_res_v16, .-cie_project64_res_v16
 
@@ -274,8 +272,7 @@ cie_project64_res_v16:
     .globl cie_reuse128_res_v16
     .type cie_reuse128_res_v16,@function
 cie_reuse128_res_v16:
-    li t0, -32768
-    li t1, 32767
+    csrr t0, vxsat
     vsetivli zero, 16, e8, m1, ta, ma
     vl8re8.v v0, (a1)
     addi a5, a0, 128
@@ -287,11 +284,13 @@ cie_reuse128_res_v16:
     addi a2, a2, 16
     addi a3, a3, -8
     bnez a3, .Lr128r_loop
+    csrw vxsat, t0
     ret
     .size cie_reuse128_res_v16, .-cie_reuse128_res_v16
 
 /* void cie_ffn_gate_up_v16(const int8_t *w_gate, const int8_t *w_up, const int8_t *x, int8_t *ffn_hid, size_t rows)
- * Computes 4 rows of W_gate and 4 rows of W_up per iteration, fuses ReLU(g>>7)*(u>>7)>>6 -> clamp_i8 -> 4B store.
+ * Compute eight gates, then eight up projections, keeping the gates in v4..v5.
+ * The last four rows, if present, share a single panel between gate and up.
  * Requires a positive multiple of four rows.
  */
     .balign 64
@@ -303,9 +302,50 @@ cie_ffn_gate_up_v16:
     vsetivli zero, 16, e8, m1, ta, ma
     vl4re8.v v0, (a2)
     addi a6, a0, 128
-    addi t3, a1, 128
+    addi t2, a1, 128
+    li t5, 8
+    bltu a4, t5, .Lffn_gu_tail
+    addi a5, a0, 256
+    addi a7, a0, 384
+    addi t3, a1, 256
+    addi t4, a1, 384
 .Lffn_gu_loop:
-    PANEL64 a1, t3, 256
+    vsetivli zero, 16, e8, m1, ta, ma
+    vl8re8.v v8, (a0)
+    vl8re8.v v16, (a6)
+    addi a0, a0, 512
+    addi a6, a6, 512
+    DOT4 24, 0, a5, a7
+    addi a5, a5, 512
+    addi a7, a7, 512
+    DOT4 25, 0, a1, t2
+    addi a1, a1, 512
+    addi t2, t2, 512
+    PACK8
+    vsra.vi v4, v24, 7
+    vmax.vx v4, v4, zero
+    vsetivli zero, 16, e8, m1, ta, ma
+    DOT4 24, 0, t3, t4
+    addi t3, t3, 512
+    addi t4, t4, 512
+    DOT4 25, 0
+    PACK8
+    vsra.vi v24, v24, 7
+    vmul.vv v24, v24, v4
+    vsra.vi v24, v24, 6
+    vmax.vx v24, v24, t0
+    vmin.vx v24, v24, t1
+    vsetivli zero, 8, e16, m1, ta, ma
+    vnsra.wi v26, v24, 0
+    vsetivli zero, 8, e8, mf2, ta, ma
+    vnsra.wi v27, v26, 0
+    vse8.v v27, (a3)
+    addi a3, a3, 8
+    addi a4, a4, -8
+    bgeu a4, t5, .Lffn_gu_loop
+.Lffn_gu_tail:
+    beqz a4, .Lffn_gu_done
+    PANEL64 a1, t2, 256
     PACK4_PAIR
     vsra.vi v24, v24, 7
     vsra.vi v25, v25, 7
@@ -319,8 +359,6 @@ cie_ffn_gate_up_v16:
     vsetivli zero, 4, e8, mf2, ta, ma
     vnsra.wi v27, v26, 0
     vse8.v v27, (a3)
-    addi a3, a3, 4
-    addi a4, a4, -4
-    bnez a4, .Lffn_gu_loop
+.Lffn_gu_done:
     ret
     .size cie_ffn_gate_up_v16, .-cie_ffn_gate_up_v16

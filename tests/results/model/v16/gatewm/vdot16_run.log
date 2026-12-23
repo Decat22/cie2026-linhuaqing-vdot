@@ -1,0 +1,5 @@
+The first instruction of core 0 has commited. Difftest enabled.
+VDOT16_PASS projections=4 gate=8 prefixes=9
+[PERF ][time=              100240] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x800013de
+Core-0 instrCnt = 161,651, cycleCnt = 100,237, IPC = 1.612688
+Host time spent: 259,080ms

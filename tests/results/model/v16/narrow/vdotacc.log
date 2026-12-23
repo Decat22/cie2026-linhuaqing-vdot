@@ -1,0 +1,7 @@
+The first instruction of core 0 has commited. Difftest enabled.
+MODEL_BEGIN 3
+TOKENS 14 31 6 29
+MODEL_PASS 3 92158 48191
+[PERF ][time=              107762] SimTop.l_soCore 0: HIT GOOD TRAP at pc = 0x8000158c
+Core-0 instrCnt = 52,430, cycleCnt = 107,759, IPC = 0.486549
+Host time spent: 277,164ms
