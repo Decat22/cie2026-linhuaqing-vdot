@@ -174,7 +174,12 @@ def main():
             elapsed = time.time() - start
 
             logs = sorted(glob.glob(os.path.join(args.log_dir, "*_run.log")))
-            emu_cnt = int(subprocess.getoutput("pgrep -xc emu 2>/dev/null").strip() or 0)
+            # The threaded XiangShan binary is named emu_t4. Count both forms so
+            # the TUI remains accurate for single-instance and parallel runs.
+            emu_cnt = sum(
+                int(subprocess.getoutput(f"pgrep -xc {name} 2>/dev/null").strip() or 0)
+                for name in ("emu", "emu_t4")
+            )
             stats = [inspect_log(p) for p in logs]
             passed = sum(1 for s in stats if s[1] == "PASS")
             failed = sum(1 for s in stats if s[1] == "FAIL")

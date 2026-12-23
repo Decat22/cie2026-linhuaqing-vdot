@@ -22,7 +22,29 @@
     .word ((0x07 << 25) | (\vs2 << 20) | (\vs1 << 15) | (\vd << 7) | 0x0b)
 .endm
 
-.macro DOT64_4ROW r0, r1, r2, r3, w0, w1, w2, w3
+.macro DOT64_4ROW r0, r1, r2, r3, w0, w1, w2, w3, p0, p1, p2, p3
+    VDOT16_VV    \r0, 0, \w0
+    VDOT16_VV    \r1, 0, \w1
+    VDOT16_VV    \r2, 0, \w2
+    VDOT16_VV    \r3, 0, \w3
+    VDOT16ACC_VV \r0, 1, (\w0+1)
+    VDOT16ACC_VV \r1, 1, (\w1+1)
+    VDOT16ACC_VV \r2, 1, (\w2+1)
+    VDOT16ACC_VV \r3, 1, (\w3+1)
+    VDOT16ACC_VV \r0, 2, (\w0+2)
+    VDOT16ACC_VV \r1, 2, (\w1+2)
+    VDOT16ACC_VV \r2, 2, (\w2+2)
+    VDOT16ACC_VV \r3, 2, (\w3+2)
+    VDOT16ACC_VV \r0, 3, (\w0+3)
+    vl4re8.v v4,  (\p0)
+    VDOT16ACC_VV \r1, 3, (\w1+3)
+    vl4re8.v v8,  (\p1)
+    VDOT16ACC_VV \r2, 3, (\w2+3)
+    vl4re8.v v12, (\p2)
+    VDOT16ACC_VV \r3, 3, (\w3+3)
+    vl4re8.v v16, (\p3)
+.endm
+.macro DOT64_4ROW_NOPIPE r0, r1, r2, r3, w0, w1, w2, w3
     VDOT16_VV    \r0, 0, \w0
     VDOT16_VV    \r1, 0, \w1
     VDOT16_VV    \r2, 0, \w2
@@ -83,16 +105,9 @@ cie_gemv_vdot16acc:
     /* Advance base pointer to row 8 */
     addi a0, a0, 512
 
-    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16
+    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16, t2, t3, t4, t6
 
-    vl4re8.v v4,  (t2)
-    vl4re8.v v8,  (t3)
-    vl4re8.v v12, (t4)
-    vl4re8.v v16, (t6)
-
-    DOT64_4ROW 28, 29, 30, 31, 4, 8, 12, 16
-
-    /* Load rows 8..11 while rows 0..7 drain, then pack & store 0..7 */
+    /* Pointer setup for rows 8..15 follows the first tail prefetch. */
     addi a5, a0, 64
     addi a6, a0, 128
     addi a7, a0, 192
@@ -101,23 +116,14 @@ cie_gemv_vdot16acc:
     addi t4, a0, 384
     addi t6, a0, 448
 
-    vl4re8.v v4,  (a0)
-    vl4re8.v v8,  (a5)
-    vl4re8.v v12, (a6)
-    vl4re8.v v16, (a7)
+    DOT64_4ROW 28, 29, 30, 31, 4, 8, 12, 16, a0, a5, a6, a7
 
     PACK8_STORE a2
     addi a2, a2, 32
 
     vsetivli zero, 16, e8, m1, ta, ma
-    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16
-
-    vl4re8.v v4,  (t2)
-    vl4re8.v v8,  (t3)
-    vl4re8.v v12, (t4)
-    vl4re8.v v16, (t6)
-
-    DOT64_4ROW 28, 29, 30, 31, 4, 8, 12, 16
+    DOT64_4ROW 24, 25, 26, 27, 4, 8, 12, 16, t2, t3, t4, t6
+    DOT64_4ROW_NOPIPE 28, 29, 30, 31, 4, 8, 12, 16
 
     PACK8_STORE a2
 
