@@ -34,8 +34,8 @@ static uint64_t run(int which, int k) {
     return ticks()-a;
 }
 int main(void) {
-    static uint32_t samples[2][8][2];
     xs_enable_vector();
+    static uint32_t samples[2][8][2];
     for (int k = 64; k <= 128; k *= 2) {
         for (int j = 0; j < 16*k; j++)
             w[j] = j < k ? -128 : j < 2*k ? 127 : (int8_t)(13*j+(j>>6));

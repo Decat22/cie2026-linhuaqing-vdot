@@ -149,6 +149,7 @@ static int run_case(
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     int fail = 0;
 
     printf(

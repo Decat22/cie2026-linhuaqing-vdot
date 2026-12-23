@@ -37,6 +37,7 @@ static int32_t out[4] __attribute__((aligned(16))) = {
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     printf("===== CIE2026 XiangShan Official VDOT Negative Test =====\n");
     printf("Expected low-8 dot = -36\n");
 

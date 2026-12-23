@@ -16,6 +16,7 @@ static int8_t next_byte(void) {
 }
 
 int main(void) {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     kernel *fn[] = {cie_gemv_vdotacc, cie_gemv_tile4};
     uint64_t c[2][6], n[2][6];
     for (int i = 0; i < 64; i++) x[i] = next_byte();

@@ -75,6 +75,7 @@ static uint64_t cyc_vdot16acc[SAMPLES];
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     printf("===== CIE2026 Phase3.4 Single-Instruction Latency =====\n");
     printf("MEASURED_ITERATIONS_PER_SAMPLE=32\n");
     printf("SAMPLES=%d\n", SAMPLES);

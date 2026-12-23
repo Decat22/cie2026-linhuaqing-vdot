@@ -9,6 +9,7 @@ extern long vdot_e16_expect_illegal(void);
 extern char cie_vdot_e16_fault_pc[];
 
 int main(void) {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     printf("===== CIE2026 Phase3 VDOT Non-E8 Illegal Test =====\n");
     printf("Requested VTYPE: e16, m1, ta, ma\n");
     printf("Expected exception: Illegal Instruction (mcause=2)\n");

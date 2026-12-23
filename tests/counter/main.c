@@ -9,6 +9,7 @@ extern void cie2026_measure_loop(
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     uint64_t cycle16 = 0;
     uint64_t inst16 = 0;
 

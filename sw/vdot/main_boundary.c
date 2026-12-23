@@ -89,6 +89,7 @@ static int check_result(const char *name, int32_t expected)
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     int fail = 0;
 
     printf("===== CIE2026 XiangShan Official VDOT 8-Term Test =====\n");

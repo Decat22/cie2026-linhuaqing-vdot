@@ -10,6 +10,7 @@ extern void vector_add_i32(
 
 int main()
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     int32_t a[4] = {1, 2, 3, 4};
     int32_t b[4] = {10, 20, 30, 40};
     int32_t c[4] = {0, 0, 0, 0};

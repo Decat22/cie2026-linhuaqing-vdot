@@ -82,6 +82,7 @@ static uint64_t be_instret[SAMPLES];
 
 int main(void)
 {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     int fail = 0;
 
     printf("===== CIE2026 Phase3 VDOT Performance Benchmark =====\n");

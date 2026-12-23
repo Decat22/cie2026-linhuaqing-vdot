@@ -211,6 +211,7 @@ static void check_post_trap_legal_recovery(void) {
 }
 
 int main(void) {
+    xs_enable_vector();
     printf("===== CIE2026 Finals 60-Case Exception & Speculative-Flush Suite =====\n");
 
     /* 1. Illegal SEW sweep: e16, e32 @ {m1, mf2} + e64 @ m1 (note: e64,mf2 sets vill=1 on VLEN=128/ELEN=64!) */

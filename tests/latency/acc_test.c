@@ -10,6 +10,7 @@ static int32_t result __attribute__((aligned(16)));
 static int samples[8][2];
 
 int main(void) {
+    __asm__ volatile ("csrs mstatus, %0" :: "r"(0x600UL) : "memory");
     for (int i = -2; i < 8; ++i) {
         for (int j = 0; j < 2; ++j) {
             int k = (i + 2 + j) & 1;
