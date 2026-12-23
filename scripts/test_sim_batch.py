@@ -169,6 +169,23 @@ class BatchTests(unittest.TestCase):
                     output, _ = waiter.communicate(timeout=5)
                     self.assertEqual((waiter.returncode, output), (1, "FAIL bad\n"))
 
+    def test_brief_wait_reports_only_totals_and_failures(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            (out / "batch.jobs").write_text("first\nsecond\n")
+            batch.publish(out / "batch.started", 1)
+            batch.publish(out / "first.verdict", "PASS")
+            batch.publish(out / "second.verdict", "FAIL")
+            batch.publish(out / "batch.exit", 1)
+            (out / "batch.events").write_text(
+                "12:03:00 START first\n12:03:01 PASS first\n12:03:02 FAIL second invalid result\n")
+            command = [sys.executable, batch.__file__, "--brief", "--wait", str(out)]
+            result = subprocess.run(command, text=True, capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 1)
+            summary, failure = result.stdout.splitlines()
+            self.assertIn("pass=1/2 exit=1 wall=", summary)
+            self.assertEqual(failure, "12:03:02 FAIL second invalid result")
+
     @unittest.skipUnless(hasattr(os, "pidfd_open") and set(range(12)) <= os.sched_getaffinity(0),
                          "Linux CPU groups 0-11 required")
     def test_real_linux_threads_and_queue(self):

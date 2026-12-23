@@ -103,7 +103,7 @@ python3 scripts/sim_batch.py --e-cps 360 /tmp/xs-run-01 \
   rvv:245000=/tmp/images/rvv.bin \
   gemv:181000=tests/gemv/build/cie2026-vdot-gemv-riscv64-xs.bin \
   vdotacc:110000=/tmp/images/vdotacc.bin
-python3 scripts/sim_batch.py --wait /tmp/xs-run-01
+python3 scripts/sim_batch.py --wait --brief /tmp/xs-run-01
 ```
 
 多个批次共用同一个临时进程池。进程池在队列清空后退出，等待期间由 Linux pidfd 和本地套接字唤醒。调度器按预计剩余周期把最长的四线程任务安排到性能核，按以下方式使用其余核心。
@@ -120,7 +120,7 @@ python3 scripts/sim_batch.py --wait /tmp/xs-run-01
 
 启动命令会阻塞至整批校验完成。另一终端可用 `--wait` 等待同一批次的文件锁，返回相同的退出码。这个阻塞路径只在批次结束时读取事件，适合脚本或远程监视，避免重复刷新状态。`batch.events` 保存启动、迁移和校验记录。每个任务的 `.exit` 记录进程退出码，`.verdict` 记录日志校验结果，任一失败都会使整批返回非零。
 
-需要人工观察时，本地可通过一条 SSH 连接查看 Fedora 的 `tests/results/sim-current`。全屏视图会跟随新批次，按 Ctrl+C 关闭视图不会停止仿真。自动化或低输出场景优先使用上面的 `--wait`，TUI 只用于交互式查看核组和迁移事件。
+`--brief` 只输出每批通过数、退出码、首项启动到整批完成的耗时以及失败原因。可与提交命令、`--wait` 或 `--wait-all` 一起使用。需要人工观察时，本地可通过一条 SSH 连接查看 Fedora 的 `tests/results/sim-current`。全屏视图会跟随新批次，按 Ctrl+C 关闭视图不会停止仿真。
 
 ```bash
 bash scripts/sim_tui.sh          # 全屏显示任务、PID、核组、运行时长和最近事件

@@ -321,12 +321,12 @@ def run_batches(emu, batches, listener=None):
                     os.close(key.fd)
                     run.proc.wait()
                     active.remove(run)
-                    finished.append(run)
+                    finished.append((run, time.monotonic() - run.started))
                 # Refill slots before parsing potentially large PERF dumps.
                 if incoming:
                     admit()
                 assign()
-                for run in finished:
+                for run, elapsed in finished:
                     batch = run.batch
                     name = run.job.name
                     rc = run.proc.returncode
@@ -338,7 +338,7 @@ def run_batches(emu, batches, listener=None):
                         verdict, detail, batch.failed, failed = "FAIL", str(exc), True, True
                     publish(batch.out / (name + ".verdict"), verdict)
                     publish(batch.out / (name + ".exit"), rc if rc >= 0 else 128 - rc)
-                    batch.event(f"{verdict} {name} {detail}".rstrip())
+                    batch.event(f"{verdict} {name} {detail}".rstrip() + f" wall={elapsed:.2f}s")
                     batch.done += 1
                     if batch.done == len(batch.jobs):
                         batches.remove(batch)
@@ -374,14 +374,27 @@ def serve(listener, emu):
         return run_batches(emu, [], listener)
 
 
-def wait(out):
+def wait(out, brief=False):
     # The supervisor holds an exclusive lock until all verdicts are published.
     with (out / "batch.jobs").open() as lock:
         fcntl.flock(lock, fcntl.LOCK_SH)
-    print((out / "batch.events").read_text(), end="")
-    if not (out / "batch.exit").is_file():
+    end = out / "batch.exit"
+    events = (out / "batch.events").read_text()
+    if not brief:
+        print(events, end="")
+    if not end.is_file():
         raise SystemExit("supervisor exited without publishing batch.exit")
-    return int((out / "batch.exit").read_text())
+    status = int(end.read_text())
+    if brief:
+        names = (out / "batch.jobs").read_text().splitlines()
+        passed = sum((out / (name + ".verdict")).read_text().strip() == "PASS" for name in names)
+        start = out / "batch.started"
+        elapsed = f" wall={end.stat().st_mtime - start.stat().st_mtime:.2f}s" if start.exists() else ""
+        print(f"{out} pass={passed}/{len(names)} exit={status}{elapsed}")
+        for line in events.splitlines():
+            if re.match(r"(?:\d\d:\d\d:\d\d )?FAIL ", line):
+                print(line)
+    return status
 
 
 def main():
@@ -391,6 +404,7 @@ def main():
     waiting = parser.add_mutually_exclusive_group()
     waiting.add_argument("--wait", action="store_true", help="block until an existing batch finishes")
     waiting.add_argument("--wait-all", action="store_true", help="wait for all batches visible at entry")
+    parser.add_argument("--brief", action="store_true", help="print only totals, elapsed time and failures")
     parser.add_argument("--e-cps", type=int, default=360, help="estimated guest cycles/s on E cores")
     parser.add_argument("--single-max", type=int, default=os.environ.get("XS_SINGLE_MAX", "70000"),
                         help="maximum estimated cycles for single-core emu (0 disables)")
@@ -403,10 +417,11 @@ def main():
             from sim_monitor import live_directories
             status = 0
             for directory in live_directories(args.output):
-                print(directory)
-                status |= wait(directory)
+                if not args.brief:
+                    print(directory)
+                status |= wait(directory, args.brief)
             return status
-        return wait(out)
+        return wait(out, args.brief)
     names = [job.name for job in args.jobs]
     if not names or len(names) != len(set(names)) or min(args.e_cps, args.single_max) < 0:
         parser.error("provide unique jobs and non-negative --e-cps and --single-max")
@@ -447,7 +462,7 @@ def main():
                 fcntl.flock(manifest, fcntl.LOCK_EX)
                 if not (out / "batch.exit").exists():
                     Batch(out, args.jobs, ref, args.e_cps).abort(f"pool submission: {exc}")
-    return wait(out)
+    return wait(out, args.brief)
 
 
 if __name__ == "__main__":
