@@ -12,7 +12,12 @@ static void check(int32_t n, int32_t d, int64_t m) {
     }
     int shift = scale_shift(d);
     int64_t multiplier = scale_multiplier(d, shift);
-    int32_t scaled = ((n * multiplier) >> shift) + (n < 0);
+    int64_t product = n * multiplier;
+    /* Match the signed high word and SEW=32 residual shift in scale.S.
+     * The two smallest divisors use a full-width widening multiply. */
+    int32_t high = (int32_t)(product >> 32);
+    int32_t scaled = (shift < 32 ? (int32_t)(product >> shift)
+                               : high >> (shift - 32)) + (n < 0);
     if (scaled != n / d) {
         fprintf(stderr, "scale %d / %d expected %d, got %d\n", n, d, n/d, scaled);
         exit(1);
@@ -25,6 +30,13 @@ int main(void) {
     uint32_t state = 20261222;
     for (int d = 1; d <= 32768; ++d) {
         int64_t m = row_reciprocal(d);
+        int shift = scale_shift(d);
+        int expected = d <= 2 ? 30 : d <= 1023 ? 32 : 38;
+        if (shift != expected || (INT64_C(1) << shift) <= (int64_t)limit * d ||
+            (INT64_C(1) << shift) / d + 1 != scale_multiplier(d, shift)) {
+            fprintf(stderr, "invalid scale reciprocal for d=%d, shift=%d\n", d, shift);
+            return 1;
+        }
         int q[] = {0, 1, 2, 7, 63, 127, 128, 129, limit/d - 1, limit/d};
         for (unsigned i = 0; i < sizeof(q)/sizeof(*q); i++)
             for (int offset = -2; offset <= 2; offset++) {

@@ -10,6 +10,14 @@ HERE = Path(__file__).resolve().parent
 
 
 class OracleTests(unittest.TestCase):
+    def test_integer_quotients(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            program = Path(tmp) / "quotients"
+            subprocess.run(["cc", "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
+                            HERE / "test_fixed_point.c", "-o", program], check=True)
+            result = subprocess.check_output([program], text=True)
+        self.assertEqual(result.strip(), "QUOTIENT_PASS cases=11728306")
+
     def test_initializer(self):
         arrays = weights()
         lines = ['#include <stdio.h>', '#include "model_weights.h"',
