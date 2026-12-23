@@ -10,6 +10,22 @@ static int8_t quant[2][66], hidden[2][130];
 static uint64_t sum[2];
 static uint32_t cycles[4][2];
 
+static int check_embedding(void) {
+    int8_t tok[64] __attribute__((aligned(16)));
+    int8_t pos[64] __attribute__((aligned(16)));
+    int16_t out[66];
+    for (int i = 0; i < 64; ++i) {
+        tok[i] = i == 0 ? -128 : i == 63 ? 127 : (int8_t)(i*19);
+        pos[i] = i == 0 ? -128 : i == 63 ? 127 : (int8_t)(i*7-89);
+        out[i+1] = 12345;
+    }
+    out[0] = out[65] = 12345;
+    cie_emb_add64(tok, pos, out+1);
+    for (int i = 0; i < 64; ++i)
+        if (out[i+1] != tok[i] + pos[i]) return 1;
+    return out[0] != 12345 || out[65] != 12345;
+}
+
 static inline uint64_t ticks(void) {
     uint64_t value;
     __asm__ volatile("rdcycle %0" : "=r"(value) :: "memory");
@@ -54,8 +70,9 @@ static void execute(int which, int sample) {
     }
 }
 
-int main(void) {
-    xs_enable_vector();
+/* GCC may read vlenb in the prologue to allocate vector spill slots. */
+static __attribute__((noinline)) int run_tests(void) {
+    if (check_embedding()) return 1;
     for (int s = -1; s < 4; s++) {
         for (int j = 0; j < 128; j++) {
             gate[j] = ((j*15203+s*1837) & 1048575) - 524288;
@@ -76,4 +93,9 @@ int main(void) {
         printf("POST %d %d %d\n", i, (int)cycles[i][0], (int)cycles[i][1]);
     printf("POST_PASS\n");
     return 0;
+}
+
+int main(void) {
+    xs_enable_vector();
+    return run_tests();
 }

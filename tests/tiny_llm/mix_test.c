@@ -30,8 +30,8 @@ static uint64_t run(int vec, int head, int count, uint32_t total) {
     return ticks()-start;
 }
 
-int main(void) {
-    xs_enable_vector();
+/* GCC may read vlenb in the prologue to allocate vector spill slots. */
+static __attribute__((noinline)) int run_tests(void) {
     for (int t = 0; t < 8; ++t)
         for (int d = 0; d < 64; ++d)
             values[t][d] = d%16 == 0 ? -128 : d%16 == 1 ? 127 : (int8_t)(t*73+d*19);
@@ -58,4 +58,9 @@ int main(void) {
     }
     printf("MIX_PASS\n");
     return 0;
+}
+
+int main(void) {
+    xs_enable_vector();
+    return run_tests();
 }

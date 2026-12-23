@@ -28,6 +28,26 @@ xs_find_runtime() {
     export EMU_T4 NEMU_SO
 }
 
+# A C entry point can start with a compiler-generated read of vlenb, even
+# when its first statement enables VS. Check the actual entry sequence.
+xs_check_vector_entry() (
+    set -o pipefail
+    riscv64-unknown-elf-objdump --no-show-raw-insn --disassemble=main "$1" |
+        awk '
+        /<main>:/ { in_main = 1; next }
+        in_main && !enabled && $1 ~ /^[[:xdigit:]]+:$/ {
+            if ($2 == "csrs" && $3 ~ /^mstatus,/) enabled = 1
+            else if ($2 ~ /^v/ || ($2 ~ /^csr/ && $0 ~ /[,[:space:]]v(lenb|l|type|start|csr|xsat|xrm)([,[:space:]]|$)/)) {
+                print "Vector access before mstatus.VS in main:", $0 > "/dev/stderr"
+                bad = 1
+            }
+        }
+        END {
+            if (!enabled) print "Missing csrs mstatus in main" > "/dev/stderr"
+            exit (!enabled || bad)
+        }'
+)
+
 # Different source trees still share nexus-am's archives. Serialize clean and build.
 xs_build() (
     local dir=$1 makefile=$2
@@ -40,12 +60,13 @@ xs_build() (
     make -C "$dir" -f "$makefile" clean || exit 1
     make -C "$dir" -f "$makefile" ARCH=riscv64-xs CROSS_COMPILE=riscv64-unknown-elf- \
         MARCH=rv64gcv CC="riscv64-unknown-elf-gcc -ffreestanding" "$@" || exit 1
+    local images=("$dir"/build/*-riscv64-xs.bin)
+    if [[ ${#images[@]} -ne 1 || ! -s "${images[0]}" ]]; then
+        echo "Expected one riscv64-xs image in $dir/build" >&2
+        exit 1
+    fi
+    xs_check_vector_entry "${images[0]%.bin}.elf" || exit 1
     if [[ -n "${XS_IMAGE_OUT:-}" ]]; then
-        local images=("$dir"/build/*-riscv64-xs.bin)
-        if [[ ${#images[@]} -ne 1 || ! -s "${images[0]}" ]]; then
-            echo "Expected one riscv64-xs image in $dir/build" >&2
-            exit 1
-        fi
         cp "${images[0]}" "$XS_IMAGE_OUT"
     fi
 )

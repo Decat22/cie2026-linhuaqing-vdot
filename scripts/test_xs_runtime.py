@@ -20,6 +20,13 @@ class RuntimeTests(unittest.TestCase):
             "XS_IMAGE_OUT": str(self.root / "snapshot.bin"),
         }
         self.script("flock", 'test "$1 $2" = "-x 9" && echo lock >> trace')
+        self.script("riscv64-unknown-elf-objdump", """test "$1 $2" = "--no-show-raw-insn --disassemble=main" || exit 2
+test "$3" = "test suite/build/app-riscv64-xs.elf" || exit 3
+echo '0000000080000256 <main>:'
+echo "    80000256:    ${FIRST-addi sp,sp,-208}"
+echo "    8000025a:    ${ENABLE-csrs mstatus,a5}"
+echo '    8000025e:    csrr t0,vlenb'
+exit "${DUMP_RC:-0}" """)
         self.script("make", """echo "make $*" >> trace
 test "$1" = -C && test "$2" = "test suite" || exit 2
 if test "$5" = clean; then exit "${FAIL_CLEAN:-0}"; fi
@@ -53,6 +60,14 @@ for img in ${IMAGES-app}; do echo "$img" > "$2/build/$img-riscv64-xs.bin"; done"
         self.assertEqual(result.returncode, 42, result.stderr)
         self.assertEqual(len((self.root / "trace").read_text().splitlines()), 2)
         self.assertFalse((self.root / "snapshot.bin").exists())
+
+    def test_vector_entry_checked_before_snapshot(self):
+        for env in ({"FIRST": "csrr t0,vlenb"}, {"FIRST": "vsetivli zero,16,e8,m1,ta,ma"},
+                    {"FIRST": "csrr a2,vcsr"}, {"ENABLE": "nop"}, {"DUMP_RC": "1"}):
+            with self.subTest(env=env):
+                result = self.shell('xs_build "test suite" Makefile || exit 42', **env)
+                self.assertEqual(result.returncode, 42, result.stderr)
+                self.assertFalse((self.root / "snapshot.bin").exists())
 
     def test_missing_and_ambiguous_images(self):
         for images in ("", "one two"):
