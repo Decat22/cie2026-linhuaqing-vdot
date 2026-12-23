@@ -26,8 +26,43 @@ MARKERS = {
 }
 SERIES = {
     "benchmark": (5, ["CUSTOM_COMPUTE", "BASELINE_COMPUTE", "CUSTOM_E2E", "BASELINE_E2E"]),
-    "gemv": (3, ["GEMV_NAIVE", "GEMV_BASELINE", "GEMV_VDOT", "GEMV_VDOTACC"]),
 }
+GEMV_TIERS = ("NAIVE", "BASELINE", "RVV_WIDE", "VDOT", "VDOTACC", "VDOT16ACC")
+
+
+def gemv_samples(text):
+    """Parse the six-tier benchmark, retaining support for archived four-tier runs."""
+    full = any(key in text for key in ("6-Tier", "RVV_WIDE", "VDOT16ACC"))
+    tiers = GEMV_TIERS if full else ("NAIVE", "BASELINE", "VDOT", "VDOTACC")
+    if text.count("GEMV_ALL_PASS") != 1 or text.count("HIT GOOD TRAP") != 1:
+        raise ValueError("missing or repeated GEMV completion")
+    if text.count("Difftest enabled") != 1:
+        raise ValueError("missing or repeated DiffTest startup")
+    fields = {}
+    for line in text.splitlines():
+        if line.startswith(("GEMV_", "SAMPLE_", "SAMPLES=")) and line != "GEMV_ALL_PASS":
+            key, _, value = line.partition("=")
+            if key in fields or not value.isdecimal():
+                raise ValueError(f"duplicate or invalid {key}")
+            fields[key] = int(value)
+    expected = {"GEMV_M": 16, "GEMV_K": 64, "SAMPLES": 3}
+    data = {}
+    for tier in tiers:
+        name = "BASE" if tier == "BASELINE" else tier
+        expected[f"GEMV_MISMATCH_{name}"] = 0
+        data[tier] = {}
+        for metric in ("CYCLES", "INSTRET"):
+            samples = []
+            for i in range(expected["SAMPLES"]):
+                key = f"SAMPLE_{i}_GEMV_{tier}_{metric}"
+                n = fields.pop(key, 0)
+                if n <= 0:
+                    raise ValueError(f"missing or invalid {key}")
+                samples.append(n)
+            data[tier][metric] = samples
+    if fields != expected:
+        raise ValueError("unexpected GEMV dimensions, samples or mismatches")
+    return data
 
 
 def check(name, text):
@@ -83,9 +118,7 @@ def check(name, text):
             if re.findall(key + r"=(\d+)", text) != ["62"]:
                 raise ValueError(key)
     if name == "gemv":
-        for key in ("NAIVE", "BASE", "VDOT", "VDOTACC"):
-            if re.findall(f"GEMV_MISMATCH_{key}=" + r"(\d+)", text) != ["0"]:
-                raise ValueError(key)
+        return gemv_samples(text)
     if name in SERIES:
         count, kernels = SERIES[name]
         for kernel in kernels:

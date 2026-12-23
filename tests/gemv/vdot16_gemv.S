@@ -1,4 +1,4 @@
-/* CIE2026 16x64 INT8 GEMV — Zero-Slide Full-128b vdot16.vv / vdot16acc.vv Kernel
+/* CIE2026 16x64 INT8 GEMV — Full-128b vdot16.vv / vdot16acc.vv Kernel
  *
  * Instruction encodings (custom-0 = 0x0b, funct3 = 0x0, vm = 1):
  *   vdot16.vv    vd, vs2, vs1 : funct7 = 0x05
@@ -6,10 +6,10 @@
  *
  * Register allocation (LMUL = m1, 32 VPRs, 0 vslidedown.vi):
  *   v0..v3   : 64B activation x[0..63] (single vl4re8.v, read-only)
- *   v16..v31 : 16 row accumulators (rows 0..15), resident until compact writeback
- *   v4..v15  : 3 rows x 4 VPRs (192B) streaming weight buffer
+ *   v4..v19  : four 64-byte weight rows, refilled on their final use
+ *   v24..v31 : eight row accumulators, reused for the second half
  *
- * 64 dot16 ops total (16 vdot16 + 48 vdot16acc), 0 slides, 4x4B packed store.
+ * 16 vdot16 + 48 vdot16acc. Only output packing uses vslideup.
  */
     .text
     .balign 64

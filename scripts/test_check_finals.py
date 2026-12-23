@@ -3,11 +3,33 @@ from pathlib import Path
 import unittest
 
 from check_finals import check
+from summarize_gemv import summary
 
 RESULTS = Path(__file__).resolve().parents[1] / "tests/results"
 
 
 class VerdictTests(unittest.TestCase):
+    def test_six_tiers(self):
+        for path in (RESULTS / "gemv_v16").glob("*.log"):
+            check("gemv", path.read_text())
+        text = (RESULTS / "gemv_v16/prefetch.log").read_text()
+        self.assertIn("SPEEDUP_VDOT16ACC_VS_RVV_WIDE=4.2175x", summary(text))
+        for line in text.splitlines():
+            if not line.startswith(("SAMPLE_", "GEMV_MISMATCH_")):
+                continue
+            bad_value = line.partition("=")[0] + ("=1" if "MISMATCH" in line else "=0")
+            for bad in ("", line + "\n" + line, bad_value, line + "bad"):
+                with self.subTest(line=line, bad=bad), self.assertRaises(ValueError):
+                    check("gemv", text.replace(line, bad))
+
+    def test_gemv_cannot_silently_drop_to_four_tiers(self):
+        old = (RESULTS / "gemv_direct/gemv_run.log").read_text()
+        for prefix in ("6-Tier", "GEMV_MISMATCH_RVV_WIDE=0", "SAMPLE_0_GEMV_VDOT16ACC_CYCLES=123"):
+            with self.assertRaises(ValueError):
+                check("gemv", prefix + "\n" + old)
+        with self.assertRaises(ValueError):
+            summary(old)
+
     def test_completed_runs(self):
         for name in ("gemv", "benchmark"):
             check(name, (RESULTS / f"gemv_sweep/{name}_run.log").read_text())

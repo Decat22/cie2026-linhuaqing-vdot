@@ -69,7 +69,7 @@ echo ">>> [SUITE] random (256 cases, seed 20261127)"
 bash tests/random/run_random.sh 256 20261127 | tee "$OUT_DIR/random_console.log"
 cp -f tests/random/STEP8B_RANDOM_SUMMARY.txt "$OUT_DIR/"
 
-echo ">>> [SUITE] edge-LLM INT8 4-Tier GEMV (16x64)"
+echo ">>> [SUITE] edge-LLM INT8 6-Tier GEMV (16x64)"
 bash tests/gemv/run_gemv.sh | tee "$OUT_DIR/gemv_console.log"
 cp -f tests/gemv/STEP9_GEMV_SUMMARY.txt "$OUT_DIR/"
 

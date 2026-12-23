@@ -2,17 +2,9 @@
 #include <klib.h>
 
 /*
- * CIE2026 Finals — Four-Tier Edge-LLM INT8 GEMV Benchmark (y = W * x)
- *
- * Dimensions:
- *   M = 16 output channels, K = 64 input features (128 x dot8 ops/call)
- *
- * Compares:
- *   1. Scalar INT8 C golden reference
- *   2. cie_gemv_rvv_naive : Direct tile-by-tile Phase-3 RVV baseline
- *   3. cie_gemv_rvv_tiled : 2-row register-tiled + pointer-staggered RVV baseline
- *   4. cie_gemv_vdot      : 128-bit load + VPermU/Vldu/VIMacU co-scheduled vdot.vv
- *   5. cie_gemv_schedule   : Four-row fused dot8 with whole-register loads
+ * Six timed 16x64 INT8 GEMV kernels share the same scalar reference.
+ * RVV naive, tiled and wide are followed by dot8, fused dot8 and fused dot16.
+ * Each call evaluates 1024 products, equivalent to 128 dot8 operations.
  */
 
 #define GEMV_M 16
