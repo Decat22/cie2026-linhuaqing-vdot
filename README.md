@@ -47,7 +47,7 @@
 
 - **27/27 全系统 XiangShan × NEMU DiffTest 回归**：覆盖 [124 组异常与投机冲刷](tests/results/FINALS_EXCEPTIONS_AND_SPEC.log)、[256 组×4 指令随机回归](tests/results/STEP8B_RANDOM_SUMMARY.txt)（100% 通过）与全部内核/模型测试。
 - **8 变体 1,000,000 周期 Verilator 联合仿真**：[`run_verilator.sh`](docs/synthesis/run_verilator.sh)（含 `vdot16_acc_csa_pipe2`、`VERILATOR_1M_ALL_PASS`）。
-- **Icarus Verilog 功能回归**：[`tb_vdot_units.v`](docs/synthesis/tb_vdot_units.v)（`PASS=1031 FAIL=0`）+ [`tb_vdot_v2.v`](docs/synthesis/tb_vdot_v2.v)（`PASS=4014 FAIL=0`）。
+- **Icarus Verilog 功能回归**：[`tb_vdot_units.v`](docs/synthesis/tb_vdot_units.v)（`PASS=1031 FAIL=0`，[日志](docs/synthesis/iverilog_tb_vdot_units.log)）+ [`tb_vdot_v2.v`](docs/synthesis/tb_vdot_v2.v)（`PASS=4014 FAIL=0`，[日志](docs/synthesis/iverilog_tb_vdot_v2.log)）。
 - **V1 + V2 形式化证明与 Chisel-SV 等价闭环**：[`run_formal.sh`](docs/synthesis/run_formal.sh)（`ALL_5_THEOREMS_PROVED_100_PERCENT_BIT_EXACT`）+ [`run_formal_v2.sh`](scripts/run_formal_v2.sh)（5-Proof 含变异自检 `FORMAL_VDOT16_V2_PROVED=PASS`）+ [`run_formal_chisel_equiv.sh`](scripts/run_formal_chisel_equiv.sh)（`CHISEL_VDOT_EQUIV=PASS`）。
 
 ## 构建与运行
@@ -57,10 +57,10 @@
 ```bash
 bash scripts/run.sh report
 bash scripts/run.sh cases 256 20261127 > /tmp/random_cases.h
-bash scripts/run.sh verilator   # 7 变体 1,000,000 周期 Verilator 联合验证
-bash scripts/run.sh formal      # 5 项 Yosys/ABC 数学形式化证明
-bash scripts/run.sh iverilog    # 7 变体 Icarus Verilog 1,031 组回归
-bash scripts/run.sh synth       # Verilator + NanGate45 7 变体综合 + Formal
+bash scripts/run.sh verilator   # 8 变体 1,000,000 周期 Verilator 联合验证
+bash scripts/run.sh formal      # V1 5 项 + V2 5 项形式化证明 + Chisel-SV 等价
+bash scripts/run.sh iverilog    # Icarus Verilog 回归：7 变体 1,031 组 + 16 路 4,014 组
+bash scripts/run.sh synth       # Verilator + NanGate45 10 变体综合 + Formal
 ```
 
 完整全系统仿真依赖 Linux、[xs-env](https://github.com/OpenXiangShan/xs-env)、nexus-am、RISC-V GNU 工具链和支持 RVV 的 NEMU。仓库提供香山改动文件及补丁。以下命令适用于已配置的干净基线，香山版本为 `16ae9ddcd`，NEMU 版本为 `53bcb5686`。已集成补丁的环境可直接运行测试。
@@ -136,5 +136,7 @@ bash scripts/sim_tui.sh --wait-all  # 等待调用时可见的所有批次
 
 本仓库仅保留工程源码、补丁、测试与技术文档（答辩演示文稿、录屏视频及历史提交归档包保存在本地，不纳入代码仓库）。
 
+- [总决赛设计报告（PDF，12 页）](docs/香山昆明湖%20V2%20自定义向量点积指令设计与验证.pdf)
+- [详细技术报告（Markdown）](docs/DCIE2026_总决赛技术报告.md)
 - [官方赛题与评审要求](reference/官方赛题与评审要求.md)
 - [作品提交流程指南](reference/作品提交流程指南.md)（按指南加密后同步至 [XiangShanLab](https://github.com/OpenXiangShan/XiangShanLab)）

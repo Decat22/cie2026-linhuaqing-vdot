@@ -1,0 +1,10 @@
+# Icarus Verilog regression log (tb_vdot_units, 7 variants)
+# Tool: Icarus Verilog version 14.0 (devel) for Windows
+# Date: 2026-12-28
+# Command (run in docs/synthesis):
+#   iverilog -g2012 -s tb_vdot_units -o tb1 tb_vdot_units.v baseline_unit.v vdot_unit.v vdot_unit_pipe2.v vdot_unit_csa_comb.v vdot_unit_csa_pipe2.v vdot_acc_csa_comb.v vdot_acc_csa_pipe2.v
+#   vvp tb1
+===== TB_VDOT_UNITS SUMMARY (7 VARIANTS) =====
+PASS=1031 FAIL=0
+TB_VDOT_UNITS_ALL_PASS
+tb_vdot_units.v:250: $finish called at 20636000 (1ps)

@@ -1,0 +1,8 @@
+# Icarus Verilog regression log (tb_vdot_v2, 16-term variants)
+# Tool: Icarus Verilog version 14.0 (devel) for Windows
+# Date: 2026-12-28
+# Command (run in docs/synthesis):
+#   iverilog -g2012 -s tb_vdot_v2 -o tb2 tb_vdot_v2.v vdot_acc_csa_pipe2_opt.v vdot16_acc_csa_pipe2_cut6.v vdot16_acc_csa_pipe2.v
+#   vvp tb2
+TB_VDOT_V2_SUMMARY PASS=4014 FAIL=0
+tb_vdot_v2.v:144: $finish called at 60246000 (1ps)
